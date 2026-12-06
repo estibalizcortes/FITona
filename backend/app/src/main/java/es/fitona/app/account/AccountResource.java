@@ -57,6 +57,9 @@ public class AccountResource {
     WorkEntryRepository work;
 
     @Inject
+    es.fitona.app.personal.PersonalEntryResource personal;
+
+    @Inject
     Db db;
 
     @GET
@@ -76,6 +79,7 @@ public class AccountResource {
         out.put("diaryEntries", entries);
         out.put("nutritionProfile", goals.get(u));
         out.put("workEntries", work.all(u));
+        out.put("personalEntries", personal.all(u));
         out.put("preferences", prefs.get());
         return out;
     }

@@ -29,8 +29,9 @@ const EYES: Record<FionaPose, Eyes> = {
 };
 
 /**
- * Fiona, la mascota de FITona: un Pionus senilis (cabeza azul con frente y garganta blancas, cuerpo verde, plumas rojas bajo la cola).
- * Un único dibujo SVG (mismo personaje, colores y proporciones) con accesorios y gestos por pose. Solo SVG + CSS: sin imágenes ni JS.
+ * Fiona, la mascota de FITona (versión 2): una Pionus senilis dibujada como la Fiona real, en estilo plano y redondeado: frente blanca,
+ * cabeza oscura, anillo ocular naranja, pico claro, pecho azul pizarra, alas bronce y verdes, y plumas rojas bajo la cola.
+ * Un único dibujo SVG con accesorios y gestos por pose. Solo SVG + CSS: sin imágenes ni JS.
  * Base de «Mi Fiona»: la personalización futura (colores, accesorios) cambiará las variables --fiona-* y los accesorios.
  */
 @Component({
@@ -49,45 +50,57 @@ const EYES: Record<FionaPose, Eyes> = {
     >
       <ellipse cx="70" cy="143" rx="30" ry="4.5" fill="#2d2a3e" opacity=".08" />
       <g class="body">
-        <!-- cola con las plumas rojas características -->
-        <path d="M58 110 L50 140 L66 130 L74 142 L84 110Z" fill="var(--fiona-wing, #4c9a2a)" />
-        <path d="M54 130 L50 140 L62 133Z" fill="#e5484d" />
-        <!-- patas -->
-        <ellipse cx="58" cy="124" rx="8" ry="3.6" fill="#ffad76" />
-        <ellipse cx="82" cy="124" rx="8" ry="3.6" fill="#ffad76" />
-        <!-- cuerpo y vientre -->
-        <ellipse cx="70" cy="90" rx="37" ry="35" fill="var(--fiona-body, #7bc742)" />
-        <ellipse cx="70" cy="99" rx="22" ry="24" fill="var(--fiona-belly, #b8ea86)" />
-        <!-- alas -->
+        <!-- cola: verde azulado con las plumas rojas de debajo -->
+        <path d="M56 110 L48 141 L65 131 L75 143 L86 110Z" fill="#1f6f78" />
+        <path d="M54 124 L48 141 L65 131Z M80 124 L85 135 L74 133Z" fill="#e5534b" />
+        <!-- patas anaranjadas con uñas oscuras -->
+        <g fill="#f5a77a">
+          <ellipse cx="57" cy="124" rx="10" ry="4.6" />
+          <ellipse cx="83" cy="124" rx="10" ry="4.6" />
+        </g>
+        <path d="M49 126 q-2 4 1 6 M58 128 v5 M91 126 q2 4 -1 6 M82 128 v5" stroke="#4a4652" stroke-width="2.8" fill="none" stroke-linecap="round" />
+        <!-- cuerpo azul pizarra, bajo vientre verde y plumas en escamas -->
+        <ellipse cx="70" cy="90" rx="37" ry="35" fill="var(--fiona-body, #4a6285)" />
+        <path d="M40 111 Q70 100 100 111 Q90 125 70 125 Q50 125 40 111Z" fill="var(--fiona-belly, #6fae4e)" />
+        <path d="M55 88 q7.5 7 15 0 q7.5 7 15 0 M62 98 q8 7 16 0" stroke="#6f8cb3" stroke-width="3" fill="none" stroke-linecap="round" />
+        <!-- alas: hombro bronce, plumas verdes y punta azul -->
         <g class="wing-l" [attr.transform]="wingL()">
-          <ellipse cx="38" cy="92" rx="11" ry="24" fill="var(--fiona-wing, #5fb02f)" />
+          <ellipse cx="38" cy="92" rx="12" ry="25" fill="var(--fiona-wing, #4f9a45)" />
+          <path d="M26 93 Q25 67 39 67 Q51 68 50 89 q-6 7 -12 0 q-6 8 -12 4Z" fill="#9a8a3c" />
+          <path d="M29 81 q4.5 5 9 0 q4.5 5 9 0" stroke="#d0bb69" stroke-width="2.4" fill="none" stroke-linecap="round" />
+          <path d="M31 109 Q38 124 45 109 Q38 114 31 109Z" fill="#2f7fd6" />
         </g>
         <g class="wing-r" [attr.transform]="wingR()">
           <g class="wing-anim">
-            <ellipse cx="102" cy="92" rx="11" ry="24" fill="var(--fiona-wing, #5fb02f)" />
+            <ellipse cx="102" cy="92" rx="12" ry="25" fill="var(--fiona-wing, #4f9a45)" />
+            <path d="M114 93 Q115 67 101 67 Q89 68 90 89 q6 7 12 0 q6 8 12 4Z" fill="#9a8a3c" />
+            <path d="M93 81 q4.5 5 9 0 q4.5 5 9 0" stroke="#d0bb69" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <path d="M95 109 Q102 124 109 109 Q102 114 95 109Z" fill="#2f7fd6" />
           </g>
         </g>
       </g>
 
-      <!-- cabeza -->
+      <!-- cabeza oscura con la frente blanca -->
       <g class="head">
-        <circle cx="70" cy="50" r="30" fill="var(--fiona-head, #4b84da)" />
-        <path d="M54 33 Q70 20 86 33 Q70 44 54 33Z" fill="#fff" />
-        <ellipse cx="70" cy="68" rx="15" ry="7.5" fill="#f7f2f5" />
-        <circle cx="45" cy="62" r="5.5" fill="#f58eb3" opacity=".55" />
-        <circle cx="95" cy="62" r="5.5" fill="#f58eb3" opacity=".55" />
+        <circle cx="70" cy="50" r="31" fill="var(--fiona-head, #313c55)" />
+        <path d="M49 27.5 Q70 11 91 27.5 Q81 33 77 45 Q74 55 70 55 Q66 55 63 45 Q59 33 49 27.5Z" fill="#fbfaf6" />
+        <!-- garganta clara -->
+        <path d="M53 74 Q70 67 87 74 Q81 83 70 81 Q59 83 53 74Z" fill="#e9e4e6" />
+        <!-- anillo naranja de los ojos -->
+        <circle cx="55" cy="50" r="13.5" fill="#f58a45" />
+        <circle cx="85" cy="50" r="13.5" fill="#f58a45" />
 
         @switch (eyes()) {
           @case ('happy') {
             <path
-              d="M48 52 Q57 41 66 52"
+              d="M47 52 Q55 41 63 52"
               stroke="#2d2a3e"
               stroke-width="3.5"
               fill="none"
               stroke-linecap="round"
             />
             <path
-              d="M74 52 Q83 41 92 52"
+              d="M77 52 Q85 41 93 52"
               stroke="#2d2a3e"
               stroke-width="3.5"
               fill="none"
@@ -96,14 +109,14 @@ const EYES: Record<FionaPose, Eyes> = {
           }
           @case ('closed') {
             <path
-              d="M48 50 Q57 58 66 50"
+              d="M47 50 Q55 58 63 50"
               stroke="#2d2a3e"
               stroke-width="3.5"
               fill="none"
               stroke-linecap="round"
             />
             <path
-              d="M74 50 Q83 58 92 50"
+              d="M77 50 Q85 58 93 50"
               stroke="#2d2a3e"
               stroke-width="3.5"
               fill="none"
@@ -112,50 +125,35 @@ const EYES: Record<FionaPose, Eyes> = {
           }
           @default {
             <g class="eyes">
-              <circle cx="57" cy="50" r="10" fill="#fff" />
-              <circle cx="83" cy="50" r="10" fill="#fff" />
-              <circle [attr.cx]="57 + px()" [attr.cy]="50 + py()" r="5.6" fill="#2d2a3e" />
-              <circle [attr.cx]="83 + px()" [attr.cy]="50 + py()" r="5.6" fill="#2d2a3e" />
-              <circle [attr.cx]="58.8 + px()" [attr.cy]="48 + py()" r="2" fill="#fff" />
-              <circle [attr.cx]="84.8 + px()" [attr.cy]="48 + py()" r="2" fill="#fff" />
+              <circle cx="55" cy="50" r="9.5" fill="#d99a1e" />
+              <circle cx="85" cy="50" r="9.5" fill="#d99a1e" />
+              <circle [attr.cx]="55 + px()" [attr.cy]="50 + py()" r="6.4" fill="#1f1b2b" />
+              <circle [attr.cx]="85 + px()" [attr.cy]="50 + py()" r="6.4" fill="#1f1b2b" />
+              <circle [attr.cx]="57.4 + px()" [attr.cy]="47.4 + py()" r="2.6" fill="#fff" />
+              <circle [attr.cx]="87.4 + px()" [attr.cy]="47.4 + py()" r="2.6" fill="#fff" />
               @if (eyes() === 'sleepy') {
-                <path
-                  d="M46 38 H68 V50 H46Z M72 38 H94 V50 H72Z"
-                  fill="var(--fiona-head, #4b84da)"
-                />
-                <path
-                  d="M47 50 H67 M73 50 H93"
-                  stroke="#2d2a3e"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                />
+                <path d="M45 40 H65 V50 H45Z M75 40 H95 V50 H75Z" fill="#f58a45" />
+                <path d="M46 50 H64 M76 50 H94" stroke="#2d2a3e" stroke-width="3" stroke-linecap="round" />
               }
             </g>
           }
         }
 
-        <!-- pico (abierto en saludo, celebración y bostezo) -->
+        <!-- cera rosada y pico claro (abierto en saludo, celebración y bostezo) -->
+        <ellipse cx="70" cy="56" rx="9" ry="4.5" fill="#e8a79c" />
+        <circle cx="66.5" cy="55.5" r="1.3" fill="#8a4a45" />
+        <circle cx="73.5" cy="55.5" r="1.3" fill="#8a4a45" />
+        <g transform="translate(70 59) scale(1.22) translate(-70 -59)">
         @if (openBeak()) {
-          <path
-            d="M62 58 Q70 52 78 58 Q76 63 70 63 Q64 63 62 58Z"
-            fill="#f4d79c"
-            stroke="#d4a94f"
-            stroke-width="1.5"
-          />
-          <path
-            d="M64 63 Q70 73 76 63 Q70 66 64 63Z"
-            fill="#e9855f"
-            stroke="#d4a94f"
-            stroke-width="1.5"
-          />
+          <path d="M62 68 Q70 81 78 68 Q70 72 62 68Z" fill="#e8cf5a" />
+          <path d="M65 69 Q70 76 75 69Z" fill="#c85f62" />
+          <path d="M60 60 Q70 54 80 60 Q81 67 74 67 L70 70 L66 67 Q59 67 60 60Z" fill="#dfe8a0" />
         } @else {
-          <path
-            d="M62 58 Q70 52 78 58 Q76 71 70 73 Q64 71 62 58Z"
-            fill="#f4d79c"
-            stroke="#d4a94f"
-            stroke-width="1.5"
-          />
+          <path d="M62 64 Q70 79 78 64Z" fill="#e8cf5a" />
+          <path d="M60 60 Q70 54 80 60 Q81 68 74 69 Q71 74 68 73 Q69 70 66 69 Q59 68 60 60Z" fill="#dfe8a0" />
         }
+        <path d="M70 59 Q73 64 71 70" stroke="#f6fbd2" stroke-width="2.4" fill="none" stroke-linecap="round" />
+        </g>
 
         @switch (pose()) {
           @case ('cooking') {
@@ -176,10 +174,10 @@ const EYES: Record<FionaPose, Eyes> = {
             </g>
           }
           @case ('working') {
-            <g stroke="#2d2a3e" stroke-width="2.6" fill="none">
-              <circle cx="57" cy="50" r="12.5" />
-              <circle cx="83" cy="50" r="12.5" />
-              <path d="M69.5 50 H70.5" />
+            <g stroke="#c9d6ea" stroke-width="2.6" fill="none">
+              <circle cx="55" cy="50" r="13.5" />
+              <circle cx="85" cy="50" r="13.5" />
+              <path d="M68.5 50 H71.5" />
             </g>
           }
           @case ('sport') {
@@ -200,10 +198,10 @@ const EYES: Record<FionaPose, Eyes> = {
             />
             <path d="M52 30 Q70 18 88 30" stroke="#5ed1b1" stroke-width="2" fill="none" />
             <g>
-              <circle cx="57" cy="50" r="10.5" fill="#b8ea86" stroke="#5ba11c" stroke-width="2" />
-              <circle cx="57" cy="50" r="5" fill="none" stroke="#5ba11c" stroke-width="1.5" />
-              <circle cx="83" cy="50" r="10.5" fill="#b8ea86" stroke="#5ba11c" stroke-width="2" />
-              <circle cx="83" cy="50" r="5" fill="none" stroke="#5ba11c" stroke-width="1.5" />
+              <circle cx="55" cy="50" r="11.5" fill="#b8ea86" stroke="#5ba11c" stroke-width="2" />
+              <circle cx="55" cy="50" r="5" fill="none" stroke="#5ba11c" stroke-width="1.5" />
+              <circle cx="85" cy="50" r="11.5" fill="#b8ea86" stroke="#5ba11c" stroke-width="2" />
+              <circle cx="85" cy="50" r="5" fill="none" stroke="#5ba11c" stroke-width="1.5" />
             </g>
           }
           @case ('celebrating') {
@@ -218,8 +216,8 @@ const EYES: Record<FionaPose, Eyes> = {
           }
           @case ('thinking') {
             <path
-              d="M44 38 Q52 32 64 36"
-              stroke="#2d2a3e"
+              d="M43 36 Q52 30 62 34"
+              stroke="#c9d6ea"
               stroke-width="2.6"
               fill="none"
               stroke-linecap="round"

@@ -85,7 +85,7 @@ import { ServerStatus } from '../core/server-status';
       <article class="card">
         <h2>Estado de esta versión</h2>
         <p class="warn">Versión de pruebas. No se puede recuperar la contraseña si se olvida (aún no se envían correos): descarga tus datos de vez en cuando.</p>
-        <p class="muted">Aún no existen: plan semanal, despensa, lista de la compra, asistente de IA ni actividad física.</p>
+        <p class="muted">Aún no existen: plan semanal, despensa, lista de la compra, asistente de IA, avisos de medicación o citas ni sincronización con relojes.</p>
       </article>
     </section>
   `,

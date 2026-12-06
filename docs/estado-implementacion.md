@@ -120,3 +120,13 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - **Migración nueva V016** → hay que aplicarla a Neon con `scripts/dev/db-migrate-neon.ps1` **antes** de desplegar el backend nuevo (el script ahora espera 76 tablas y versión 016). Compatibilidad: el backend antiguo ignora la tabla nueva.
 - **No hecho aún:** módulos Salud, Economía, Deporte y Cuidado personal (Fases 2-3); registro inteligente con Fiona, buscador, avisos y conexiones entre módulos (Fase 4); gamificación y personalización de Fiona (Fase 5); menú inferior general Inicio · Buscar · Registrar · Avisos · Yo (se añadirá con esas funciones para no dejar botones sin función).
 - **No probado:** iPhone real (solo Chromium emulando 393×852); Render y Neon reales (ni el arranque con AppCDS ni los tiempos de producción); `docker build` de `Dockerfile.render` (falla aquí por el certificado del proxy). Fiona solo en SVG animado: no se ha medido el coste de seis ilustraciones animadas en un iPhone antiguo.
+
+## Módulos Salud, Economía, Deporte y Cuidado personal (5-dic-2026)
+- **Implementado:** los cuatro módulos (alta, edición, borrado, privacidad por cuenta, exportación RGPD), resumen mensual en Economía y Deporte, presupuestos por categoría y mes, «hecho hoy» en medicación y rutinas, aceptación expresa en Salud y Deporte. Migración **V017** `PERSONAL_ENTRIES` (Oracle y PostgreSQL).
+- **Probado:** solo la tabla V017 en PostgreSQL con tablas mínimas de apoyo y la lógica de `core/personal.ts`.
+- **No probado:** compilación de backend y frontend, `PersonalModulesTest`, `personal.spec.ts`, E2E, Oracle, Neon. **Aplicar V017 a Neon antes de desplegar el backend.**
+- **No hecho:** avisos de medicación o citas, gráficas, sincronización con relojes, datos de estos módulos en las tarjetas de inicio. La política de privacidad sigue siendo un borrador.
+
+## Fiona versión 2 (6-dic-2026)
+- **Implementado:** Fiona redibujada según la Fiona real (frente blanca, cabeza oscura, anillo ocular naranja, pico claro, pecho azul pizarra, alas bronce/verdes, plumas rojas) en `shared/fiona.ts`; iconos PWA, favicon y pantallas de arranque regenerados.
+- **Probado:** solo la vista previa estática en Chromium. **No probado:** compilación de Angular, E2E, ni el aspecto en móvil real. La versión 1 queda en el historial de Git.

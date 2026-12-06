@@ -47,13 +47,13 @@ export const MODULES: readonly FitModule[] = [
       { path: '/trabajo/historial', label: 'Historial', icon: '🕘' },
     ],
   },
-  { id: 'health', pose: 'resting', name: 'Salud', description: 'Medicación, citas y registros', available: false, home: '/salud', me: '/salud', owns: [], nav: [],
+  { id: 'health', pose: 'resting', name: 'Salud', description: 'Medicación, citas y registros', available: true, home: '/salud', me: '/ajustes', owns: ['/salud'], nav: [],
     icon: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z' },
-  { id: 'money', pose: 'saving', name: 'Economía', description: 'Gastos, ingresos y presupuestos', available: false, home: '/economia', me: '/economia', owns: [], nav: [],
+  { id: 'money', pose: 'saving', name: 'Economía', description: 'Gastos, ingresos y presupuestos', available: true, home: '/economia', me: '/ajustes', owns: ['/economia'], nav: [],
     icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5 M12 6v2 M12 16v2' },
-  { id: 'sport', pose: 'sport', name: 'Deporte', description: 'Carreras, fuerza y progreso', available: false, home: '/deporte', me: '/deporte', owns: [], nav: [],
+  { id: 'sport', pose: 'sport', name: 'Deporte', description: 'Carreras, fuerza y progreso', available: true, home: '/deporte', me: '/ajustes', owns: ['/deporte'], nav: [],
     icon: 'M5 13a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M12 13V9 M9 3h6 M12 6V3' },
-  { id: 'care', pose: 'care', name: 'Cuidado personal', description: 'Rutinas y productos', available: false, home: '/cuidado', me: '/cuidado', owns: [], nav: [],
+  { id: 'care', pose: 'care', name: 'Cuidado personal', description: 'Rutinas y productos', available: true, home: '/cuidado', me: '/ajustes', owns: ['/cuidado'], nav: [],
     icon: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z' },
 ];
 

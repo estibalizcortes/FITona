@@ -39,28 +39,30 @@ try {
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForSelector('a.module:has-text("Comida")', { timeout: 60000 });
   const mods = (await page.locator('a.module strong').allInnerTexts());
-  check('pantalla principal: selector con los módulos Comida y Trabajo y sin menú inferior', mods.join() === 'Comida,Trabajo' && (await page.locator('nav.tabbar').count()) === 0, mods.join(' · '));
+  check('pantalla principal: selector con los módulos Comida y Trabajo y sin menú inferior', mods.join() === 'Comida,Trabajo,Salud,Economía,Deporte,Cuidado personal' && (await page.locator('nav.tabbar').count()) === 0, mods.join(' · '));
   await page.screenshot({ path: `${SHOTS}/m1-selector.png` });
 
   // 1b) Base visual: próximos módulos, personalización, tema, sin scroll horizontal
   const soon = (await page.locator('.module.soon strong').allInnerTexts()).join();
-  check('los módulos aún no construidos se ven como «Próximamente» (sin botón) y no inventan datos', soon === 'Salud,Economía,Deporte,Cuidado personal' && (await page.locator('a.module .stat').count()) === 0, soon);
+  check('no queda ningún módulo «Próximamente» y no se inventan datos', soon === '' && (await page.locator('a.module .stat').count()) === 0, soon);
   check('pantalla principal sin scroll horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.getByRole('button', { name: 'Personalizar' }).click();
   await page.getByRole('button', { name: 'Subir Trabajo' }).click();
   await page.reload();
   await page.waitForSelector('a.module');
-  check('el orden de los módulos se guarda al recargar', (await page.locator('a.module strong').allInnerTexts()).join() === 'Trabajo,Comida');
+  check('el orden de los módulos se guarda al recargar', (await page.locator('a.module strong').allInnerTexts()).join().startsWith('Trabajo,Comida'));
   await page.getByRole('button', { name: 'Personalizar' }).click();
   await page.getByRole('button', { name: 'Bajar Trabajo' }).click();
-  await page.getByRole('button', { name: 'Ocultar' }).first().click();
-  await page.waitForFunction(() => document.querySelectorAll('a.module').length === 1);
+  for (let n = 5; n >= 1; n--) {
+    await page.getByRole('button', { name: 'Ocultar' }).first().click();
+    await page.waitForFunction((c) => document.querySelectorAll('a.module').length === c, n);
+  }
   check('un módulo se puede ocultar', true);
   await page.getByRole('button', { name: 'Ocultar' }).first().click(); // el último visible no se puede ocultar
   check('no deja la pantalla sin módulos', (await page.locator('a.module').count()) === 1);
-  await page.getByRole('button', { name: 'Mostrar' }).click();
+  for (let n = 2; n <= 6; n++) await page.getByRole('button', { name: 'Mostrar' }).first().click();
   await page.getByRole('button', { name: 'Listo' }).click();
-  check('al volver a mostrarlo reaparecen los dos', (await page.locator('a.module strong').allInnerTexts()).join() === 'Comida,Trabajo');
+  check('al volver a mostrarlo reaparecen todos', (await page.locator('a.module').count()) === 6);
   // Solo tema claro: aunque el móvil esté en modo oscuro, FITona sigue luminosa (fondo vainilla)
   const dark = await ctx.newPage();
   await dark.emulateMedia({ colorScheme: 'dark' });
@@ -76,7 +78,7 @@ try {
   const sess = await page.evaluate(() => localStorage.getItem('fitona.session'));
   await op.addInitScript((v) => localStorage.setItem('fitona.session', v), sess);
   await op.goto(BASE + '/inicio'); await op.waitForFunction(() => document.querySelector('a.module strong')?.textContent === 'Trabajo', null, { timeout: 15000 }).catch(() => {});
-  check('el orden de los módulos se guarda en la cuenta (otro dispositivo sin copia local lo ve)', (await op.locator('a.module strong').allInnerTexts()).join() === 'Trabajo,Comida');
+  check('el orden de los módulos se guarda en la cuenta (otro dispositivo sin copia local lo ve)', (await op.locator('a.module strong').allInnerTexts()).join().startsWith('Trabajo,Comida'));
   await other.close();
   await page.getByRole('button', { name: 'Bajar Trabajo' }).click();
   await page.waitForTimeout(500);
