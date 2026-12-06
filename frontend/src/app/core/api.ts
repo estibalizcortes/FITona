@@ -7,6 +7,7 @@ import {
   RecipeSummary, Reference, TemplateDetail, TemplateSummary, CalendarDay, NutritionProfile, NutritionProfileResponse, PlanCandidate,
   PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest,
 } from './models';
+import { PersonalEntry, PersonalModule, PersonalRequest } from './personal';
 
 @Injectable({ providedIn: 'root' })
 export class Api {
@@ -79,6 +80,16 @@ export class Api {
   createWorkEntry(r: WorkEntryRequest): Promise<WorkEntry> { return firstValueFrom(this.http.post<WorkEntry>(`${this.base}/work/entries`, r)); }
   updateWorkEntry(id: string, r: WorkEntryRequest): Promise<WorkEntry> { return firstValueFrom(this.http.put<WorkEntry>(`${this.base}/work/entries/${id}`, r)); }
   deleteWorkEntry(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/work/entries/${id}`)); }
+
+  // Salud, Economía, Deporte y Cuidado personal
+  personalConsent(): Promise<{ granted: boolean }> { return firstValueFrom(this.http.get<{ granted: boolean }>(`${this.base}/personal/consent`)); }
+  grantPersonalConsent(): Promise<unknown> { return firstValueFrom(this.http.post(`${this.base}/personal/consent`, {})); }
+  personalList(m: PersonalModule): Promise<PersonalEntry[]> { return firstValueFrom(this.http.get<PersonalEntry[]>(`${this.base}/personal/${m}/entries`)); }
+  savePersonal(m: PersonalModule, r: PersonalRequest, id?: string): Promise<PersonalEntry> {
+    const url = `${this.base}/personal/${m}/entries`;
+    return firstValueFrom(id ? this.http.put<PersonalEntry>(`${url}/${id}`, r) : this.http.post<PersonalEntry>(url, r));
+  }
+  deletePersonal(m: PersonalModule, id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/personal/${m}/entries/${id}`)); }
 
   exportData(): Promise<unknown> { return firstValueFrom(this.http.get<unknown>(`${this.base}/me/export`)); }
   deleteAccount(): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/me`)); }

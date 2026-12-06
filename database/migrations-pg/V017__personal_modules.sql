@@ -1,0 +1,26 @@
+-- V017 · Módulos Salud, Economía, Deporte y Cuidado personal: una sola tabla de registros por persona.
+-- Datos de salud y financieros: borrar APP_USERS los elimina en cascada (RGPD: supresión).
+CREATE TABLE PERSONAL_ENTRIES (
+    ID          BYTEA DEFAULT decode(replace(gen_random_uuid()::text, '-', ''), 'hex') NOT NULL,
+    USER_ID     BYTEA             NOT NULL,
+    MODULE      VARCHAR(10)   NOT NULL,
+    KIND        VARCHAR(12)   NOT NULL,
+    ENTRY_DATE  DATE                NOT NULL,
+    TITLE       VARCHAR(200)  NOT NULL,
+    AMOUNT      NUMERIC(12,2),
+    MINUTES     INTEGER,
+    DETAIL      VARCHAR(2000),
+    DONE_ON     DATE,
+    CREATED_AT  TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT PK_PERSONAL_ENTRIES PRIMARY KEY (ID),
+    CONSTRAINT FK_PERSONAL_ENTRIES_USER FOREIGN KEY (USER_ID) REFERENCES APP_USERS (ID) ON DELETE CASCADE,
+    CONSTRAINT CK_PERSONAL_ENTRIES_KIND CHECK (
+        (MODULE = 'health' AND KIND IN ('MEDICATION','APPOINTMENT','RECORD')) OR
+        (MODULE = 'money'  AND KIND IN ('EXPENSE','INCOME','BUDGET')) OR
+        (MODULE = 'sport'  AND KIND IN ('RUN','STRENGTH')) OR
+        (MODULE = 'care'   AND KIND IN ('ROUTINE','PRODUCT'))),
+    CONSTRAINT CK_PERSONAL_ENTRIES_AMOUNT CHECK (AMOUNT >= 0),
+    CONSTRAINT CK_PERSONAL_ENTRIES_MINUTES CHECK (MINUTES BETWEEN 1 AND 6000)
+);
+CREATE INDEX IX_PERSONAL_ENTRIES_USER ON PERSONAL_ENTRIES (USER_ID, MODULE, ENTRY_DATE);
+COMMENT ON TABLE PERSONAL_ENTRIES IS 'Registros de Salud, Economía, Deporte y Cuidado personal. AMOUNT: euros, km o kg según KIND. Datos privados.';

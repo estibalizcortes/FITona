@@ -34,9 +34,11 @@
 </main>
 
 @if (module(); as m) {
+@if (m.nav.length) {
 <nav class="tabbar" [attr.aria-label]="'Menú de ' + m.name">
   @for (n of m.nav; track n.path) {
     <a [routerLink]="n.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!n.exact }" [class.add]="n.add" [attr.aria-label]="n.aria ?? null"><span aria-hidden="true">{{ n.icon }}</span>@if (n.add) { <b>{{ n.label }}</b> } @else { {{ n.label }} }</a>
   }
 </nav>
+}
 }

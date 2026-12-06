@@ -10,7 +10,7 @@ import { RouterLink } from '@angular/router';
       <h1>Política de privacidad</h1>
       <p class="warn" role="note"><strong>BORRADOR:</strong> este texto no ha sido revisado por una persona experta en protección de datos. Debe revisarse y completarse (responsable, contacto) antes de publicar la app.</p>
       <h2>Qué datos guardamos</h2>
-      <p>Tu correo electrónico, una versión cifrada (no reversible) de tu contraseña, y lo que tú introduces: alimentos propios, recetas y registros de comidas. Los datos de alimentación son <strong>datos de salud</strong>; solo los tratamos con tu consentimiento.</p>
+      <p>Tu correo electrónico, una versión cifrada (no reversible) de tu contraseña, y lo que tú introduces: alimentos propios, recetas, registros de comidas, notas de trabajo y lo que anotes en Salud, Economía, Deporte y Cuidado personal. Los datos de alimentación, salud y actividad son <strong>datos de salud</strong>; solo los tratamos con tu consentimiento.</p>
       <h2>Para qué</h2>
       <p>Solo para que la app funcione para ti (guardar y calcular tus registros). No hay publicidad, no vendemos datos y no los compartimos con terceros.</p>
       <h2>Tus derechos</h2>
