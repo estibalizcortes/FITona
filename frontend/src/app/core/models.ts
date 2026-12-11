@@ -148,3 +148,6 @@ export interface AccountPrefs { homeOrder: string[]; homeHidden: string[]; homeI
 
 /** Pantalla principal en una sola petición: preferencias de la cuenta + resumen de hoy. */
 export interface HomeSummary { preferences: AccountPrefs; foodKcal: number | null; foodEntries: number; workEntries: number }
+
+export interface EditItem { kind: 'FOOD' | 'RECIPE' | 'FREE_TEXT'; name: string; variantId: number | null; recipeId: string | null; quantity: number | null; unitCode: string | null; servings: number | null }
+export interface Editable { id: string; date: string; mealSlot: string; items: EditItem[] }

@@ -104,6 +104,7 @@ import { TotalsView } from '../shared/totals-view';
             <article class="card">
               <header class="card-head">
                 <h2>{{ slotName(e) }}</h2>
+                <a class="link" [routerLink]="['/comida', e.id, 'editar']" [attr.aria-label]="'Editar ' + slotName(e)">Editar</a>
                 <button type="button" class="link danger" (click)="remove(e)" [attr.aria-label]="'Borrar ' + slotName(e)">Borrar</button>
               </header>
               <ul class="items">

@@ -25,6 +25,7 @@ export const routes: Routes = [
   { path: 'alimentos', canActivate: [authGuard], title: 'Alimentos · FITona', loadComponent: () => import('./pages/foods-page').then((m) => m.FoodsPage) },
   { path: 'alimentos/nuevo', canActivate: [authGuard], title: 'Nuevo alimento · FITona', loadComponent: () => import('./pages/food-form-page').then((m) => m.FoodFormPage) },
   { path: 'alimentos/:id', canActivate: [authGuard], title: 'Editar alimento · FITona', loadComponent: () => import('./pages/food-form-page').then((m) => m.FoodFormPage) },
+  { path: 'comida/:id/editar', canActivate: [authGuard], title: 'Editar comida · FITona', loadComponent: () => import('./pages/edit-entry-page').then((m) => m.EditEntryPage) },
   { path: 'recetas', canActivate: [authGuard], title: 'Recetas · FITona', loadComponent: () => import('./pages/recipes-page').then((m) => m.RecipesPage) },
   { path: 'recetas/nueva', canActivate: [authGuard], title: 'Nueva receta · FITona', loadComponent: () => import('./pages/recipe-form-page').then((m) => m.RecipeFormPage) },
   { path: 'recetas/tipicas/:key', canActivate: [authGuard], title: 'Receta típica · FITona', loadComponent: () => import('./pages/template-detail-page').then((m) => m.TemplateDetailPage) },

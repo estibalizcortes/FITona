@@ -36,7 +36,12 @@ try {
   await p.goto(BASE + '/registrar?slot=MID_MORNING'); await p.getByText('Repetir una comida anterior').click();
   await p.getByRole('button', { name: 'Repetir' }).first().click(); await p.waitForSelector('h2:has-text("Media mañana")');
   check('repetir una comida anterior la copia a otra franja', true);
-  // 6) sin desbordes
+  // 6) editar una comida: cambiar cantidad y franja
+  await p.getByRole('link', { name: /Editar Media mañana/ }).click(); await p.waitForSelector('h1:has-text("Editar comida")');
+  await p.locator('select[aria-label="Comida"]').selectOption('AFTERNOON_SNACK');
+  await p.getByLabel(/Cantidad de/).first().fill('50'); await p.getByRole('button', { name: 'Guardar cambios' }).click();
+  await p.waitForSelector('h2:has-text("Merienda")'); check('editar una comida cambia franja y cantidad y recalcula', !(await p.locator('h2:has-text("Media mañana")').count()));
+  // 7) sin desbordes
   check('sin desbordamiento horizontal en Hoy', (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
 } catch (e) { check('el recorrido se completa sin excepciones', false, String(e).slice(0, 200)); }
 await b.close(); process.exit(bad);

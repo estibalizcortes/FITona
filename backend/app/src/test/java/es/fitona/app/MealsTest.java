@@ -71,4 +71,21 @@ class MealsTest {
         as(me).delete("/api/v1/water/" + intake).then().statusCode(204);
         as(me).get("/api/v1/water?date=" + today).then().body("totalMl", equalTo(250));
     }
+
+    @Test
+    void anEntryCanBeCorrectedAndOldOneDisappears() {
+        UUID me = UUID.randomUUID();
+        String today = LocalDate.now().toString();
+        long v = as(me).body("{\"name\":\"Pan de prueba\",\"per100\":{\"energyKcal\":250,\"carbsG\":50}}").post("/api/v1/foods")
+                .then().statusCode(201).extract().jsonPath().getLong("food.variantId");
+        String id = as(me).body("{\"date\":\"" + today + "\",\"mealSlot\":\"LUNCH\",\"items\":[{\"variantId\":" + v
+                + ",\"quantity\":100,\"unitCode\":\"G\"}]}").post("/api/v1/diary/entries").then().extract().path("id");
+        as(me).get("/api/v1/meals/" + id).then().statusCode(200).body("items[0].variantId", equalTo((int) v)).body("items[0].quantity", equalTo(100));
+        as(me).body("{\"date\":\"" + today + "\",\"mealSlot\":\"DINNER\",\"items\":[{\"variantId\":" + v + ",\"quantity\":40,\"unitCode\":\"G\"}]}")
+                .put("/api/v1/meals/" + id).then().statusCode(200);
+        as(me).get("/api/v1/diary?date=" + today).then().body("entries", hasSize(1)).body("entries[0].mealSlot", equalTo("DINNER"))
+                .body("totals.nutrients.energyKcal.value", equalTo(100));
+        as(UUID.randomUUID()).body("{\"date\":\"" + today + "\",\"mealSlot\":\"DINNER\",\"items\":[{\"freeText\":\"x\"}]}")
+                .put("/api/v1/meals/" + id).then().statusCode(404);
+    }
 }
