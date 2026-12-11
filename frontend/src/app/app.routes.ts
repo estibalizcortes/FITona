@@ -16,7 +16,7 @@ export const routes: Routes = [
   { path: 'trabajo/historial', canActivate: [authGuard], title: 'Historial · FITona', loadComponent: () => import('./pages/work-history-page').then((m) => m.WorkHistoryPage) },
   { path: 'trabajo/yo', canActivate: [authGuard], title: 'Yo · FITona', data: { module: 'work' }, loadComponent: () => import('./pages/me-page').then((m) => m.MePage) },
   // Salud, Economía, Deporte y Cuidado personal
-  { path: 'salud', canActivate: [authGuard], title: 'Salud · FITona', data: { module: 'health' }, loadComponent: () => import('./pages/personal-page').then((m) => m.PersonalPage) },
+  { path: 'salud', canActivate: [authGuard], title: 'Salud · FITona', loadComponent: () => import('./pages/health-page').then((m) => m.HealthPage) },
   { path: 'economia', canActivate: [authGuard], title: 'Economía · FITona', loadComponent: () => import('./pages/economy-page').then((m) => m.EconomyPage) },
   { path: 'deporte', canActivate: [authGuard], title: 'Deporte · FITona', data: { module: 'sport' }, loadComponent: () => import('./pages/personal-page').then((m) => m.PersonalPage) },
   { path: 'cuidado', canActivate: [authGuard], title: 'Cuidado personal · FITona', loadComponent: () => import('./pages/care-page').then((m) => m.CarePage) },
