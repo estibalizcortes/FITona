@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal, input } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
 import { todayIso } from '../core/format';
 import { monthLabel, monthNow, parseMoney, shiftMonth } from '../core/money';
 import {
-  BACHATA_KINDS, RUN_KINDS, SExPoint, SItem, SRoutine, SSession, SSet, SStats, SStatus, SType, STATUS_NAMES, TYPE_ICONS, TYPE_NAMES, durationText, paceFrom, paceText,
+  BACHATA_KINDS, RUN_KINDS, SExPoint, SItem, SRoutine, SSession, SSet, SStats, SStatus, SType, STATUS_NAMES, TYPE_ICONS, TYPE_NAMES, durationText, paceFrom, paceText, parseTrack,
 } from '../core/sport';
 
 type Tab = 'resumen' | 'registrar' | 'calendario' | 'rutinas';
@@ -53,6 +53,8 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
         @case ('registrar') {
           <article class="card">
             <h2>{{ editId() ? 'Editar entrenamiento' : 'Nuevo entrenamiento' }}</h2>
+            <label class="btn">⬆️ Importar un archivo GPX o TCX (Garmin, Strava…)<input type="file" accept=".gpx,.tcx,application/gpx+xml,text/xml" aria-label="Importar archivo GPX o TCX" class="sr-only" (change)="importTrack($event)" /></label>
+            <p class="muted small">El archivo se lee en tu móvil y solo rellena duración, distancia y fecha: tú revisas y guardas. No se conecta con Garmin ni se envía a ningún sitio (los .FIT no se pueden leer todavía).</p>
             <div class="chips">@for (t of typeKeys; track t) { <button type="button" class="chip" [class.on]="fType() === t" (click)="fType.set(t)">{{ icon(t) }} {{ typeName(t) }}</button> }</div>
             <div class="chips">@for (s of statusKeys; track s) { <button type="button" class="chip" [class.on]="fStatus() === s" (click)="fStatus.set(s)">{{ statusName(s) }}</button> }</div>
             <label class="field"><span>Fecha</span><input type="date" aria-label="Fecha del entrenamiento" [value]="fDate()" (change)="fDate.set($any($event.target).value)" /></label>
@@ -195,7 +197,12 @@ export class SportPage implements OnInit, OnDestroy {
   protected pace(p: number | null): string { return paceText(p); }
   protected without<T>(a: T[], i: number): T[] { return a.filter((_, x) => x !== i); }
 
+  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+
   async ngOnInit(): Promise<void> {
+    const tp = this.tabParam();
+    if (tp && ['resumen','registrar','calendario','rutinas'].includes(tp)) this.tab.set(tp as never);
     this.restoreDraft();
     await this.loadAll();
   }
@@ -262,6 +269,21 @@ export class SportPage implements OnInit, OnDestroy {
     this.tab.set('registrar');
   }
   protected complete(s: SSession): void { this.edit(s); this.fStatus.set('DONE'); }
+
+  protected async importTrack(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.error.set(''); this.ok.set('');
+    if (file.size > 5_000_000) { this.error.set('El archivo es demasiado grande (máximo 5 MB).'); return; }
+    const t = parseTrack(await file.text());
+    if (!t) { this.error.set('No he encontrado distancia y duración en ese archivo. Solo se leen GPX y TCX con puntos y horas.'); return; }
+    this.fDate.set(t.date); this.fDur.set(String(t.durationMin)); this.fKm.set(String(t.distanceKm).replace('.', ','));
+    if (this.fType() !== 'RUN' && this.fType() !== 'WALK') this.fType.set('RUN');
+    this.fStatus.set('DONE');
+    this.ok.set(`Importado de ${t.format}: ${t.distanceKm} km en ${t.durationMin} min. Revisa y pulsa Guardar.`);
+  }
 
   protected async save(): Promise<void> {
     const dur = this.fDur().trim() ? Number(this.fDur()) : null; const km = this.fKm().trim() ? parseMoney(this.fKm()) : null;

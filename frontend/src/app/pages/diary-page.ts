@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { newUuid } from '../core/identity';
@@ -30,6 +30,7 @@ import { TotalsView } from '../shared/totals-view';
             <div class="between"><h2>Hoy ≈ {{ eaten() }} kcal</h2><span class="muted">objetivo ≈ {{ g.target.target }} kcal</span></div>
             <div class="bar" role="progressbar" aria-valuemin="0" [attr.aria-valuemax]="g.target.target" [attr.aria-valuenow]="eaten()"><i [style.width.%]="pct(g.target.target)"></i></div>
             <p class="muted small">{{ remainingText(g.target.target) }}</p>
+            @if (tg(); as t) { <p class="small">Proteínas {{ macro('proteinG') }}/{{ t.effective.proteinG ?? '—' }} g · Hidratos {{ macro('carbsG') }}/{{ t.effective.carbsG ?? '—' }} g · Grasas {{ macro('fatG') }}/{{ t.effective.fatG ?? '—' }} g · Fibra {{ macro('fiberG') }} g</p> }
           </article>
         } @else {
           <article class="card goal"><p>Para ver tu objetivo diario, completa tu <a routerLink="/yo/perfil">perfil nutricional</a>.</p></article>
@@ -77,11 +78,17 @@ import { TotalsView } from '../shared/totals-view';
       }
 
       <details class="card" (toggle)="loadStats($event)">
-        <summary>📊 Últimos 7 días</summary>
+        <summary>📊 Evolución</summary>
+        <div class="chips">@for (r of ranges; track r[0]) { <button type="button" class="chip" [class.on]="range() === r[0]" (click)="setRange(r[0])">{{ r[1] }}</button> }</div>
         @if (stats(); as st) {
           @if (st.days.length === 0) { <p class="muted">Sin registros en estos días (un día sin registro no es un día sin comer).</p> }
           @else {
-            <p class="small">Media de los días con registro: {{ st.avgKcal ?? '—' }} kcal.</p>
+            <p class="small">Media de los días con registro: <strong>{{ st.avgKcal ?? '—' }} kcal</strong> · {{ st.days.length }} días con registro de {{ range() }}. Macronutrientes medios: P {{ avg('proteinG') }} g · H {{ avg('carbsG') }} g · G {{ avg('fatG') }} g.</p>
+            <svg viewBox="0 0 300 110" class="chart" role="img" aria-label="Calorías por día con registro">
+              @for (b of bars(); track b.date) { <rect [attr.x]="b.x" [attr.y]="100 - b.h" [attr.width]="b.w" [attr.height]="b.h" fill="#58cc02" rx="2" /> }
+            </svg>
+            <p class="muted small">Cada barra es un día con registro; los días sin barra no tienen registro (no cuentan como cero).</p>
+            @if (water(); as w) { <p class="small">💧 Hoy: {{ w.totalMl }} ml.</p> }
             <ul class="items">
               @for (x of st.days; track x.date) {
                 <li><span>{{ x.date }}</span>
@@ -104,6 +111,7 @@ import { TotalsView } from '../shared/totals-view';
             <article class="card">
               <header class="card-head">
                 <h2>{{ slotName(e) }}</h2>
+                <button type="button" class="link" (click)="favorite(e)" [attr.aria-label]="'Guardar ' + slotName(e) + ' como favorita'">☆ Favorita</button>
                 <a class="link" [routerLink]="['/comida', e.id, 'editar']" [attr.aria-label]="'Editar ' + slotName(e)">Editar</a>
                 <button type="button" class="link danger" (click)="remove(e)" [attr.aria-label]="'Borrar ' + slotName(e)">Borrar</button>
               </header>
@@ -150,6 +158,15 @@ export class DiaryPage implements OnInit {
   protected readonly water = signal<WaterDay | null>(null);
   protected readonly waterBusy = signal(false);
   protected readonly stats = signal<MealStats | null>(null);
+  protected readonly ranges: [number, string][] = [[7, '7 días'], [30, '30 días'], [90, '3 meses']];
+  protected readonly range = signal(7);
+  protected readonly tg = signal<{ effective: { proteinG: number | null; carbsG: number | null; fatG: number | null } } | null>(null);
+  protected readonly bars = computed(() => {
+    const d = this.stats()?.days ?? [];
+    const max = Math.max(1, ...d.map((x) => x.kcal ?? 0));
+    const w = Math.max(2, Math.min(24, 280 / Math.max(1, d.length) - 2));
+    return d.map((x, i) => ({ date: x.date, x: 8 + i * (w + 2), w, h: ((x.kcal ?? 0) / max) * 90 }));
+  });
   protected readonly waterGoal = 2000;
   readonly error = signal('');
   private units: Unit[] = [];
@@ -197,7 +214,24 @@ export class DiaryPage implements OnInit {
 
   protected async loadStats(ev: Event): Promise<void> {
     if (!(ev.target as HTMLDetailsElement).open) return;
-    try { this.stats.set(await this.api.mealStats(shiftDate(this.date(), -6), this.date())); } catch (e) { this.error.set(errorMessage(e)); }
+    await this.fetchStats();
+  }
+  protected setRange(n: number): void { this.range.set(n); void this.fetchStats(); }
+  private async fetchStats(): Promise<void> {
+    try { this.stats.set(await this.api.mealStats(shiftDate(this.date(), -(this.range() - 1)), this.date())); } catch (e) { this.error.set(errorMessage(e)); }
+  }
+  protected macro(k: 'proteinG' | 'carbsG' | 'fatG' | 'fiberG'): string {
+    const v = this.diary()?.totals.nutrients[k]?.value;
+    return v === null || v === undefined ? '—' : String(Math.round(v));
+  }
+  protected avg(k: 'proteinG' | 'carbsG' | 'fatG'): string {
+    const v = (this.stats()?.days ?? []).map((d) => d[k]).filter((x): x is number => x !== null);
+    return v.length ? String(Math.round(v.reduce((a, b) => a + b, 0) / v.length)) : '—';
+  }
+  protected async favorite(e: DiaryEntry): Promise<void> {
+    const name = prompt('Nombre de la comida favorita', this.slotName(e));
+    if (!name?.trim()) return;
+    try { await this.api.raw('POST', '/meals/favorites', { entryId: e.id, name: name.trim() }); alert('Guardada en tus favoritas (Registrar → Mis favoritas).'); } catch (err) { this.error.set(errorMessage(err)); }
   }
 
   protected async loadDinner(): Promise<void> {
@@ -229,6 +263,7 @@ export class DiaryPage implements OnInit {
     this.diary.set(null);
     this.dinner.set(null);
     this.stats.set(null);
+    this.api.raw<{ effective: { proteinG: number | null; carbsG: number | null; fatG: number | null } }>('GET', '/nutrition/targets').then((t) => this.tg.set(t)).catch(() => undefined);
     this.api.water(this.date()).then((w) => this.water.set(w)).catch(() => this.water.set(null));
     try { this.diary.set(await this.api.diary(this.date())); } catch (e) { this.error.set(errorMessage(e)); }
   }

@@ -27,3 +27,34 @@ export function durationText(min: number | null | undefined): string {
   if (min === null || min === undefined) return '—';
   return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
 }
+
+export interface TrackSummary { date: string; durationMin: number; distanceKm: number; format: 'GPX' | 'TCX' }
+
+function haversineKm(a: [number, number], b: [number, number]): number {
+  const R = 6371.0088; const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b[0] - a[0]); const dLon = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Resume un archivo GPX o TCX (distancia, duración y fecha) sin enviarlo a ningún sitio: se lee en el propio móvil.
+ * Devuelve null si no hay datos suficientes (no se inventa nada). Los .FIT (binarios) no están soportados.
+ */
+export function parseTrack(xml: string): TrackSummary | null {
+  const times = [...xml.matchAll(/<time>\s*([^<\s]+)\s*<\/time>|<Time>\s*([^<\s]+)\s*<\/Time>/g)].map((m) => Date.parse(m[1] ?? m[2])).filter((t) => Number.isFinite(t));
+  if (times.length < 2) return null;
+  const first = Math.min(...times); const last = Math.max(...times);
+  const durationMin = Math.round((last - first) / 60000);
+  let km = 0; let format: 'GPX' | 'TCX' = 'GPX';
+  const pts = [...xml.matchAll(/<trkpt[^>]*?lat="(-?[\d.]+)"[^>]*?lon="(-?[\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])] as [number, number]);
+  if (pts.length >= 2) {
+    for (let i = 1; i < pts.length; i++) km += haversineKm(pts[i - 1], pts[i]);
+  } else {
+    const dist = [...xml.matchAll(/<DistanceMeters>\s*([\d.]+)\s*<\/DistanceMeters>/g)].map((m) => Number(m[1]));
+    if (dist.length === 0) return null;
+    format = 'TCX'; km = Math.max(...dist) / 1000;
+  }
+  if (durationMin < 1 || km <= 0) return null;
+  return { date: new Date(first).toISOString().slice(0, 10), durationMin, distanceKm: Math.round(km * 100) / 100, format };
+}

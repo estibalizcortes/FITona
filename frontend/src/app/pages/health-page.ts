@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
 import { shiftDate, todayIso } from '../core/format';
 import {
@@ -6,7 +6,8 @@ import {
 } from '../core/health';
 import { parseMoney } from '../core/money';
 
-type Tab = 'hoy' | 'sintomas' | 'medicacion' | 'mediciones' | 'citas' | 'informe';
+type Tab = 'hoy' | 'sintomas' | 'medicacion' | 'mediciones' | 'citas' | 'ciclo' | 'informe';
+interface Cycle { enabled: boolean; periods: { id: string; start: string; end: string | null; note: string | null }[]; avgCycleDays: number | null; predictedNext: string | null; disclaimer: string }
 
 /** Salud: cuaderno personal. No diagnostica ni recomienda tratamientos; solo guarda lo que tú anotas y te lo muestra. */
 @Component({
@@ -180,6 +181,27 @@ type Tab = 'hoy' | 'sintomas' | 'medicacion' | 'mediciones' | 'citas' | 'informe
             </article>
           } @empty { <p class="muted">No hay citas.</p> }
         }
+        @case ('ciclo') {
+          <article class="card">
+            <h2>Seguimiento del ciclo (opcional)</h2>
+            @if (!cycle()?.enabled) {
+              <p class="small">Es totalmente opcional. Si lo activas, anotas tú las fechas de tu periodo y FITona calcula una media; no se activa nada por su cuenta.</p>
+              <button type="button" class="btn primary" [disabled]="busy()" (click)="setCycle(true)">Activar el seguimiento</button>
+            } @else {
+              <p class="muted small">{{ cycle()?.disclaimer }}</p>
+              <div class="row">
+                <label class="field"><span>Inicio del periodo</span><input type="date" aria-label="Inicio del periodo" [value]="cStart()" (change)="cStart.set($any($event.target).value)" /></label>
+                <label class="field"><span>Fin (opcional)</span><input type="date" aria-label="Fin del periodo" [value]="cEnd()" (change)="cEnd.set($any($event.target).value)" /></label>
+              </div>
+              <label class="field"><span>Observaciones</span><input type="text" maxlength="500" aria-label="Observaciones del ciclo" [value]="cNote()" (input)="cNote.set($any($event.target).value)" /></label>
+              <button type="button" class="btn primary" [disabled]="busy()" (click)="addPeriod()">Anotar periodo</button>
+              @if (cycle()?.predictedNext) { <p class="small">Previsión (estimación, no un dato clínico): próximo periodo hacia el <strong>{{ cycle()?.predictedNext }}</strong>, con un ciclo medio de {{ cycle()?.avgCycleDays }} días.</p> }
+              @else if ((cycle()?.periods?.length ?? 0) < 3) { <p class="muted small">Con tres periodos anotados se calcula una media. Hasta entonces no hay previsión: no se inventa.</p> }
+              <ul class="items">@for (p of cycle()?.periods ?? []; track p.id) { <li class="between"><span>{{ p.start }}{{ p.end ? ' → ' + p.end : '' }}{{ p.note ? ' · ' + p.note : '' }}</span><button type="button" class="link danger" (click)="delPeriod(p.id)" [attr.aria-label]="'Borrar periodo ' + p.start">Borrar</button></li> }</ul>
+              <button type="button" class="link" [disabled]="busy()" (click)="setCycle(false)">Desactivar y ocultar (tus anotaciones se conservan)</button>
+            }
+          </article>
+        }
         @case ('informe') {
           <article class="card">
             <h2>Informe para una consulta</h2>
@@ -217,7 +239,7 @@ export class HealthPage implements OnInit {
   protected readonly presets = SYMPTOM_PRESETS;
   protected readonly kinds = MEASURE_KINDS;
   protected readonly recKinds = REC_KINDS;
-  protected readonly tabs: [Tab, string][] = [['hoy', 'Hoy'], ['sintomas', 'Síntomas'], ['medicacion', 'Medicación'], ['mediciones', 'Mediciones'], ['citas', 'Citas'], ['informe', 'Informe']];
+  protected readonly tabs: [Tab, string][] = [['hoy', 'Hoy'], ['sintomas', 'Síntomas'], ['medicacion', 'Medicación'], ['mediciones', 'Mediciones'], ['citas', 'Citas'], ['ciclo', 'Ciclo'], ['informe', 'Informe']];
 
   protected readonly tab = signal<Tab>('hoy'); protected readonly date = signal(todayIso());
   protected readonly error = signal(''); protected readonly ok = signal(''); protected readonly busy = signal(false);
@@ -237,6 +259,7 @@ export class HealthPage implements OnInit {
   protected readonly aSpec = signal(''); protected readonly aDate = signal(todayIso()); protected readonly aTime = signal(''); protected readonly aProv = signal(''); protected readonly aReason = signal(''); protected readonly aQ = signal('');
   protected readonly records = signal<HRec[]>([]); protected readonly rKind = signal('ALLERGY'); protected readonly rTitle = signal(''); protected readonly rDetail = signal('');
   protected readonly repFrom = signal(shiftDate(todayIso(), -29)); protected readonly repTo = signal(todayIso()); protected readonly report = signal('');
+  protected readonly cycle = signal<Cycle | null>(null); protected readonly cStart = signal(todayIso()); protected readonly cEnd = signal(''); protected readonly cNote = signal('');
 
   protected readonly minutes = computed(() => sleepMinutes(this.bed(), this.wake()));
   protected readonly weights = computed(() => this.measures().filter((m) => m.kind === 'WEIGHT').sort((a, b) => a.date.localeCompare(b.date)));
@@ -251,7 +274,12 @@ export class HealthPage implements OnInit {
   protected kindName(k: string): string { return MEASURE_KINDS.find((x) => x[0] === k)?.[1] ?? k; }
   protected recName(k: string): string { return REC_KINDS.find((x) => x[0] === k)?.[1] ?? k; }
 
-  async ngOnInit(): Promise<void> { await this.loadAll(); }
+  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+
+  async ngOnInit(): Promise<void> {
+    const tp = this.tabParam();
+    if (tp && ['hoy','sintomas','medicacion','mediciones','citas','ciclo','informe'].includes(tp)) this.tab.set(tp as never); await this.loadAll(); }
 
   private async run(f: () => Promise<void>, done = ''): Promise<void> {
     if (this.busy()) return;
@@ -265,6 +293,7 @@ export class HealthPage implements OnInit {
         this.api.health<HSymptom[]>('GET', '/symptoms'), this.api.health<HSymptomStat[]>('GET', '/symptoms/summary'), this.api.health<HMed[]>('GET', '/meds', undefined, { state: 'all' }),
         this.api.health<HMeasure[]>('GET', '/measures'), this.api.health<HAppt[]>('GET', '/appts', undefined, { state: 'all' }), this.api.health<HRec[]>('GET', '/records'), this.api.health<HSleep[]>('GET', '/sleep'),
       ]);
+      try { this.cycle.set(await this.api.health<Cycle>('GET', '/cycle')); } catch { /* sin ciclo */ }
       this.symptoms.set(sy); this.symStats.set(ss); this.meds.set(md); this.measures.set(me); this.appts.set(ap); this.records.set(rc); this.sleepList.set(sl);
       await this.loadDay();
     } catch (e) { this.error.set(errorMessage(e)); }
@@ -365,6 +394,16 @@ export class HealthPage implements OnInit {
   protected async delRec(r: HRec): Promise<void> {
     if (!confirm(`¿Borrar «${r.title}»?`)) return;
     await this.run(async () => { await this.api.health('DELETE', `/records/${r.id}`); await this.loadAll(); }, 'Borrada.');
+  }
+  protected async setCycle(on: boolean): Promise<void> {
+    await this.run(async () => { this.cycle.set(await this.api.health<Cycle>('PUT', '/settings', { cycleEnabled: on })); });
+  }
+  protected async addPeriod(): Promise<void> {
+    await this.run(async () => { this.cycle.set(await this.api.health<Cycle>('POST', '/cycle', { startDate: this.cStart(), endDate: this.cEnd() || null, note: this.cNote() || null })); this.cEnd.set(''); this.cNote.set(''); }, 'Periodo anotado.');
+  }
+  protected async delPeriod(id: string): Promise<void> {
+    if (!confirm('¿Borrar este periodo?')) return;
+    await this.run(async () => { await this.api.health('DELETE', `/cycle/${id}`); this.cycle.set(await this.api.health<Cycle>('GET', '/cycle')); }, 'Borrado.');
   }
   protected async makeReport(): Promise<void> {
     await this.run(async () => { this.report.set((await this.api.health<{ text: string }>('GET', '/report', undefined, { from: this.repFrom(), to: this.repTo() })).text); });

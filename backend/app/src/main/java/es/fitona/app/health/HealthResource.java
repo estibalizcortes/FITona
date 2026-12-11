@@ -93,6 +93,15 @@ public class HealthResource {
 
     public record Report(String text) {}
 
+    public record Period(UUID id, LocalDate start, LocalDate end, String note) {}
+
+    public record PeriodReq(@NotNull LocalDate startDate, LocalDate endDate, @Size(max = 500) String note) {}
+
+    /** {@code predictedNext} es una PREVISIÓN calculada con la media de tus ciclos anotados (mínimo 3): no es anticonceptivo ni dato clínico. */
+    public record Cycle(boolean enabled, List<Period> periods, Integer avgCycleDays, LocalDate predictedNext, String disclaimer) {}
+
+    public record SettingsReq(boolean cycleEnabled) {}
+
     @Inject
     Db db;
 
@@ -417,6 +426,49 @@ public class HealthResource {
         });
         return out;
     }
+
+    // ---------------- ciclo menstrual (opcional) ----------------
+
+    @GET
+    @Path("/cycle")
+    public Cycle cycle() {
+        Integer on = db.queryOne("SELECT CYCLE_ENABLED FROM HEALTH_SETTINGS WHERE USER_ID = ?", b(user.id()), rs -> rs.getInt(1));
+        boolean enabled = on != null && on == 1;
+        List<Period> ps = enabled ? db.query("SELECT ID, START_DATE, END_DATE, NOTE FROM HEALTH_CYCLE WHERE USER_ID = ? ORDER BY START_DATE DESC", b(user.id()),
+                rs -> new Period(id(rs, 1), rs.getObject(2, LocalDate.class), rs.getObject(3, LocalDate.class), rs.getString(4))) : List.of();
+        Integer avg = null;
+        LocalDate next = null;
+        if (ps.size() >= 3) {
+            List<Period> recent = ps.subList(0, Math.min(ps.size(), 7));
+            long total = 0;
+            for (int i = 0; i < recent.size() - 1; i++) total += java.time.temporal.ChronoUnit.DAYS.between(recent.get(i + 1).start(), recent.get(i).start());
+            avg = (int) Math.round((double) total / (recent.size() - 1));
+            if (avg >= 15 && avg <= 60) next = ps.get(0).start().plusDays(avg); else avg = null;
+        }
+        return new Cycle(enabled, ps, avg, next, "Los periodos son los que anotas tú. La fecha prevista es una estimación: no sirve como método anticonceptivo ni como información clínica.");
+    }
+
+    @PUT
+    @Path("/settings")
+    @Transactional
+    public Cycle settings(@Valid SettingsReq r) {
+        db.update("DELETE FROM HEALTH_SETTINGS WHERE USER_ID = ?", b(user.id()));
+        db.update("INSERT INTO HEALTH_SETTINGS (USER_ID, CYCLE_ENABLED) VALUES (?, ?)", ps -> { ps.setBytes(1, Ids.toRaw(user.id())); ps.setInt(2, r.cycleEnabled() ? 1 : 0); });
+        return cycle();
+    }
+
+    @POST
+    @Path("/cycle")
+    public Cycle addPeriod(@Valid PeriodReq r) {
+        if (!cycle().enabled()) throw new jakarta.ws.rs.WebApplicationException("El seguimiento del ciclo no está activado.", 409);
+        if (r.endDate() != null && r.endDate().isBefore(r.startDate())) throw new IllegalArgumentException("El final no puede ser anterior al inicio.");
+        db.update("INSERT INTO HEALTH_CYCLE (USER_ID, START_DATE, END_DATE, NOTE) VALUES (?, ?, ?, ?)", ps -> { ps.setBytes(1, Ids.toRaw(user.id())); ps.setObject(2, r.startDate()); ps.setObject(3, r.endDate()); ps.setString(4, r.note()); });
+        return cycle();
+    }
+
+    @DELETE
+    @Path("/cycle/{id}")
+    public Response deletePeriod(@PathParam("id") UUID id) { return del("HEALTH_CYCLE", id); }
 
     // ---------------- utilidades ----------------
 

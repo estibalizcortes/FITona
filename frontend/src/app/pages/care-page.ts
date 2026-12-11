@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
 import {
   CARE_CATEGORIES, CCal, CDay, CLog, CProduct, CRoutine, CSkin, CStats, STATUS_NAMES, moveStep, paoDate, statusSymbol, statusText,
@@ -218,7 +218,12 @@ export class CarePage implements OnInit {
     return [...this.activeProducts()].sort((a, b) => (ids.has(b.id) ? 1 : 0) - (ids.has(a.id) ? 1 : 0) || order.indexOf(a.id) - order.indexOf(b.id));
   }
 
-  async ngOnInit(): Promise<void> { await this.loadAll(); }
+  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+
+  async ngOnInit(): Promise<void> {
+    const tp = this.tabParam();
+    if (tp && ['hoy','rutinas','productos','calendario','reponer'].includes(tp)) this.tab.set(tp as never); await this.loadAll(); }
 
   private async run(f: () => Promise<void>, done = ''): Promise<void> {
     if (this.busy()) return;

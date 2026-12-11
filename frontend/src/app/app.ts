@@ -27,6 +27,13 @@ export class App {
   /** Módulo en el que está la persona: define el menú inferior y el color (null = selector de módulos o pantallas sin menú). */
   protected readonly module = computed<FitModule | null>(() => this.session.token() ? moduleOf(this.url()) : null);
   protected readonly status = inject(ServerStatus);
+  /** Hoja de «Registrar» rápido (accesible desde cualquier pantalla). */
+  protected readonly quick = signal(false);
+  protected readonly quickItems: { label: string; icon: string; path: string; tab?: string }[] = [
+    { label: 'Comida', icon: '🥗', path: '/registrar' }, { label: 'Tarea o nota de trabajo', icon: '💼', path: '/trabajo/tareas' },
+    { label: 'Síntoma o dato de salud', icon: '❤️', path: '/salud', tab: 'sintomas' }, { label: 'Gasto o ingreso', icon: '💶', path: '/economia', tab: 'movs' },
+    { label: 'Entrenamiento', icon: '🏃', path: '/deporte', tab: 'registrar' }, { label: 'Rutina de cuidado personal', icon: '🧴', path: '/cuidado', tab: 'hoy' },
+  ];
   protected readonly updates = inject(Updates);
   /** Se crea al arrancar para no perder el evento «beforeinstallprompt». */
   private readonly install = inject(Install);

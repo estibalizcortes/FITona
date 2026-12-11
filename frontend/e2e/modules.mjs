@@ -170,7 +170,7 @@ try {
   await page.waitForSelector('a.module:has-text("Trabajo")');
   await page.locator('a.module', { hasText: 'Trabajo' }).click();
   await page.waitForSelector('text=Aún no has registrado nada hoy');
-  check('Trabajo: menú inferior Hoy · Calendario · Registrar · Historial', (await tabs(page)).join() === 'Hoy,Calendario,Registrar,Historial', (await tabs(page)).join(' · '));
+  check('Trabajo: menú inferior Hoy · Tareas · Calendario · Registrar · Historial', (await tabs(page)).join() === 'Hoy,Tareas,Calendario,Registrar,Historial', (await tabs(page)).join(' · '));
   check('Trabajo · Hoy: resumen del día vacío', /Aún no has registrado nada hoy/.test(await page.locator('main').innerText()));
 
   // 5) Registrar un resumen y un texto largo
