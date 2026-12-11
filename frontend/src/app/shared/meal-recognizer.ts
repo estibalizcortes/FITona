@@ -24,12 +24,18 @@ import { RecognitionStatus } from '../core/models';
 
       <div class="photo-pick">
         <label class="btn photo-btn" [class.off]="!canPhoto()">
-          <span aria-hidden="true">📷</span>
-          <span>{{ file()?.name || 'Hacer o elegir foto' }}</span>
-          <input type="file" accept="image/*" aria-label="Foto del plato" [disabled]="!canPhoto()" (change)="onFile($event)" />
+          <span aria-hidden="true">📷</span><span>Hacer foto</span>
+          <input type="file" accept="image/*" capture="environment" aria-label="Hacer foto del plato" [disabled]="!canPhoto()" (change)="onFile($event)" />
         </label>
-        @if (file()) { <button type="button" class="link" (click)="file.set(null)">Quitar foto</button> }
+        <label class="btn photo-btn" [class.off]="!canPhoto()">
+          <span aria-hidden="true">🖼️</span><span>Elegir de la galería</span>
+          <input type="file" accept="image/*" aria-label="Elegir foto de la galería" [disabled]="!canPhoto()" (change)="onFile($event)" />
+        </label>
+        @if (file()) { <span class="muted small">{{ file()?.name }}</span> <button type="button" class="link" (click)="file.set(null)">Quitar foto</button> }
       </div>
+      @if (!canPhoto() && status()) {
+        <p class="muted small" role="note">{{ status()?.available ? 'Para usar fotos, da primero tu permiso más abajo.' : 'Fotos desactivadas: falta configurar la clave de IA en el servidor.' }}</p>
+      }
 
       @if (status(); as s) {
         @if (!s.available) {
