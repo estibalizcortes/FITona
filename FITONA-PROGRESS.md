@@ -15,3 +15,9 @@ Bloqueos: WebKit no instalable en el contenedor; sin acceso a Neon/Render.
 Hoy Salud/Economía/Deporte/Cuidado usan la tabla genérica PERSONAL_ENTRIES (V017); requieren tablas y pantallas nuevas.
 Siguiente paso: terminar Fase 2 (Hoy por franjas + editar) y empezar Fase 3 con migración V019.
 Decisión: Gemini/Render/Neon sin tocar (`GEMINI_MODEL=gemini-3.1-flash-lite`).
+
+## Fase 3 Economía — HECHA, NO PUBLICADA en claude-v1 (rama `claude/fitona-modulos`)
+Motivo: depende de la migración **V019** (cuentas, movimientos, presupuestos, pagos periódicos, objetivos; copia sin borrar lo de V017). Se publicará en claude-v1 cuando V019 esté en Neon.
+Hecho: pantalla `/economia` nueva (resumen del mes, anillo por categoría, ingresos vs gastos 6 meses, gasto acumulado, saldo disponible ≠ balance ≠ ahorro, cuentas con saldo inicial, transferencias que no son gasto, movimientos con editar/duplicar/borrar/filtros/CSV, presupuestos con copia del mes anterior, pagos periódicos y suscripciones con confirmación sin duplicar, objetivos de ahorro).
+Backend: `money/MoneyResource.java` (`/api/v1/money/*`). Pruebas: MoneyTest 3/3 (Oracle) · money.spec 3 · e2e `economia.mjs` 11/11 en Oracle **y en PostgreSQL 17 real** (jar compilado con db-kind=postgresql) · comida2.mjs OK en PostgreSQL.
+Pendiente de Economía: ingresos recurrentes en la UI (el backend los admite), gráfica de ahorro por objetivo, comparar dos meses a elección, exportar datos de Economía dentro de «Descargar mis datos».

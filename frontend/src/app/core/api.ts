@@ -44,6 +44,11 @@ export class Api {
   replaceMeal(id: string, body: { date: string; mealSlot: string; items: ItemRequest[] }): Promise<{ id: string }> {
     return firstValueFrom(this.http.put<{ id: string }>(`${this.base}/meals/${id}`, body));
   }
+  /** Economía: llamadas genéricas bajo /money (el servidor valida y calcula todo). */
+  money<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, params?: Record<string, string>): Promise<T> {
+    return firstValueFrom(this.http.request<T>(method, `${this.base}/money${path}`, { body, params }));
+  }
+  moneyCsv(): Promise<string> { return firstValueFrom(this.http.get(`${this.base}/money/export`, { responseType: 'text' })); }
   recentMeals(): Promise<RecentMeal[]> { return firstValueFrom(this.http.get<RecentMeal[]>(`${this.base}/meals/recent`)); }
   repeatMeal(id: string, date: string, mealSlot: string): Promise<{ id: string }> {
     return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/meals/${id}/repeat`, { date, mealSlot }));
