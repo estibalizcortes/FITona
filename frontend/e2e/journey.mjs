@@ -90,33 +90,25 @@ try {
         .click();
     });
   await page.waitForSelector('text=Registrar comida');
-  await page.getByLabel('Buscar alimento').fill('manzana');
-  await page.getByRole('button', { name: /Manzana de mi frutería/ }).click();
-  await page.getByLabel('Cantidad').fill('2');
-  await page.getByRole('button', { name: 'Añadir a la comida' }).click();
-  await page.waitForSelector('text=En esta comida');
-  const preview = await page.locator('.subtotal').innerText();
+  await page.locator('select[aria-label="Comida"]').selectOption('BREAKFAST');
+  await page.getByLabel('Escríbelo').fill('2 manzana de mi frutería, zzcafé');
+  await page.getByRole('button', { name: 'Proponer alimentos' }).click();
+  await page.waitForSelector('.proposal-row');
+  const prop = await page.locator('.proposal').innerText();
   check(
-    'calcula en vivo: 2 manzanas ≈ 192 kcal (valor personalizado, cantidad aproximada)',
-    /≈ 192 kcal/.test(preview),
-    preview.replace(/\s+/g, ' '),
+    'la propuesta marca la cantidad como estimada (2 unidades) y deja el alimento desconocido sin cifras',
+    /Estimado/.test(prop) && /zzcafé/.test(prop),
+    prop.replace(/\s+/g, ' ').slice(0, 160),
   );
   await page.screenshot({ path: `${SHOTS}/2-calculo.png` });
 
-  // texto libre sin cifras
-  await page.getByText('Sin cifras: apuntar solo lo que he comido').click();
-  await page.getByLabel('Descripción').fill('Café con leche');
-  await page.getByRole('button', { name: 'Añadir sin cifras' }).click();
-  await page.waitForSelector('text=Café con leche (sin cifras)');
-
-  // 3) Guardar y volver a consultar
-  await page.locator('select[aria-label="Comida"]').selectOption('BREAKFAST');
-  await page.getByRole('button', { name: 'Guardar en el diario' }).click();
+  // 3) Registrar de una vez (sin segundo paso de guardado) y volver a consultar
+  await page.getByRole('button', { name: 'Registrar comida' }).click();
   await page.waitForSelector('h2:has-text("Desayuno")');
   const dia1 = await page.locator('main').innerText();
   check(
     'el diario muestra el desayuno con la manzana y el texto sin cifras',
-    /Manzana de mi frutería/.test(dia1) && /Café con leche/.test(dia1) && /Sin cifras/.test(dia1),
+    /Manzana de mi frutería/.test(dia1) && /zzcafé/.test(dia1) && /Sin cifras/.test(dia1),
   );
   check(
     'el total del día es un mínimo (≥ 192 kcal) porque el café no tiene cifras',
@@ -223,9 +215,11 @@ try {
     .first()
     .click();
   await page.getByRole('link', { name: 'Registrar en el diario' }).click();
-  await page.waitForSelector('h2:has-text("Helado de chocolate")');
-  await page.getByRole('button', { name: 'Añadir a la comida' }).click();
-  await page.getByRole('button', { name: 'Guardar en el diario' }).click();
+  await page.waitForSelector('app-meal-recognizer');
+  await page.getByRole('button', { name: 'Proponer alimentos' }).click();
+  await page.waitForSelector('.proposal-row');
+  await page.getByLabel(/Gramos de/).fill('100');
+  await page.getByRole('button', { name: 'Registrar comida' }).click();
   await page.waitForSelector('h2:has-text("Total del día")');
   check(
     'registrar un alimento desde su ficha (helado de chocolate)',
