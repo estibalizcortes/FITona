@@ -83,8 +83,13 @@ export interface RecognitionItem {
 export interface DinnerSuggestion { recipeId: string; title: string; kcalPerServing: number; completeness: string }
 export interface Dinner {
   date: string; entries: number; consumedKcal: number | null; consumedComplete: boolean; targetKcal: number | null;
-  remainingKcal: number | null; note: string; suggestions: DinnerSuggestion[];
+  remainingKcal: number | null; note: string; suggestions: DinnerSuggestion[]; ideas: DinnerIdea[];
 }
+export interface DinnerIdea { title: string; kcal: number; items: { variantId: number; name: string; grams: number }[] }
+export interface RecentMeal { id: string; date: string; mealSlot: string; summary: string }
+export interface DayStats { date: string; entries: number; kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; fiberG: number | null; incompleteItems: number }
+export interface MealStats { from: string; to: string; days: DayStats[]; avgKcal: number | null }
+export interface WaterDay { date: string; totalMl: number; intakes: { id: string; ml: number }[] }
 export interface Recognition { source: 'AI' | 'LOCAL'; items: RecognitionItem[] }
 export interface RecognitionStatus { available: boolean; consent: boolean }
 

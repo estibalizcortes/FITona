@@ -1,17 +1,17 @@
-# FITONA-PROGRESS (spec maestra: la que dio la propietaria en la sesión «FITona 2.0»; este archivo solo guarda el estado)
+# FITONA-PROGRESS (spec maestra: la de la sesión «FITona 2.0»; aquí solo el estado)
 
-Rama de trabajo: `claude/comida-medidas` (parte de claude-v1 5037570). Nada de la Fase 1 está commiteado.
+## Publicado en claude-v1
+- Fase 1 (b1aaf3a): registro directo de comida, fecha global iOS. Con 715323a, 6e5e39b, 7ed37e2 (medidas caseras, estados de cantidad, ideas de cena con recetas, dos botones de foto).
+- Fase 2 parcial (ver commit más reciente de claude-v1).
 
-## Fase actual: 1 (terminada, falta validar en iPhone)
-Hecho:
-- Registrar comida: pantalla única (fecha, comida, «¿Qué has comido?»); «Registrar comida» guarda directo y va a Hoy. Sin borrador, buscador, «sin cifras» manual ni recetas. «Otra» ya no se ofrece (se sigue mostrando en registros antiguos).
-- Fechas: regla global en `styles.scss` (appearance none, min-width 0 en rejillas/flex, `::-webkit-date-and-time-value`).
-- Desde la ficha de un alimento (`/registrar?food=`) el nombre llega como texto a «¿Qué has comido?».
-Archivos: `pages/add-page.ts`, `shared/meal-recognizer.ts`, `styles.scss`, `e2e/journey.mjs`.
-Pruebas: ver el informe de la sesión (journey 26/26; unitarias 29/29; sin desbordes en Chromium 375 px).
-Migraciones: ninguna.
-Bloqueos: WebKit no se puede instalar en el contenedor (host bloqueado): el arreglo de fechas NO está probado en iOS.
+## Fase actual: 2 (Comida) — parcial
+Hecho: ideas de cena desde el catálogo (10 combinaciones con cantidades orientativas, no dependen de recetas) · repetir comida anterior (`/api/v1/meals/recent`, `/{id}/repeat`) · estadísticas 7 días solo con días con registro (`/api/v1/meals/stats`) · agua opcional (`/api/v1/water`, tabla WATER_LOGS).
+Pendiente en Fase 2: Hoy agrupado explícitamente por las 5 franjas con macros/objetivo, editar registros (hoy: borrar y volver a registrar), plan nutricional con macros y explicación, favoritos, estadísticas semanales/mensuales con gráficas, peso en estadísticas, sugerencias con preferencias/ingredientes disponibles.
+Migraciones: **V018 (agua) pendiente en Neon** → `.\scripts\dev\db-migrate-neon.ps1`. Sin ella la tarjeta de agua simplemente no se muestra (el resto funciona).
+Pruebas: backend 32+59 OK (Oracle) · front 29 OK · journey 26/26 · comida2.mjs 8/8 (Chromium) · V018 aplicada en PostgreSQL 17 limpio (permisos de fitona_app OK). NO probado: backend contra PostgreSQL, WebKit/iPhone.
+Bloqueos: WebKit no instalable en el contenedor; sin acceso a Neon/Render.
 
-## Pendiente por fases (ver spec): 2 Comida (Hoy por franjas, Plan, frecuentes, agua, estadísticas, sugerencias con catálogo) · 3 Economía · 4 Cuidado personal · 5 Salud · 6 Deporte · 7 Trabajo · 8 Integración · 9 Futuro
-Siguiente paso: Fase 2, empezando por Hoy (agrupar por las 5 franjas, editar registros) y sugerencias de cena desde el catálogo.
-Decisión: el modelo y la clave de Gemini no se tocan (`GEMINI_MODEL=gemini-3.1-flash-lite` en Render).
+## Sin empezar: Fases 3 Economía · 4 Cuidado personal · 5 Salud · 6 Deporte · 7 Trabajo · 8 Integración · 9 Futuro
+Hoy Salud/Economía/Deporte/Cuidado usan la tabla genérica PERSONAL_ENTRIES (V017); requieren tablas y pantallas nuevas.
+Siguiente paso: terminar Fase 2 (Hoy por franjas + editar) y empezar Fase 3 con migración V019.
+Decisión: Gemini/Render/Neon sin tocar (`GEMINI_MODEL=gemini-3.1-flash-lite`).
