@@ -19,7 +19,7 @@ export const routes: Routes = [
   { path: 'salud', canActivate: [authGuard], title: 'Salud · FITona', data: { module: 'health' }, loadComponent: () => import('./pages/personal-page').then((m) => m.PersonalPage) },
   { path: 'economia', canActivate: [authGuard], title: 'Economía · FITona', loadComponent: () => import('./pages/economy-page').then((m) => m.EconomyPage) },
   { path: 'deporte', canActivate: [authGuard], title: 'Deporte · FITona', data: { module: 'sport' }, loadComponent: () => import('./pages/personal-page').then((m) => m.PersonalPage) },
-  { path: 'cuidado', canActivate: [authGuard], title: 'Cuidado personal · FITona', data: { module: 'care' }, loadComponent: () => import('./pages/personal-page').then((m) => m.PersonalPage) },
+  { path: 'cuidado', canActivate: [authGuard], title: 'Cuidado personal · FITona', loadComponent: () => import('./pages/care-page').then((m) => m.CarePage) },
   { path: 'hoy', canActivate: [authGuard], title: 'Hoy · FITona', loadComponent: () => import('./pages/diary-page').then((m) => m.DiaryPage) },
   { path: 'registrar', canActivate: [authGuard], title: 'Registrar · FITona', loadComponent: () => import('./pages/add-page').then((m) => m.AddPage) },
   { path: 'alimentos', canActivate: [authGuard], title: 'Alimentos · FITona', loadComponent: () => import('./pages/foods-page').then((m) => m.FoodsPage) },
