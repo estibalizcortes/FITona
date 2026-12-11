@@ -54,14 +54,18 @@ try {
   await page.getByRole('button', { name: 'Personalizar' }).click();
   await page.getByRole('button', { name: 'Bajar Trabajo' }).click();
   for (let n = 5; n >= 1; n--) {
-    await page.getByRole('button', { name: 'Ocultar' }).first().click();
+    await page.getByRole('button', { name: 'Ocultar', exact: true }).first().click();
     await page.waitForFunction((c) => document.querySelectorAll('a.module').length === c, n);
   }
   check('un módulo se puede ocultar', true);
-  await page.getByRole('button', { name: 'Ocultar' }).first().click(); // el último visible no se puede ocultar
+  await page.getByRole('button', { name: 'Ocultar', exact: true }).first().click(); // el último visible no se puede ocultar
   check('no deja la pantalla sin módulos', (await page.locator('a.module').count()) === 1);
-  for (let n = 2; n <= 6; n++) await page.getByRole('button', { name: 'Mostrar' }).first().click();
+  for (let n = 2; n <= 6; n++) {
+    await page.getByRole('button', { name: 'Mostrar', exact: true }).first().click();
+    await page.waitForFunction((c) => document.querySelectorAll('a.module').length === c, n); // espera al repintado antes del siguiente clic
+  }
   await page.getByRole('button', { name: 'Listo' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('a.module').length === 6, null, { timeout: 5000 }).catch(() => {});
   check('al volver a mostrarlo reaparecen todos', (await page.locator('a.module').count()) === 6);
   // Solo tema claro: aunque el móvil esté en modo oscuro, FITona sigue luminosa (fondo vainilla)
   const dark = await ctx.newPage();

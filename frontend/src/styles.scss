@@ -297,3 +297,11 @@ summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: fl
 .health .report { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border: 2px solid var(--border); border-radius: 16px; padding: .7rem; font: inherit; font-size: .9rem; }
 .health input[type='range'] { padding: 0; min-height: 2.2rem; }
 @media print { .health .chips, .health .actions, nav { display: none !important; } }
+
+/* Deporte */
+.sport .items { list-style: none; padding: 0; margin: .4rem 0; } .sport .items li { display: flex; justify-content: space-between; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.sport .between { display: flex; justify-content: space-between; gap: .6rem; align-items: flex-start; flex-wrap: wrap; }
+.sport .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .sport .stat { display: flex; flex-direction: column; gap: .15rem; margin: 0; padding: .8rem; } .sport .stat strong { font-size: 1.2rem; }
+.sport .chart { width: 100%; height: auto; display: block; }
+.sport .setrow { display: grid; grid-template-columns: auto 1fr minmax(0, 5rem) minmax(0, 5rem); gap: .4rem; align-items: center; margin: .25rem 0; }
+.sport .exercise { border-top: 1px solid var(--border); padding-top: .4rem; margin-top: .4rem; }
