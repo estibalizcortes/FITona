@@ -101,7 +101,8 @@ import { TotalsView } from '../shared/totals-view';
         }
       }
 
-      <h2>En esta comida</h2>
+      <h2 id="en-esta-comida">En esta comida</h2>
+      @if (notice()) { <p class="ok" role="status">{{ notice() }}</p> }
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (draft().length === 0) {
         <p class="muted">Todavía no has añadido nada.</p>
@@ -128,6 +129,7 @@ import { TotalsView } from '../shared/totals-view';
   `,
 })
 export class AddPage implements OnInit {
+  protected readonly notice = signal('');
   readonly date = input<string | undefined>();
   readonly slotParam = input<string | undefined>(undefined, { alias: 'slot' });
   /** Alimento preseleccionado (desde la ficha del alimento): ?food=<variantId>. */
@@ -225,7 +227,10 @@ export class AddPage implements OnInit {
   protected async addMany(items: DraftItem[]): Promise<void> {
     if (items.length === 0) return;
     this.draft.update((d) => [...d, ...items]);
-    if (!(await this.recalc())) this.draft.update((d) => d.slice(0, d.length - items.length));
+    if (!(await this.recalc())) { this.draft.update((d) => d.slice(0, d.length - items.length)); return; }
+    // Lo reconocido solo queda en el borrador: sin este aviso parece guardado y no lo está.
+    this.notice.set('Añadido a esta comida. Todavía NO está guardado: pulsa «Guardar en el diario».');
+    document.getElementById('en-esta-comida')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   private async push(item: DraftItem): Promise<void> {
@@ -245,6 +250,7 @@ export class AddPage implements OnInit {
 
   protected async save(): Promise<void> {
     this.saving.set(true);
+    this.notice.set('');
     this.error.set('');
     try {
       await this.api.createEntry({
