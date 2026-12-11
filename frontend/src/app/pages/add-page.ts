@@ -3,16 +3,16 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { newUuid } from '../core/identity';
 import { SLOT_NAMES, parseQty, slotForNow, todayIso, unitLabel } from '../core/format';
-import { CalcResponse, Food, ItemRequest, RecipeSummary, Reference } from '../core/models';
+import { CalcResponse, Food, RecipeSummary, Reference } from '../core/models';
+import { DraftItem } from '../core/recognize';
 import { FoodPicker } from '../shared/food-picker';
+import { MealRecognizer } from '../shared/meal-recognizer';
 import { TotalsView } from '../shared/totals-view';
-
-interface DraftItem { label: string; req: ItemRequest }
 
 @Component({
   selector: 'app-add-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FoodPicker, TotalsView],
+  imports: [RouterLink, FoodPicker, MealRecognizer, TotalsView],
   template: `
     <section>
       <h1>Registrar comida</h1>
@@ -67,6 +67,8 @@ interface DraftItem { label: string; req: ItemRequest }
         </article>
         }
       } @else {
+        <app-meal-recognizer (accepted)="addMany($event)" />
+
         <app-food-picker (picked)="pick($event)" />
 
         <details class="card">
@@ -217,6 +219,13 @@ export class AddPage implements OnInit {
   protected async remove(i: number): Promise<void> {
     this.draft.update((d) => d.filter((_, idx) => idx !== i));
     await this.recalc();
+  }
+
+  /** Añade de golpe lo confirmado en «¿Qué has comido?». Si el cálculo falla, no se queda a medias. */
+  protected async addMany(items: DraftItem[]): Promise<void> {
+    if (items.length === 0) return;
+    this.draft.update((d) => [...d, ...items]);
+    if (!(await this.recalc())) this.draft.update((d) => d.slice(0, d.length - items.length));
   }
 
   private async push(item: DraftItem): Promise<void> {

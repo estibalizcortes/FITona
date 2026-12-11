@@ -58,6 +58,8 @@ services:
       FITONA_DB_PASSWORD: ${FITONA_APP_PASSWORD}
       # Solo para pruebas internas: acepta la cabecera X-Dev-User sin contraseña. Dejar en false.
       FITONA_AUTH_DEV_ENABLED: ${FITONA_AUTH_DEV_ENABLED:-false}
+      # Opcional: clave gratuita de Gemini para interpretar fotos y textos de comidas. Vacía = desactivada.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     restart: unless-stopped

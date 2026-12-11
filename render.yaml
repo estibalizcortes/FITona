@@ -20,6 +20,7 @@ services:
       - { key: FITONA_DB_USER, sync: false }         # fitona_app
       - { key: FITONA_DB_PASSWORD, sync: false }
       - { key: FITONA_CORS_ORIGINS, sync: false }    # https://fitona-web.onrender.com
+      - { key: GEMINI_API_KEY, sync: false }         # opcional: clave gratuita de https://aistudio.google.com/apikey (activa «¿Qué has comido?» con foto)
   - type: web
     name: fitona-web
     runtime: static

@@ -73,6 +73,11 @@ export interface DiaryEntry {
 }
 export interface Diary { date: string; entries: DiaryEntry[]; totals: Totals }
 
+// «¿Qué has comido?»: propuesta de alimentos a partir de un texto o una foto (no se guarda nada hasta que la persona confirma).
+export interface RecognitionItem { name: string; grams: number | null; candidates: Food[] }
+export interface Recognition { source: 'AI' | 'LOCAL'; items: RecognitionItem[] }
+export interface RecognitionStatus { available: boolean; consent: boolean }
+
 export interface RecipeSummary {
   id: string; title: string; servings: number; completeness: string; energyKcalPerServing: number | null;
   proteinGPerServing: number | null; carbsGPerServing: number | null; fatGPerServing: number | null;
