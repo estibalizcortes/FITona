@@ -5,7 +5,7 @@ import {
   AccountPrefs, HomeSummary,
   CalcResponse, Diary, DiaryEntry, Food, FoodCategory, FoodRequest, FoodResponse, ItemRequest, Recipe, RecipeRequest,
   RecipeSummary, Reference, TemplateDetail, TemplateSummary, CalendarDay, NutritionProfile, NutritionProfileResponse, PlanCandidate,
-  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus, Dinner,
+  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus, Dinner, RecentMeal, MealStats, WaterDay,
 } from './models';
 import { PersonalEntry, PersonalModule, PersonalRequest } from './personal';
 
@@ -40,6 +40,14 @@ export class Api {
     return firstValueFrom(this.http.post<Recognition>(`${this.base}/diary/recognize`, body));
   }
   dinner(date: string): Promise<Dinner> { return firstValueFrom(this.http.get<Dinner>(`${this.base}/diary/dinner`, { params: { date } })); }
+  recentMeals(): Promise<RecentMeal[]> { return firstValueFrom(this.http.get<RecentMeal[]>(`${this.base}/meals/recent`)); }
+  repeatMeal(id: string, date: string, mealSlot: string): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/meals/${id}/repeat`, { date, mealSlot }));
+  }
+  mealStats(from: string, to: string): Promise<MealStats> { return firstValueFrom(this.http.get<MealStats>(`${this.base}/meals/stats`, { params: { from, to } })); }
+  water(date: string): Promise<WaterDay> { return firstValueFrom(this.http.get<WaterDay>(`${this.base}/water`, { params: { date } })); }
+  addWater(date: string, ml: number): Promise<WaterDay> { return firstValueFrom(this.http.post<WaterDay>(`${this.base}/water`, { date, ml })); }
+  undoWater(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/water/${id}`)); }
   recognitionStatus(): Promise<RecognitionStatus> { return firstValueFrom(this.http.get<RecognitionStatus>(`${this.base}/diary/recognize/status`)); }
   setRecognitionConsent(grant: boolean): Promise<RecognitionStatus> {
     const url = `${this.base}/diary/recognize/consent`;

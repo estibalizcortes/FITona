@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
+import { newUuid } from '../core/identity';
 import { SLOT_NAMES, shiftDate, todayIso, unitLabel } from '../core/format';
-import { Diary, DiaryEntry, Dinner, NutritionProfileResponse, Unit } from '../core/models';
+import { Diary, DiaryEntry, Dinner, DinnerIdea, MealStats, NutritionProfileResponse, Unit, WaterDay } from '../core/models';
 import { Prefs } from '../core/prefs';
 import { TotalsView } from '../shared/totals-view';
 
@@ -42,6 +43,19 @@ import { TotalsView } from '../shared/totals-view';
             @if (n.consumedKcal !== null) { Llevas {{ n.consumedKcal }} kcal{{ n.consumedComplete ? '' : ' (como mínimo)' }}{{ n.targetKcal !== null ? ' de ≈ ' + n.targetKcal : '' }}. }
             {{ n.note }}
           </p>
+          @if (n.ideas.length > 0) {
+            <h3>Ideas con tu catálogo</h3>
+            <p class="muted small">Cantidades orientativas (estimadas): al registrar puedes corregirlas después borrando y volviendo a registrar.</p>
+            <ul class="items">
+              @for (i of n.ideas; track i.title) {
+                <li>
+                  <div><strong>{{ i.title }}</strong> <span class="muted">≈ {{ i.kcal }} kcal</span>
+                    <p class="muted small">{{ ideaText(i) }}</p></div>
+                  <button type="button" class="btn" [disabled]="dinnerBusy()" (click)="addIdea(i)">Registrar en Cena</button>
+                </li>
+              }
+            </ul>
+          }
           <ul class="items">
             @for (s of n.suggestions; track s.recipeId) {
               <li><a [routerLink]="['/recetas', s.recipeId]"><strong>{{ s.title }}</strong></a> <span class="muted">≈ {{ s.kcalPerServing }} kcal por ración{{ s.completeness === 'COMPLETE' ? '' : ' (faltan datos)' }}</span></li>
@@ -49,6 +63,34 @@ import { TotalsView } from '../shared/totals-view';
           </ul>
         }
       </article>
+
+      @if (water(); as w) {
+        <article class="card water">
+          <h2>💧 Agua</h2>
+          <p>{{ w.totalMl }} ml hoy <span class="muted small">(tu meta: {{ waterGoal }} ml, solo orientativa)</span></p>
+          <div class="actions">
+            <button type="button" class="btn" [disabled]="waterBusy()" (click)="addWater(250)">+ Vaso (250 ml)</button>
+            <button type="button" class="btn" [disabled]="waterBusy()" (click)="addWater(500)">+ Botella (500 ml)</button>
+            @if (w.intakes.length > 0) { <button type="button" class="link" [disabled]="waterBusy()" (click)="undoWater()">Deshacer la última</button> }
+          </div>
+        </article>
+      }
+
+      <details class="card" (toggle)="loadStats($event)">
+        <summary>📊 Últimos 7 días</summary>
+        @if (stats(); as st) {
+          @if (st.days.length === 0) { <p class="muted">Sin registros en estos días (un día sin registro no es un día sin comer).</p> }
+          @else {
+            <p class="small">Media de los días con registro: {{ st.avgKcal ?? '—' }} kcal.</p>
+            <ul class="items">
+              @for (x of st.days; track x.date) {
+                <li><span>{{ x.date }}</span>
+                  <span>{{ x.kcal ?? '—' }} kcal{{ x.incompleteItems > 0 ? ' (mínimo)' : '' }} · P {{ x.proteinG ?? '—' }} · H {{ x.carbsG ?? '—' }} · G {{ x.fatG ?? '—' }}</span></li>
+              }
+            </ul>
+          }
+        }
+      </details>
 
       @if (diary(); as d) {
         @if (d.entries.length === 0) {
@@ -104,6 +146,10 @@ export class DiaryPage implements OnInit {
   protected readonly goalLoaded = signal(false);
   protected readonly dinner = signal<Dinner | null>(null);
   protected readonly dinnerBusy = signal(false);
+  protected readonly water = signal<WaterDay | null>(null);
+  protected readonly waterBusy = signal(false);
+  protected readonly stats = signal<MealStats | null>(null);
+  protected readonly waterGoal = 2000;
   readonly error = signal('');
   private units: Unit[] = [];
 
@@ -124,6 +170,33 @@ export class DiaryPage implements OnInit {
   protected remainingText(target: number): string {
     const left = target - this.eaten();
     return left >= 0 ? `Te quedan ≈ ${left} kcal como referencia.` : `Has superado la referencia en ≈ ${-left} kcal: es solo orientativa, sin nada que compensar.`;
+  }
+
+  protected ideaText(i: DinnerIdea): string { return i.items.map((x) => `${x.name} ${x.grams} g`).join(' · '); }
+
+  protected async addIdea(i: DinnerIdea): Promise<void> {
+    this.dinnerBusy.set(true);
+    try {
+      await this.api.createEntry({ id: newUuid(), date: this.date(), mealSlot: 'DINNER', items: i.items.map((x) => ({ variantId: x.variantId, quantity: x.grams, unitCode: 'G' })) });
+      await this.load();
+    } catch (e) { this.error.set(errorMessage(e)); } finally { this.dinnerBusy.set(false); }
+  }
+
+  protected async addWater(ml: number): Promise<void> {
+    this.waterBusy.set(true);
+    try { this.water.set(await this.api.addWater(this.date(), ml)); } catch (e) { this.error.set(errorMessage(e)); } finally { this.waterBusy.set(false); }
+  }
+
+  protected async undoWater(): Promise<void> {
+    const last = this.water()?.intakes.at(-1);
+    if (!last) return;
+    this.waterBusy.set(true);
+    try { await this.api.undoWater(last.id); this.water.set(await this.api.water(this.date())); } catch (e) { this.error.set(errorMessage(e)); } finally { this.waterBusy.set(false); }
+  }
+
+  protected async loadStats(ev: Event): Promise<void> {
+    if (!(ev.target as HTMLDetailsElement).open) return;
+    try { this.stats.set(await this.api.mealStats(shiftDate(this.date(), -6), this.date())); } catch (e) { this.error.set(errorMessage(e)); }
   }
 
   protected async loadDinner(): Promise<void> {
@@ -154,6 +227,8 @@ export class DiaryPage implements OnInit {
     this.error.set('');
     this.diary.set(null);
     this.dinner.set(null);
+    this.stats.set(null);
+    this.api.water(this.date()).then((w) => this.water.set(w)).catch(() => this.water.set(null));
     try { this.diary.set(await this.api.diary(this.date())); } catch (e) { this.error.set(errorMessage(e)); }
   }
 

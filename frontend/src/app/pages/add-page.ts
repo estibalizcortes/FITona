@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { newUuid } from '../core/identity';
 import { SLOT_NAMES, slotForNow, todayIso } from '../core/format';
+import { RecentMeal } from '../core/models';
 import { DraftItem } from '../core/recognize';
 import { MealRecognizer } from '../shared/meal-recognizer';
 
@@ -27,6 +28,17 @@ import { MealRecognizer } from '../shared/meal-recognizer';
         </label>
       </div>
       <app-meal-recognizer [register]="register" [initialText]="initialText()" />
+      @if (recent().length > 0) {
+        <details class="card">
+          <summary>🔁 Repetir una comida anterior</summary>
+          <ul class="items">
+            @for (r of recent(); track r.id) {
+              <li><span class="small">{{ r.summary }}</span>
+                <button type="button" class="btn" [disabled]="repeating()" (click)="repeat(r.id)">Repetir</button></li>
+            }
+          </ul>
+        </details>
+      }
     </section>
   `,
 })
@@ -44,15 +56,26 @@ export class AddPage implements OnInit {
   /** «Otra» solo se conserva para consultar registros antiguos. */
   protected readonly slots = Object.entries(SLOT_NAMES).filter(([k]) => k !== 'OTHER');
   protected readonly initialText = signal('');
+  protected readonly recent = signal<RecentMeal[]>([]);
+  protected readonly repeating = signal(false);
   /** Mismo id en los reintentos de guardado: el servidor no duplica el registro. */
   private entryId = newUuid();
 
   async ngOnInit(): Promise<void> {
+    this.api.recentMeals().then((r) => this.recent.set(r)).catch(() => undefined);
     if (this.date()) this.dateValue.set(this.date()!);
     if (this.slotParam() && this.slotParam() !== 'OTHER') this.slot.set(this.slotParam()!);
     if (this.food()) {
       try { this.initialText.set((await this.api.getFood(Number(this.food()))).displayName); } catch { /* sin ficha: se escribe a mano */ }
     }
+  }
+
+  protected async repeat(id: string): Promise<void> {
+    this.repeating.set(true);
+    try {
+      await this.api.repeatMeal(id, this.dateValue(), this.slot());
+      await this.router.navigate(['/hoy'], { queryParams: { date: this.dateValue() } });
+    } catch (e) { alert(errorMessage(e)); } finally { this.repeating.set(false); }
   }
 
   /** Guarda de verdad (espera al servidor). Si falla, lanza el error y el recognizer conserva la propuesta. */
