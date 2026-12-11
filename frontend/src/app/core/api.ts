@@ -5,7 +5,7 @@ import {
   AccountPrefs, HomeSummary,
   CalcResponse, Diary, DiaryEntry, Food, FoodCategory, FoodRequest, FoodResponse, ItemRequest, Recipe, RecipeRequest,
   RecipeSummary, Reference, TemplateDetail, TemplateSummary, CalendarDay, NutritionProfile, NutritionProfileResponse, PlanCandidate,
-  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest,
+  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus,
 } from './models';
 import { PersonalEntry, PersonalModule, PersonalRequest } from './personal';
 
@@ -34,6 +34,16 @@ export class Api {
     return firstValueFrom(this.http.post<DiaryEntry>(`${this.base}/diary/entries`, body));
   }
   deleteEntry(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/diary/entries/${id}`)); }
+
+  /** Propone alimentos a partir de un texto y/o una foto (JPEG en base64). No guarda nada. */
+  recognize(body: { text?: string; image?: string; mimeType?: string }): Promise<Recognition> {
+    return firstValueFrom(this.http.post<Recognition>(`${this.base}/diary/recognize`, body));
+  }
+  recognitionStatus(): Promise<RecognitionStatus> { return firstValueFrom(this.http.get<RecognitionStatus>(`${this.base}/diary/recognize/status`)); }
+  setRecognitionConsent(grant: boolean): Promise<RecognitionStatus> {
+    const url = `${this.base}/diary/recognize/consent`;
+    return firstValueFrom(grant ? this.http.post<RecognitionStatus>(url, {}) : this.http.delete<RecognitionStatus>(url));
+  }
 
   recipes(): Promise<RecipeSummary[]> { return firstValueFrom(this.http.get<RecipeSummary[]>(`${this.base}/recipes`)); }
   recipe(id: string): Promise<Recipe> { return firstValueFrom(this.http.get<Recipe>(`${this.base}/recipes/${id}`)); }
