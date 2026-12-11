@@ -5,8 +5,8 @@
 - Fase 2 parcial (ver commit más reciente de claude-v1).
 
 ## Fase actual: 2 (Comida) — parcial
-Hecho: ideas de cena desde el catálogo (10 combinaciones con cantidades orientativas, no dependen de recetas) · repetir comida anterior (`/api/v1/meals/recent`, `/{id}/repeat`) · estadísticas 7 días solo con días con registro (`/api/v1/meals/stats`) · agua opcional (`/api/v1/water`, tabla WATER_LOGS).
-Pendiente en Fase 2: Hoy agrupado explícitamente por las 5 franjas con macros/objetivo, editar registros (hoy: borrar y volver a registrar), plan nutricional con macros y explicación, favoritos, estadísticas semanales/mensuales con gráficas, peso en estadísticas, sugerencias con preferencias/ingredientes disponibles.
+Hecho: editar comida (`PUT /api/v1/meals/{id}`, pantalla /comida/:id/editar) · ideas de cena desde el catálogo (10 combinaciones con cantidades orientativas, no dependen de recetas) · repetir comida anterior (`/api/v1/meals/recent`, `/{id}/repeat`) · estadísticas 7 días solo con días con registro (`/api/v1/meals/stats`) · agua opcional (`/api/v1/water`, tabla WATER_LOGS).
+Pendiente en Fase 2: Hoy agrupado explícitamente por las 5 franjas con macros/objetivo, plan nutricional con macros y explicación, favoritos, estadísticas semanales/mensuales con gráficas, peso en estadísticas, sugerencias con preferencias/ingredientes disponibles.
 Migraciones: **V018 (agua) pendiente en Neon** → `.\scripts\dev\db-migrate-neon.ps1`. Sin ella la tarjeta de agua simplemente no se muestra (el resto funciona).
 Pruebas: backend 32+59 OK (Oracle) · front 29 OK · journey 26/26 · comida2.mjs 8/8 (Chromium) · V018 aplicada en PostgreSQL 17 limpio (permisos de fitona_app OK). NO probado: backend contra PostgreSQL, WebKit/iPhone.
 Bloqueos: WebKit no instalable en el contenedor; sin acceso a Neon/Render.

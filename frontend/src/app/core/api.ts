@@ -5,7 +5,7 @@ import {
   AccountPrefs, HomeSummary,
   CalcResponse, Diary, DiaryEntry, Food, FoodCategory, FoodRequest, FoodResponse, ItemRequest, Recipe, RecipeRequest,
   RecipeSummary, Reference, TemplateDetail, TemplateSummary, CalendarDay, NutritionProfile, NutritionProfileResponse, PlanCandidate,
-  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus, Dinner, RecentMeal, MealStats, WaterDay,
+  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus, Dinner, Editable, RecentMeal, MealStats, WaterDay,
 } from './models';
 import { PersonalEntry, PersonalModule, PersonalRequest } from './personal';
 
@@ -40,6 +40,10 @@ export class Api {
     return firstValueFrom(this.http.post<Recognition>(`${this.base}/diary/recognize`, body));
   }
   dinner(date: string): Promise<Dinner> { return firstValueFrom(this.http.get<Dinner>(`${this.base}/diary/dinner`, { params: { date } })); }
+  editableMeal(id: string): Promise<Editable> { return firstValueFrom(this.http.get<Editable>(`${this.base}/meals/${id}`)); }
+  replaceMeal(id: string, body: { date: string; mealSlot: string; items: ItemRequest[] }): Promise<{ id: string }> {
+    return firstValueFrom(this.http.put<{ id: string }>(`${this.base}/meals/${id}`, body));
+  }
   recentMeals(): Promise<RecentMeal[]> { return firstValueFrom(this.http.get<RecentMeal[]>(`${this.base}/meals/recent`)); }
   repeatMeal(id: string, date: string, mealSlot: string): Promise<{ id: string }> {
     return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/meals/${id}/repeat`, { date, mealSlot }));

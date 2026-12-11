@@ -12,7 +12,9 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -98,6 +100,39 @@ public class MealsResource {
     }
 
     public record DiaryDtoHolder(UUID id) {}
+
+    /** Elemento de una comida guardada, con lo necesario para volver a pedirlo al motor. */
+    public record EditItem(String kind, String name, Long variantId, UUID recipeId, BigDecimal quantity, String unitCode, BigDecimal servings) {}
+
+    public record Editable(UUID id, LocalDate date, String mealSlot, List<EditItem> items) {}
+
+    public record ReplaceRequest(@NotNull LocalDate date,
+                                 @NotNull @Pattern(regexp = "BREAKFAST|MID_MORNING|LUNCH|AFTERNOON_SNACK|DINNER|OTHER") String mealSlot,
+                                 @jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 50) @Valid List<ItemRequest> items) {}
+
+    @GET
+    @Path("/{id}")
+    public Editable editable(@PathParam("id") UUID id) {
+        var e = repo.entry(user.id(), id);
+        if (e == null) throw new NotFoundException();
+        List<EditItem> items = db.query("SELECT i.ITEM_KIND, i.DISPLAY_NAME, i.VARIANT_ID, v.RECIPE_ID, i.QUANTITY, i.UNIT_CODE, i.SERVINGS "
+                + "FROM FOOD_LOG_ITEMS i LEFT JOIN RECIPE_VERSIONS v ON v.ID = i.RECIPE_VERSION_ID WHERE i.ENTRY_ID = ? ORDER BY i.SORT_ORDER",
+                ps -> ps.setBytes(1, Ids.toRaw(id)), rs -> new EditItem(rs.getString(1), rs.getString(2),
+                        rs.getObject(3) == null ? null : rs.getLong(3), rs.getBytes(4) == null ? null : Ids.fromRaw(rs.getBytes(4)),
+                        rs.getBigDecimal(5), rs.getString(6), rs.getBigDecimal(7)));
+        return new Editable(e.id(), e.date(), e.slot(), items);
+    }
+
+    /** Sustituye una comida por su versión corregida (se crea la nueva y, solo si todo va bien, se borra la anterior). */
+    @PUT
+    @Path("/{id}")
+    @Transactional
+    public DiaryDtoHolder replace(@PathParam("id") UUID id, @Valid ReplaceRequest req) {
+        if (repo.entry(user.id(), id) == null) throw new NotFoundException();
+        UUID fresh = service.create(user.id(), new DiaryEntryRequest(null, req.date(), req.mealSlot(), null, req.items())).id();
+        service.delete(user.id(), id);
+        return new DiaryDtoHolder(fresh);
+    }
 
     @GET
     @Path("/stats")
