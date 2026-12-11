@@ -265,3 +265,20 @@ summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: fl
 .badge { display: inline-block; border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; font-weight: 700; background: var(--ok-bg, #e3f4e6); color: var(--ok-text, #14532d); }
 .badge.estimated { background: var(--warn-bg); color: var(--warn-text); }
 .badge.unknown { background: #eee; color: #444; border: 1px dashed #888; }
+
+/* Economía */
+.economy .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.economy .stat { display: flex; flex-direction: column; gap: .15rem; margin: 0; padding: .8rem; }
+.economy .stat strong { font-size: 1.2rem; overflow-wrap: anywhere; }
+.pos { color: #1b7d00; } .neg { color: #b4440a; }
+.economy .donut { width: min(70vw, 240px); display: block; margin: .4rem auto; }
+.economy .chart { width: 100%; height: auto; display: block; }
+.economy .legend, .economy .items { list-style: none; padding: 0; margin: .4rem 0; }
+.economy .legend li, .economy .items li { display: flex; justify-content: space-between; gap: .6rem; padding: .35rem 0; flex-wrap: wrap; }
+.economy .legend i, .economy .sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .3rem; }
+.economy .budget { padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.economy .bar { height: .9rem; background: #eee; border-radius: 999px; overflow: hidden; margin: .3rem 0; }
+.economy .bar i { display: block; height: 100%; border-radius: 999px; background: #58cc02; }
+.economy .bar i.near { background: #ffc800; } .economy .bar i.over { background: #ff4b4b; }
+.economy .right { text-align: right; } .economy .between { display: flex; justify-content: space-between; gap: .6rem; align-items: flex-start; flex-wrap: wrap; }
+.chip.on, .chip[aria-selected='true'] { background: var(--accent-tint); border-color: var(--accent-bright); color: var(--accent); }
