@@ -30,7 +30,7 @@ import { KIND_NAMES, MAX_BODY } from '../core/work';
             placeholder="Escribe una nota, un resumen o pega aquí un texto o un prompt…"></textarea>
           <small class="muted">{{ body().length }} / {{ max }} caracteres</small></label>
         <div class="actions">
-          <button type="submit" class="btn primary big" [disabled]="saving() || !body().trim()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+          <button type="submit" class="btn primary big" [disabled]="saving() || !body().trim() || (!!id() && !loaded())">{{ saving() ? 'Guardando…' : (!!id() && !loaded()) ? 'Cargando…' : 'Guardar' }}</button>
           @if (body().trim()) { <button type="button" class="btn" (click)="copy()">{{ copied() ? 'Copiado ✓' : 'Copiar texto' }}</button> }
           @if (id()) { <button type="button" class="btn danger" (click)="remove()">Borrar</button> }
           <a class="btn" routerLink="/trabajo">Cancelar</a>
@@ -54,12 +54,14 @@ export class WorkAddPage implements OnInit {
   protected readonly error = signal('');
   protected readonly saving = signal(false);
   protected readonly copied = signal(false);
+  /** Al editar, no se puede guardar hasta cargar el registro: si no, se pisaría con valores por defecto. */
+  protected readonly loaded = signal(false);
 
   async ngOnInit(): Promise<void> {
     if (!this.id()) return;
     try {
       const e = await this.api.workEntry(this.id()!);
-      this.date.set(e.date); this.kind.set(e.kind); this.title.set(e.title ?? ''); this.body.set(e.body);
+      this.date.set(e.date); this.kind.set(e.kind); this.title.set(e.title ?? ''); this.body.set(e.body); this.loaded.set(true);
     } catch (err) { this.error.set(errorMessage(err)); }
   }
 
