@@ -74,7 +74,17 @@ export interface DiaryEntry {
 export interface Diary { date: string; entries: DiaryEntry[]; totals: Totals }
 
 // «¿Qué has comido?»: propuesta de alimentos a partir de un texto o una foto (no se guarda nada hasta que la persona confirma).
-export interface RecognitionItem { name: string; grams: number | null; candidates: Food[] }
+/** CONFIRMED = gramos escritos por la persona · ESTIMATED = medida casera, porción habitual o cálculo de la IA (a revisar) · UNKNOWN = sin cantidad. */
+export type QuantityStatus = 'CONFIRMED' | 'ESTIMATED' | 'UNKNOWN';
+export interface RecognitionItem {
+  name: string; grams: number | null; candidates: Food[];
+  quantity: number | null; unitCode: string | null; status: QuantityStatus; basis: 'TEXT_GRAMS' | 'HOUSEHOLD' | 'TYPICAL_PORTION' | 'AI' | null;
+}
+export interface DinnerSuggestion { recipeId: string; title: string; kcalPerServing: number; completeness: string }
+export interface Dinner {
+  date: string; entries: number; consumedKcal: number | null; consumedComplete: boolean; targetKcal: number | null;
+  remainingKcal: number | null; note: string; suggestions: DinnerSuggestion[];
+}
 export interface Recognition { source: 'AI' | 'LOCAL'; items: RecognitionItem[] }
 export interface RecognitionStatus { available: boolean; consent: boolean }
 

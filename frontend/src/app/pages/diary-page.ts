@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { SLOT_NAMES, shiftDate, todayIso, unitLabel } from '../core/format';
-import { Diary, DiaryEntry, NutritionProfileResponse, Unit } from '../core/models';
+import { Diary, DiaryEntry, Dinner, NutritionProfileResponse, Unit } from '../core/models';
 import { Prefs } from '../core/prefs';
 import { TotalsView } from '../shared/totals-view';
 
@@ -34,6 +34,21 @@ import { TotalsView } from '../shared/totals-view';
           <article class="card goal"><p>Para ver tu objetivo diario, completa tu <a routerLink="/yo/perfil">perfil nutricional</a>.</p></article>
         }
       }
+
+      <article class="card dinner">
+        <button type="button" class="btn" [disabled]="dinnerBusy()" (click)="loadDinner()">{{ dinnerBusy() ? 'Calculando…' : '🍽️ ¿Qué ceno hoy?' }}</button>
+        @if (dinner(); as n) {
+          <p class="small" aria-live="polite">
+            @if (n.consumedKcal !== null) { Llevas {{ n.consumedKcal }} kcal{{ n.consumedComplete ? '' : ' (como mínimo)' }}{{ n.targetKcal !== null ? ' de ≈ ' + n.targetKcal : '' }}. }
+            {{ n.note }}
+          </p>
+          <ul class="items">
+            @for (s of n.suggestions; track s.recipeId) {
+              <li><a [routerLink]="['/recetas', s.recipeId]"><strong>{{ s.title }}</strong></a> <span class="muted">≈ {{ s.kcalPerServing }} kcal por ración{{ s.completeness === 'COMPLETE' ? '' : ' (faltan datos)' }}</span></li>
+            }
+          </ul>
+        }
+      </article>
 
       @if (diary(); as d) {
         @if (d.entries.length === 0) {
@@ -87,6 +102,8 @@ export class DiaryPage implements OnInit {
   readonly diary = signal<Diary | null>(null);
   protected readonly goal = signal<NutritionProfileResponse | null>(null);
   protected readonly goalLoaded = signal(false);
+  protected readonly dinner = signal<Dinner | null>(null);
+  protected readonly dinnerBusy = signal(false);
   readonly error = signal('');
   private units: Unit[] = [];
 
@@ -107,6 +124,12 @@ export class DiaryPage implements OnInit {
   protected remainingText(target: number): string {
     const left = target - this.eaten();
     return left >= 0 ? `Te quedan ≈ ${left} kcal como referencia.` : `Has superado la referencia en ≈ ${-left} kcal: es solo orientativa, sin nada que compensar.`;
+  }
+
+  protected async loadDinner(): Promise<void> {
+    this.dinnerBusy.set(true);
+    this.error.set('');
+    try { this.dinner.set(await this.api.dinner(this.date())); } catch (e) { this.error.set(errorMessage(e)); } finally { this.dinnerBusy.set(false); }
   }
 
   protected unitName(code: string | null, qty: number | null): string { return unitLabel(this.units, code, qty); }
@@ -130,6 +153,7 @@ export class DiaryPage implements OnInit {
   private async load(): Promise<void> {
     this.error.set('');
     this.diary.set(null);
+    this.dinner.set(null);
     try { this.diary.set(await this.api.diary(this.date())); } catch (e) { this.error.set(errorMessage(e)); }
   }
 

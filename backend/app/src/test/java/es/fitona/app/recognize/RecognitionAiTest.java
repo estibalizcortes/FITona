@@ -52,7 +52,7 @@ class RecognitionAiTest {
         return given().header("X-Dev-User", u.toString()).contentType(ContentType.JSON);
     }
 
-    private static final String PHOTO = "{\"image\":\"AAAA\",\"mimeType\":\"image/jpeg\"}";
+    private static final String PHOTO = "{\"image\":\"/9j/4AAQSkZJRgAB\",\"mimeType\":\"image/jpeg\"}";
 
     @Test
     void photoNeedsConsentThenReturnsAProposalNothingIsSaved() {
@@ -77,7 +77,7 @@ class RecognitionAiTest {
         as(me).post("/api/v1/diary/recognize/consent");
         as(me).body("{\"text\":\"falla\"}").post("/api/v1/diary/recognize").then().statusCode(200)
                 .body("source", equalTo("LOCAL")).body("items[0].name", equalTo("falla"));
-        as(me).body("{\"text\":\"falla\",\"image\":\"AAAA\",\"mimeType\":\"image/png\"}").post("/api/v1/diary/recognize")
+        as(me).body("{\"text\":\"falla\",\"image\":\"iVBORw0KGgoAAAAA\",\"mimeType\":\"image/png\"}").post("/api/v1/diary/recognize")
                 .then().statusCode(424).body("detail", not(equalTo("")));
     }
 

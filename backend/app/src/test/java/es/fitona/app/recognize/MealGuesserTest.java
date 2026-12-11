@@ -25,6 +25,35 @@ class MealGuesserTest {
     }
 
     @Test
+    void composedMealKeepsHouseholdMeasuresAndLeavesTheRestUnknown() {
+        List<MealGuesser.Guess> g = MealGuesser.splitText("un bol de cereales con yogur griego, chocolate negro y 2 cucharadas de miel");
+        assertEquals(List.of("cereales", "yogur griego", "chocolate negro", "miel"), g.stream().map(MealGuesser.Guess::name).toList());
+        assertEquals("BOWL", g.get(0).unitCode());
+        assertEquals(new BigDecimal("1"), g.get(0).quantity());
+        assertNull(g.get(1).unitCode());
+        assertNull(g.get(2).quantity());
+        assertEquals("TBSP", g.get(3).unitCode());
+        assertEquals(new BigDecimal("2"), g.get(3).quantity());
+        assertNull(g.get(3).grams());
+    }
+
+    @Test
+    void countsUnitsAndHalves() {
+        MealGuesser.Guess a = MealGuesser.splitText("2 huevos").get(0);
+        assertEquals("huevos", a.name());
+        assertEquals("UNIT", a.unitCode());
+        assertEquals(new BigDecimal("2"), a.quantity());
+        MealGuesser.Guess b = MealGuesser.splitText("medio aguacate").get(0);
+        assertEquals("aguacate", b.name());
+        assertEquals(new BigDecimal("0.5"), b.quantity());
+        MealGuesser.Guess c = MealGuesser.splitText("3 rebanadas de pan").get(0);
+        assertEquals("SLICE", c.unitCode());
+        assertEquals("pan", c.name());
+        // Un nombre que empieza por número pero no es cantidad razonable no se toca.
+        assertNull(MealGuesser.splitText("99 lagrimas").get(0).quantity());
+    }
+
+    @Test
     void readsGramsFromTheText() {
         MealGuesser.Guess a = MealGuesser.splitText("200 g de arroz").get(0);
         assertEquals("arroz", a.name());

@@ -10,6 +10,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,8 +20,29 @@ import java.util.regex.Pattern;
  */
 public final class MealGuesser {
 
-    /** Un alimento propuesto. {@code grams == null} = cantidad desconocida (nunca se inventa un 0). */
-    public record Guess(String name, BigDecimal grams) {}
+    /**
+     * Un alimento propuesto. {@code grams == null} = cantidad desconocida (nunca se inventa un 0). {@code quantity}/{@code unitCode}
+     * son una medida casera dicha por la persona («2 cucharadas»): se convierte a gramos solo si el alimento tiene esa medida.
+     */
+    public record Guess(String name, BigDecimal grams, BigDecimal quantity, String unitCode) {
+        public Guess(String name, BigDecimal grams) {
+            this(name, grams, null, null);
+        }
+    }
+
+    private static final Map<String, String> UNITS = Map.ofEntries(
+            Map.entry("cucharada", "TBSP"), Map.entry("cucharadita", "TSP"), Map.entry("vaso", "GLASS"), Map.entry("taza", "CUP"),
+            Map.entry("bol", "BOWL"), Map.entry("cuenco", "BOWL"), Map.entry("plato", "PLATE"), Map.entry("puñado", "HANDFUL"),
+            Map.entry("rebanada", "SLICE"), Map.entry("loncha", "SLICE"), Map.entry("trozo", "PIECE"), Map.entry("ración", "SERVING"),
+            Map.entry("porción", "PORTION"), Map.entry("lata", "CAN"), Map.entry("tarrina", "TUB"), Map.entry("paquete", "PACK"),
+            Map.entry("pizca", "PINCH"), Map.entry("chorrito", "SPLASH"), Map.entry("diente", "CLOVE"), Map.entry("onza", "SQUARE"),
+            Map.entry("unidad", "UNIT"));
+    private static final Map<String, String> NUMBER_WORDS = Map.of("un", "1", "una", "1", "uno", "1", "medio", "0.5", "media", "0.5",
+            "dos", "2", "tres", "3", "cuatro", "4", "cinco", "5");
+    // «2 cucharadas de miel», «un bol de cereales», «medio plátano», «2 huevos»: número + (medida + «de»)? + resto.
+    private static final Pattern HOUSEHOLD = Pattern.compile(
+            "^(\\d{1,2}(?:[.,]\\d+)?|un|una|uno|medio|media|dos|tres|cuatro|cinco)\\s+(?:(\\p{L}+)\\s+de\\s+)?(.+)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     static final int MAX_ITEMS = 12;
     static final int MAX_NAME = 80;
@@ -56,7 +78,20 @@ public final class MealGuesser {
             }
             s = s.replaceAll("^[\\p{Punct}\\s]+|[\\p{Punct}\\s]+$", "").replaceAll("\\s+", " ");
             if (s.isEmpty()) continue;
-            out.add(new Guess(cut(s), grams));
+            BigDecimal qty = null;
+            String unit = null;
+            Matcher h = grams == null ? HOUSEHOLD.matcher(s) : null;
+            if (h != null && h.matches()) {
+                String n = h.group(1).toLowerCase();
+                BigDecimal q = new BigDecimal(NUMBER_WORDS.getOrDefault(n, n.replace(',', '.')));
+                String u = unitOf(h.group(2));
+                if (q.signum() > 0 && q.compareTo(new BigDecimal("50")) <= 0) {
+                    qty = q;
+                    unit = u != null ? u : "UNIT"; // sin medida («2 huevos»): cuenta de unidades del propio alimento
+                    s = u != null ? h.group(3).strip() : s.substring(h.start(2) >= 0 ? h.start(2) : h.start(3)).strip();
+                }
+            }
+            out.add(new Guess(cut(s), grams, qty, unit));
             if (out.size() == MAX_ITEMS) break;
         }
         return out;
@@ -116,6 +151,16 @@ public final class MealGuesser {
         q.add(name);
         q.addAll(words.subList(0, Math.min(2, words.size())));
         return q.stream().distinct().toList();
+    }
+
+    /** Código de unidad de una palabra de medida en singular o plural («cucharadas», «bol», «boles»), o null. */
+    private static String unitOf(String w) {
+        if (w == null) return null;
+        String l = w.toLowerCase();
+        for (String c : new String[] {l, l.replaceAll("es$", ""), l.replaceAll("s$", "")}) {
+            if (UNITS.containsKey(c)) return UNITS.get(c);
+        }
+        return null;
     }
 
     private static BigDecimal validGrams(BigDecimal g) {

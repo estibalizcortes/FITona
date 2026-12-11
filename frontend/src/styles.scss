@@ -252,3 +252,8 @@ summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: fl
 .cal-day i { position: absolute; right: 5px; bottom: 2px; font-size: .68rem; font-style: normal; font-weight: 800; opacity: .9; }
 .chip-static { font-size: .75rem; font-weight: 700; padding: .1rem .6rem; border-radius: 999px; background: var(--accent-tint); color: var(--accent); white-space: nowrap; }
 .preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+
+/* Estado de una cantidad propuesta: confirmada (verde), estimada (a revisar) o desconocida. Texto + color, nunca solo color. */
+.badge { display: inline-block; border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; font-weight: 700; background: var(--ok-bg, #e3f4e6); color: var(--ok-text, #14532d); }
+.badge.estimated { background: var(--warn-bg); color: var(--warn-text); }
+.badge.unknown { background: #eee; color: #444; border: 1px dashed #888; }
