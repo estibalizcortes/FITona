@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
 import { shrinkImage } from '../core/image';
 import { DraftItem, ProposalRow, measureText, rowsFromProposal, rowsToDraft, withFood, withGrams } from '../core/recognize';
@@ -6,7 +6,7 @@ import { RecognitionStatus } from '../core/models';
 
 /**
  * «¿Qué has comido?»: la persona escribe o hace una foto, la app PROPONE alimentos de su catálogo con cantidades y ella
- * corrige y confirma. No guarda nada: entrega los elementos a «Registrar comida», donde el motor calcula los nutrientes.
+ * corrige y confirma. Al pulsar «Registrar comida» los guarda directamente (el motor calcula los nutrientes en el servidor).
  */
 @Component({
   selector: 'app-meal-recognizer',
@@ -105,7 +105,7 @@ import { RecognitionStatus } from '../core/models';
           }
         </ul>
         <div class="actions">
-          <button type="button" class="btn primary" [disabled]="rows().length === 0" (click)="accept()">Añadir a la comida</button>
+          <button type="button" class="btn primary" [disabled]="rows().length === 0 || busy()" (click)="accept()">{{ busy() ? 'Guardando…' : 'Registrar comida' }}</button>
           <button type="button" class="btn" (click)="discard()">Descartar</button>
         </div>
       }
@@ -113,8 +113,10 @@ import { RecognitionStatus } from '../core/models';
   `,
 })
 export class MealRecognizer implements OnInit {
-  /** Elementos confirmados, listos para «Registrar comida». */
-  readonly accepted = output<DraftItem[]>();
+  /** Guarda los elementos confirmados (la página decide cuándo y dónde). Debe lanzar si el servidor no confirma. */
+  readonly register = input.required<(items: DraftItem[]) => Promise<void>>();
+  /** Texto con el que arranca el campo (p. ej. el alimento desde el que se llegó). */
+  readonly initialText = input('');
 
   private readonly api = inject(Api);
 
@@ -129,6 +131,11 @@ export class MealRecognizer implements OnInit {
 
   protected readonly canPhoto = computed(() => !!this.status()?.available && !!this.status()?.consent);
   protected readonly canSend = computed(() => (this.file() ? this.canPhoto() : this.text().trim() !== ''));
+
+  constructor() {
+    // El texto inicial puede llegar después (se carga la ficha del alimento): solo se aplica si la persona aún no ha escrito.
+    effect(() => { const t = this.initialText(); if (t && !untracked(() => this.text())) this.text.set(t); });
+  }
 
   async ngOnInit(): Promise<void> {
     try { this.status.set(await this.api.recognitionStatus()); } catch { /* sin estado: solo texto local */ }
@@ -186,11 +193,13 @@ export class MealRecognizer implements OnInit {
     this.rows.update((r) => r.filter((_, idx) => idx !== i));
   }
 
-  protected accept(): void {
+  protected async accept(): Promise<void> {
+    if (this.busy()) return; // evita duplicados por pulsaciones repetidas
     const { items, error } = rowsToDraft(this.rows());
     if (error) { this.error.set(error); return; }
-    this.accepted.emit(items);
-    this.discard();
+    this.error.set('');
+    this.busy.set(true);
+    try { await this.register()(items); } catch (e) { this.error.set(e instanceof Error ? e.message : errorMessage(e)); } finally { this.busy.set(false); }
   }
 
   protected discard(): void {
