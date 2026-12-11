@@ -42,6 +42,7 @@ export const MODULES: readonly FitModule[] = [
     owns: ['/trabajo'],
     nav: [
       { path: '/trabajo', label: 'Hoy', icon: '🏠', exact: true },
+      { path: '/trabajo/tareas', label: 'Tareas', icon: '✅' },
       { path: '/trabajo/calendario', label: 'Calendario', icon: '🗓' },
       { path: '/trabajo/registrar', label: 'Registrar', icon: '＋', add: true, aria: 'Registrar nota' },
       { path: '/trabajo/historial', label: 'Historial', icon: '🕘' },

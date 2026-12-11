@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Overview, summaryLine } from '../core/global';
+import { eur } from '../core/money';
 import { Api } from '../core/api';
 import { HomePrefs } from '../core/home-prefs';
 import { todayIso } from '../core/format';
@@ -102,5 +104,12 @@ export class HomePage {
       this.stats.set(out);
     } catch { /* sin datos: las tarjetas quedan sin cifras */ }
     this.loading.set(false);
+    // Resumen de cada módulo con datos reales (si falla, las tarjetas se quedan como están).
+    try {
+      const o = await this.api.raw<Overview>('GET', '/overview', undefined, { date: todayIso() });
+      const next = { ...this.stats() };
+      for (const m of ['food', 'work', 'health', 'money', 'sport', 'care']) { const l = summaryLine(m, o, eur); if (l) next[m] = l; }
+      this.stats.set(next);
+    } catch { /* sin resumen */ }
   }
 }

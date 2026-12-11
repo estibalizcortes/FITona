@@ -58,6 +58,13 @@ export class Api {
   sport<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, params?: Record<string, string>): Promise<T> {
     return firstValueFrom(this.http.request<T>(method, `${this.base}/sport${path}`, { body, params }));
   }
+  workspace<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, params?: Record<string, string>): Promise<T> {
+    return firstValueFrom(this.http.request<T>(method, `${this.base}/workspace${path}`, { body, params }));
+  }
+  /** Llamadas transversales (resumen, búsqueda, calendario general, objetivos) y comidas favoritas. */
+  raw<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, params?: Record<string, string>): Promise<T> {
+    return firstValueFrom(this.http.request<T>(method, `${this.base}${path}`, { body, params }));
+  }
   recentMeals(): Promise<RecentMeal[]> { return firstValueFrom(this.http.get<RecentMeal[]>(`${this.base}/meals/recent`)); }
   repeatMeal(id: string, date: string, mealSlot: string): Promise<{ id: string }> {
     return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/meals/${id}/repeat`, { date, mealSlot }));

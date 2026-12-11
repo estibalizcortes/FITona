@@ -30,7 +30,7 @@ try {
   await p.getByRole('button', { name: 'Deshacer la última' }).click(); await p.waitForSelector('text=250 ml hoy');
   await p.reload(); await p.waitForSelector('text=250 ml hoy'); check('el agua se suma, se deshace y persiste tras recargar', true);
   // 4) estadísticas
-  await p.getByText('Últimos 7 días').click(); await p.waitForSelector('text=Media de los días con registro');
+  await p.getByText('Evolución').click(); await p.waitForSelector('text=Media de los días con registro');
   check('las estadísticas cuentan solo días con registro', true);
   // 5) repetir comida
   await p.goto(BASE + '/registrar?slot=MID_MORNING'); await p.getByText('Repetir una comida anterior').click();

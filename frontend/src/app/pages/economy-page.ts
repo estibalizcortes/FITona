@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
 import { todayIso } from '../core/format';
 import {
@@ -317,7 +317,12 @@ export class EconomyPage implements OnInit {
   protected stateText(s: number, b: number): string { const st = budgetState(s, b); return st === 'over' ? 'Presupuesto superado' : st === 'near' ? 'Cerca del límite' : 'Dentro del presupuesto'; }
   protected periodName(p: string): string { return p === 'WEEKLY' ? 'semanal' : p === 'YEARLY' ? 'anual' : 'mensual'; }
 
-  async ngOnInit(): Promise<void> { await this.reload(); }
+  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+
+  async ngOnInit(): Promise<void> {
+    const tp = this.tabParam();
+    if (tp && ['resumen','movs','presu','pagos','ahorro'].includes(tp)) this.tab.set(tp as never); await this.reload(); }
 
   protected go(d: number): void { this.month.set(shiftMonth(this.month(), d)); void this.reload(); }
   protected setMonth(v: string): void { if (/^\d{4}-\d{2}$/.test(v)) { this.month.set(v); void this.reload(); } }

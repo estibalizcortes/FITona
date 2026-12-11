@@ -43,3 +43,16 @@ No hecho: importación GPX/TCX/FIT (futuro: sin integración Garmin simulada), g
 - **Para publicar:** 1) `.\scripts\dev\db-migrate-neon.ps1` (aplica V018–V022 de una vez, sin borrar nada; V019 copia los movimientos de dinero antiguos). 2) `git push origin claude/fitona-modulos:claude-v1` (o pedírmelo). Mientras tanto Salud/Economía/Deporte/Cuidado en producción siguen con la versión simple antigua.
 - Pendiente: Fase 7 Trabajo (proyectos, tareas, reuniones… no empezada; se conserva lo existente), Fase 8 integración (perfil común, resúmenes en la pantalla principal, registro rápido global, búsqueda global, calendario general, exportación de los datos nuevos), Fase 9. `e2e/modules.mjs` 31/32: queda 1 fallo en la edición de un registro de Trabajo (el test espera volver a la fecha antiguada; no se ha tocado Trabajo).
 - Sin tocar: Gemini, Render, Neon.
+
+## ESTADO ACTUALIZADO (11-dic-2026, tarde) — rama `claude/fitona-v023` (NO en claude-v1 hasta aplicar V023 en Neon)
+Publicado en claude-v1: Fases 1–6 (hasta 8d22004), con Neon en V022 (aplicado por la propietaria) y el script `db-migrate-neon.ps1` corregido (esperados deducidos de las migraciones).
+**Migración nueva: V023** (WORK_PROJECTS, WORK_TASKS, WORK_MEETINGS, MEAL_FAVORITES, NUTRITION_MANUAL_TARGETS, HEALTH_SETTINGS, HEALTH_CYCLE). Orden total pendiente en Neon: solo V023 (`.\scripts\dev\db-migrate-neon.ps1`). Probada en Oracle desde cero (V001–V023) y en PostgreSQL 17 limpio.
+Hecho en esta rama:
+- **Fase 7 Trabajo**: `/trabajo/tareas` (tareas con proyecto, prioridad, estado, bloqueo con motivo, subtareas, recurrencia, vencidas), proyectos (archivar sin perder historial), reuniones con acuerdos (→ tarea con un clic) y decisiones, informe semanal copiable/descargable. Backend `workspace/WorkspaceResource.java`.
+- **Bug corregido en Trabajo**: editar un registro antes de que cargara podía guardarlo con valores por defecto (fecha de hoy, texto vacío). Ahora no se puede guardar hasta cargar (ya publicado).
+- **Fase 2 resto**: objetivos con macros (auto: Mifflin-St Jeor, 1,6 g/kg proteína, 27 % grasa; manual con límites; explicación), favoritas (⭐ en Hoy, «Mis favoritas» en Registrar), evolución 7/30/90 días con barras, macros del día vs objetivo, peso de Salud reutilizable en el perfil (se propone, no se guarda solo).
+- **Fase 5 resto**: ciclo menstrual opcional (desactivado por defecto; previsión etiquetada como no clínica).
+- **Fase 8**: registro rápido global (＋ Registrar, 6 destinos), búsqueda global y calendario general (`/buscar`), resumen real en las tarjetas de inicio (`/api/v1/overview`), configuración de objetivos.
+- **Fase 9 viable**: importación GPX/TCX en el móvil (sin enviar nada). 
+Pruebas: backend 32+77 (Oracle) · front 46 · e2e journey 26/26, modules 36/36, comida2, salud, deporte, economia, cuidado, fase8 OK en Oracle **y PostgreSQL 17**. `modules.mjs` ya pasa completo.
+**No viable / no hecho (documentado)**: recordatorios y notificaciones en segundo plano (la PWA de iOS no los garantiza sin servidor de push: futuro), integración Garmin Connect (requiere credenciales/permisos externos; solo importación manual GPX/TCX), importación .FIT (binario), fotografía de medicamentos/productos con IA (sin proveedor verificado), proyectos vinculados a notas del diario, exportación de las tablas nuevas en «Descargar mis datos», WebKit/iPhone no probados.

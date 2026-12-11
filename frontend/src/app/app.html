@@ -16,9 +16,11 @@
       </select>
     </label>
     }
+    <a class="search-link" routerLink="/buscar" aria-label="Abrir búsqueda global y calendario">🔍</a>
     <a class="me-link" [routerLink]="m.me" aria-label="Yo: perfil, datos y preferencias">👤</a>
   } @else {
     <span class="grow"></span>
+    <a class="search-link" routerLink="/buscar" aria-label="Abrir búsqueda global y calendario">🔍</a>
     <a class="me-link" routerLink="/ajustes" aria-label="Yo: perfil, datos y preferencias">👤</a>
   }
 </header>
@@ -29,6 +31,17 @@
 }
 </div>
 
+@if (session.token()) {
+<button type="button" class="fab" (click)="quick.set(!quick())" [attr.aria-expanded]="quick()" aria-controls="quick-sheet">{{ quick() ? '✕' : '＋ Registrar' }}</button>
+@if (quick()) {
+<div id="quick-sheet" class="quick-sheet" role="dialog" aria-label="¿Qué quieres registrar?">
+  <strong>¿Qué quieres registrar?</strong>
+  @for (q of quickItems; track q.path) {
+    <a class="btn" [routerLink]="q.path" [queryParams]="q.tab ? { tab: q.tab } : null" (click)="quick.set(false)"><span aria-hidden="true">{{ q.icon }}</span> {{ q.label }}</a>
+  }
+</div>
+}
+}
 <main id="main" class="page">
   <router-outlet />
 </main>

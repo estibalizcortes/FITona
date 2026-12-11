@@ -74,6 +74,23 @@ const NOTES: Record<string, string> = {
           <a class="btn" routerLink="/hoy">Ver «Hoy»</a> <a class="btn" routerLink="/plan">Hacer el plan del día</a>
         </article>
       }
+      <article class="card">
+        <h2>Mis objetivos diarios</h2>
+        @if (tg(); as t) {
+          <ul class="small">@for (x of t.explanation; track $index) { <li>{{ x }}</li> }</ul>
+          <p>Ahora uso: <strong>{{ t.effective.kcal ?? '—' }} kcal · P {{ t.effective.proteinG ?? '—' }} g · H {{ t.effective.carbsG ?? '—' }} g · G {{ t.effective.fatG ?? '—' }} g</strong></p>
+          <p class="muted small">Si cambias algo a mano, queda fijado hasta que pulses «Volver al cálculo automático». No se sobrescribe solo.</p>
+          <div class="row">
+            <label class="field"><span>Energía (kcal)</span><input type="text" inputmode="numeric" aria-label="Objetivo de energía" [value]="gK()" (input)="gK.set($any($event.target).value)" /></label>
+            <label class="field"><span>Proteínas (g)</span><input type="text" inputmode="numeric" aria-label="Objetivo de proteínas" [value]="gP()" (input)="gP.set($any($event.target).value)" /></label>
+            <label class="field"><span>Hidratos (g)</span><input type="text" inputmode="numeric" aria-label="Objetivo de hidratos" [value]="gC()" (input)="gC.set($any($event.target).value)" /></label>
+            <label class="field"><span>Grasas (g)</span><input type="text" inputmode="numeric" aria-label="Objetivo de grasas" [value]="gF()" (input)="gF.set($any($event.target).value)" /></label>
+          </div>
+          <div class="actions"><button type="button" class="btn primary" [disabled]="saving()" (click)="saveTargets()">Fijar mis objetivos</button><button type="button" class="btn" [disabled]="saving()" (click)="resetTargets()">Volver al cálculo automático</button></div>
+        }
+        @if (tgMsg()) { <p class="ok" role="status">{{ tgMsg() }}</p> }
+        <button type="button" class="btn" (click)="useHealthWeight()">Usar mi último peso de Salud</button>
+      </article>
     </section>
   `,
 })
@@ -83,8 +100,12 @@ export class NutritionProfilePage implements OnInit {
   protected readonly result = signal<EnergyTargetResult | null>(null);
   protected readonly error = signal('');
   protected readonly saving = signal(false);
+  protected readonly tg = signal<{ explanation: string[]; effective: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null }; manual: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null } } | null>(null);
+  protected readonly gK = signal(''); protected readonly gP = signal(''); protected readonly gC = signal(''); protected readonly gF = signal('');
+  protected readonly tgMsg = signal('');
 
   async ngOnInit(): Promise<void> {
+    void this.loadTargets();
     try {
       const saved = await this.api.nutritionProfile();
       if (saved) { const { target, ...profile } = saved; this.p.set(profile); this.result.set(target); }
@@ -100,6 +121,34 @@ export class NutritionProfilePage implements OnInit {
   protected async save(ev: Event): Promise<void> {
     ev.preventDefault();
     this.saving.set(true); this.error.set('');
-    try { this.result.set((await this.api.saveNutritionProfile(this.p())).target); } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
+    try { this.result.set((await this.api.saveNutritionProfile(this.p())).target); void this.loadTargets(); } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
+  }
+
+  private async loadTargets(): Promise<void> {
+    try {
+      const t = await this.api.raw<NonNullable<ReturnType<typeof this.tg>>>('GET', '/nutrition/targets');
+      this.tg.set(t);
+      const m = t.manual; this.gK.set(m.kcal?.toString() ?? ''); this.gP.set(m.proteinG?.toString() ?? ''); this.gC.set(m.carbsG?.toString() ?? ''); this.gF.set(m.fatG?.toString() ?? '');
+    } catch { /* sin objetivos: la pantalla sigue con el perfil */ }
+  }
+  protected async saveTargets(): Promise<void> {
+    const n = (v: string): number | null => (v.trim() === '' ? null : Number(v));
+    const body = { kcal: n(this.gK()), proteinG: n(this.gP()), carbsG: n(this.gC()), fatG: n(this.gF()) };
+    if (Object.values(body).some((v) => v !== null && !Number.isInteger(v))) { this.error.set('Escribe números enteros en los objetivos.'); return; }
+    this.saving.set(true); this.error.set(''); this.tgMsg.set('');
+    try { await this.api.raw('PUT', '/nutrition/targets', body); await this.loadTargets(); this.tgMsg.set('Objetivos guardados.'); } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
+  }
+  protected async resetTargets(): Promise<void> {
+    this.saving.set(true); this.error.set(''); this.tgMsg.set('');
+    try { await this.api.raw('DELETE', '/nutrition/targets'); await this.loadTargets(); this.tgMsg.set('Vuelves al cálculo automático.'); } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
+  }
+  /** El peso se anota una vez (en Salud) y aquí solo se propone: no se guarda hasta que pulses «Guardar». */
+  protected async useHealthWeight(): Promise<void> {
+    this.error.set(''); this.tgMsg.set('');
+    try {
+      const w = await this.api.raw<{ value: number; date: string } | null>('GET', '/health/measures/latest-weight');
+      if (!w) { this.tgMsg.set('Aún no has anotado ningún peso en Salud.'); return; }
+      this.set('weightKg', w.value); this.tgMsg.set(`Peso de Salud (${w.date}): ${w.value} kg. Revisa tu perfil y pulsa Guardar para recalcular; los objetivos fijados a mano no cambian.`);
+    } catch (e) { this.error.set(errorMessage(e)); }
   }
 }

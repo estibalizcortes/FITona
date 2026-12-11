@@ -83,7 +83,66 @@ public class MealsResource {
     @Path("/{id}/repeat")
     public DiaryDtoHolder repeat(@PathParam("id") UUID id, @Valid RepeatRequest req) {
         if (repo.entry(user.id(), id) == null) throw new NotFoundException();
-        List<ItemRequest> items = db.query("SELECT i.ITEM_KIND, i.VARIANT_ID, i.QUANTITY, i.UNIT_CODE, i.DISPLAY_NAME, i.SERVINGS, v.RECIPE_ID "
+        List<ItemRequest> items = itemsOf(id);
+        if (items.isEmpty()) throw new IllegalArgumentException("Esa comida no tiene nada que repetir.");
+        return new DiaryDtoHolder(service.create(user.id(), new DiaryEntryRequest(null, req.date(), req.mealSlot(), null, items)).id());
+    }
+
+    public record DiaryDtoHolder(UUID id) {}
+
+    public record Favorite(UUID id, String name, String mealSlot, List<ItemRequest> items) {}
+
+    public record FavReq(@NotNull UUID entryId, @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 80) String name) {}
+
+    @Inject
+    com.fasterxml.jackson.databind.ObjectMapper mapper;
+
+    /** Comidas favoritas: se guardan los elementos pedidos (no los nutrientes), así que se recalculan con el catálogo vigente. */
+    @GET
+    @Path("/favorites")
+    public List<Favorite> favorites() {
+        return db.query("SELECT ID, NAME, MEAL_SLOT, ITEMS FROM MEAL_FAVORITES WHERE USER_ID = ? ORDER BY NAME", ps -> ps.setBytes(1, Ids.toRaw(user.id())), rs -> {
+            try {
+                return new Favorite(Ids.fromRaw(rs.getBytes(1)), rs.getString(2), rs.getString(3), mapper.readValue(rs.getString(4), new com.fasterxml.jackson.core.type.TypeReference<List<ItemRequest>>() {}));
+            } catch (java.io.IOException e) {
+                throw new java.sql.SQLException("Favorito ilegible", e);
+            }
+        });
+    }
+
+    @POST
+    @Path("/favorites")
+    public jakarta.ws.rs.core.Response addFavorite(@Valid FavReq r) throws java.io.IOException {
+        var e = repo.entry(user.id(), r.entryId());
+        if (e == null) throw new NotFoundException();
+        List<ItemRequest> items = itemsOf(r.entryId());
+        if (items.isEmpty()) throw new IllegalArgumentException("Esa comida no tiene nada que guardar.");
+        String json = mapper.writeValueAsString(items);
+        if (json.length() > 3900) throw new IllegalArgumentException("La comida es demasiado grande para guardarla como favorita.");
+        UUID id = UUID.randomUUID();
+        db.update("INSERT INTO MEAL_FAVORITES (ID, USER_ID, NAME, MEAL_SLOT, ITEMS) VALUES (?, ?, ?, ?, ?)", ps -> {
+            ps.setBytes(1, Ids.toRaw(id)); ps.setBytes(2, Ids.toRaw(user.id())); ps.setString(3, r.name().strip()); ps.setString(4, e.slot()); ps.setString(5, json);
+        });
+        return jakarta.ws.rs.core.Response.status(201).entity(favorites().stream().filter(f -> f.id().equals(id)).findFirst().orElseThrow()).build();
+    }
+
+    @POST
+    @Path("/favorites/{id}/log")
+    public DiaryDtoHolder logFavorite(@PathParam("id") UUID id, @Valid RepeatRequest req) {
+        Favorite f = favorites().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow(NotFoundException::new);
+        return new DiaryDtoHolder(service.create(user.id(), new DiaryEntryRequest(null, req.date(), req.mealSlot(), null, f.items())).id());
+    }
+
+    @jakarta.ws.rs.DELETE
+    @Path("/favorites/{id}")
+    public jakarta.ws.rs.core.Response deleteFavorite(@PathParam("id") UUID id) {
+        int n = db.update("DELETE FROM MEAL_FAVORITES WHERE ID = ? AND USER_ID = ?", ps -> { ps.setBytes(1, Ids.toRaw(id)); ps.setBytes(2, Ids.toRaw(user.id())); });
+        if (n == 0) throw new NotFoundException();
+        return jakarta.ws.rs.core.Response.noContent().build();
+    }
+
+    private List<ItemRequest> itemsOf(UUID id) {
+        return db.query("SELECT i.ITEM_KIND, i.VARIANT_ID, i.QUANTITY, i.UNIT_CODE, i.DISPLAY_NAME, i.SERVINGS, v.RECIPE_ID "
                 + "FROM FOOD_LOG_ITEMS i LEFT JOIN RECIPE_VERSIONS v ON v.ID = i.RECIPE_VERSION_ID WHERE i.ENTRY_ID = ? ORDER BY i.SORT_ORDER",
                 ps -> ps.setBytes(1, Ids.toRaw(id)), rs -> {
                     String kind = rs.getString(1);
@@ -95,11 +154,7 @@ public class MealsResource {
                     }
                     return "FREE_TEXT".equals(kind) ? new ItemRequest(null, null, null, null, null, rs.getString(5)) : null;
                 }).stream().filter(java.util.Objects::nonNull).toList();
-        if (items.isEmpty()) throw new IllegalArgumentException("Esa comida no tiene nada que repetir.");
-        return new DiaryDtoHolder(service.create(user.id(), new DiaryEntryRequest(null, req.date(), req.mealSlot(), null, items)).id());
     }
-
-    public record DiaryDtoHolder(UUID id) {}
 
     /** Elemento de una comida guardada, con lo necesario para volver a pedirlo al motor. */
     public record EditItem(String kind, String name, Long variantId, UUID recipeId, BigDecimal quantity, String unitCode, BigDecimal servings) {}
