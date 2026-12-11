@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Food, Recognition } from './models';
-import { rowsFromProposal, rowsToDraft } from './recognize';
+import { gramsFromMeasure, measureText, rowsFromProposal, rowsToDraft, withFood, withGrams } from './recognize';
 
 function food(variantId: number, displayName: string): Food {
   return {
@@ -13,9 +13,9 @@ function food(variantId: number, displayName: string): Food {
 const proposal = (source: 'AI' | 'LOCAL'): Recognition => ({
   source,
   items: [
-    { name: 'guisantes', grams: 150, candidates: [food(1, 'Guisantes')] },
-    { name: 'taquitos de jamón', grams: null, candidates: [food(2, 'Jamón cocido'), food(3, 'Jamón serrano')] },
-    { name: 'algo raro', grams: null, candidates: [] },
+    { name: 'guisantes', grams: 150, candidates: [food(1, 'Guisantes')], quantity: null, unitCode: null, status: source === 'AI' ? 'ESTIMATED' : 'CONFIRMED', basis: source === 'AI' ? 'AI' : 'TEXT_GRAMS' },
+    { name: 'taquitos de jamón', grams: null, candidates: [food(2, 'Jamón cocido'), food(3, 'Jamón serrano')], quantity: null, unitCode: null, status: 'UNKNOWN', basis: null },
+    { name: 'algo raro', grams: null, candidates: [], quantity: null, unitCode: null, status: 'UNKNOWN', basis: null },
   ],
 });
 
@@ -24,8 +24,8 @@ describe('recognize', () => {
     const rows = rowsFromProposal(proposal('AI'));
     expect(rows.map((r) => r.variantId)).toEqual([1, 2, null]);
     expect(rows.map((r) => r.grams)).toEqual(['150', '', '']);
-    expect(rows.map((r) => r.estimated)).toEqual([true, false, false]);
-    expect(rowsFromProposal(proposal('LOCAL'))[0].estimated).toBe(false);
+    expect(rows.map((r) => r.status)).toEqual(['ESTIMATED', 'UNKNOWN', 'UNKNOWN']);
+    expect(rowsFromProposal(proposal('LOCAL'))[0].status).toBe('CONFIRMED');
   });
 
   it('exige gramos para un alimento elegido y apunta el resto sin cifras', () => {
@@ -47,5 +47,23 @@ describe('recognize', () => {
     const { items, error } = rowsToDraft(rows);
     expect(error).toBe('');
     expect(items.every((i) => i.req.freeText !== undefined)).toBe(true);
+  });
+
+  it('una medida casera se convierte con la porción del alimento y se guarda como medida', () => {
+    const miel = { ...food(9, 'Miel'), portions: [{ unitCode: 'TBSP', grams: 21, precision: 'APPROXIMATE' }] };
+    const r: Recognition = { source: 'LOCAL', items: [{ name: 'miel', grams: 42, candidates: [miel], quantity: 2, unitCode: 'TBSP', status: 'ESTIMATED', basis: 'HOUSEHOLD' }] };
+    const rows = rowsFromProposal(r);
+    expect(measureText(2, 'TBSP')).toBe('2 cucharadas');
+    expect(rowsToDraft(rows).items[0].req).toEqual({ variantId: 9, quantity: 2, unitCode: 'TBSP' });
+    // Cambiar a un alimento sin esa medida: desconocido, no se adivina.
+    const sin = withFood({ ...rows[0], candidates: [miel, food(10, 'Sirope')] }, 10);
+    expect(sin.status).toBe('UNKNOWN');
+    expect(sin.grams).toBe('');
+    expect(gramsFromMeasure(food(10, 'Sirope'), 2, 'TBSP')).toBeNull();
+    // Escribir gramos confirma la fila y se guarda en gramos.
+    const confirmed = withGrams(rows[0], '30');
+    expect(confirmed.status).toBe('CONFIRMED');
+    expect(rowsToDraft([confirmed]).items[0].req).toEqual({ variantId: 9, quantity: 30, unitCode: 'G' });
+    expect(withGrams(rows[0], '').status).toBe('UNKNOWN');
   });
 });

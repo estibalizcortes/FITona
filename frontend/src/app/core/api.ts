@@ -5,7 +5,7 @@ import {
   AccountPrefs, HomeSummary,
   CalcResponse, Diary, DiaryEntry, Food, FoodCategory, FoodRequest, FoodResponse, ItemRequest, Recipe, RecipeRequest,
   RecipeSummary, Reference, TemplateDetail, TemplateSummary, CalendarDay, NutritionProfile, NutritionProfileResponse, PlanCandidate,
-  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus,
+  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus, Dinner,
 } from './models';
 import { PersonalEntry, PersonalModule, PersonalRequest } from './personal';
 
@@ -39,6 +39,7 @@ export class Api {
   recognize(body: { text?: string; image?: string; mimeType?: string }): Promise<Recognition> {
     return firstValueFrom(this.http.post<Recognition>(`${this.base}/diary/recognize`, body));
   }
+  dinner(date: string): Promise<Dinner> { return firstValueFrom(this.http.get<Dinner>(`${this.base}/diary/dinner`, { params: { date } })); }
   recognitionStatus(): Promise<RecognitionStatus> { return firstValueFrom(this.http.get<RecognitionStatus>(`${this.base}/diary/recognize/status`)); }
   setRecognitionConsent(grant: boolean): Promise<RecognitionStatus> {
     const url = `${this.base}/diary/recognize/consent`;

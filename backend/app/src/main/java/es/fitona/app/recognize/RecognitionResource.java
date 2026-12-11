@@ -1,6 +1,7 @@
 package es.fitona.app.recognize;
 
 import es.fitona.app.api.FoodDto;
+import es.fitona.app.api.PortionDto;
 import es.fitona.app.api.ProblemMapper;
 import es.fitona.app.catalog.FoodService;
 import es.fitona.app.infra.Db;
@@ -49,7 +50,12 @@ public class RecognitionResource {
             @Size(max = 1_900_000) String image,
             @Pattern(regexp = "image/(jpeg|png|webp)") String mimeType) {}
 
-    public record Item(String name, BigDecimal grams, List<FoodDto> candidates) {}
+    /**
+     * {@code status}: CONFIRMED (la persona escribió los gramos), ESTIMATED (medida casera, porción habitual del catálogo o
+     * cálculo de la IA: hay que revisarla) o UNKNOWN (sin cantidad: se pide, nunca se inventa). {@code basis} dice de dónde sale.
+     */
+    public record Item(String name, BigDecimal grams, List<FoodDto> candidates, BigDecimal quantity, String unitCode, String status,
+                       String basis) {}
 
     public record Proposal(String source, List<Item> items) {}
 
@@ -102,6 +108,7 @@ public class RecognitionResource {
                 throw new IllegalArgumentException("La imagen no es válida.");
             }
             if (image.length > MAX_IMAGE_BYTES) throw new IllegalArgumentException("La foto es demasiado grande.");
+            if (!matchesMime(image, req.mimeType())) throw new IllegalArgumentException("La imagen no es válida.");
         }
 
         boolean ai = gemini.enabled() && consent();
@@ -128,8 +135,46 @@ public class RecognitionResource {
             guesses = MealGuesser.splitText(req.text());
             source = "LOCAL";
         }
-        List<Item> items = guesses.stream().map(g -> new Item(g.name(), g.grams(), candidates(g.name()))).toList();
+        boolean fromAi = "AI".equals(source);
+        List<Item> items = guesses.stream().map(g -> item(g, fromAi)).toList();
         return Response.ok(new Proposal(source, items)).build();
+    }
+
+    /** Cantidad del primer candidato: gramos escritos > medida casera con porción del catálogo > porción habitual > desconocida. */
+    private Item item(MealGuesser.Guess g, boolean fromAi) {
+        List<FoodDto> cands = candidates(g.name());
+        PortionDto first = null;
+        if (g.grams() != null) {
+            return new Item(g.name(), g.grams(), cands, null, null, fromAi ? "ESTIMATED" : "CONFIRMED", fromAi ? "AI" : "TEXT_GRAMS");
+        }
+        FoodDto food = cands.isEmpty() ? null : cands.get(0);
+        if (g.unitCode() != null) {
+            first = portion(food, g.unitCode());
+            BigDecimal grams = first == null ? null : g.quantity().multiply(first.grams()).setScale(0, java.math.RoundingMode.HALF_UP);
+            // Sin esa medida en el alimento no se adivina: se conserva lo dicho y se pide al usuario.
+            return new Item(g.name(), grams, cands, g.quantity(), g.unitCode(), grams == null ? "UNKNOWN" : "ESTIMATED", "HOUSEHOLD");
+        }
+        for (String code : List.of("SERVING", "PORTION")) {
+            first = portion(food, code);
+            if (first != null) return new Item(g.name(), first.grams(), cands, BigDecimal.ONE, code, "ESTIMATED", "TYPICAL_PORTION");
+        }
+        return new Item(g.name(), null, cands, null, null, "UNKNOWN", null);
+    }
+
+    private static PortionDto portion(FoodDto food, String unitCode) {
+        if (food == null || food.portions() == null) return null;
+        return food.portions().stream().filter(p -> unitCode.equals(p.unitCode())).findFirst().orElse(null);
+    }
+
+    /** La cabecera real del archivo debe corresponder al tipo declarado (no se acepta cualquier cosa como «imagen»). */
+    private static boolean matchesMime(byte[] b, String mime) {
+        if (b.length < 12) return false;
+        return switch (mime) {
+            case "image/jpeg" -> (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF;
+            case "image/png" -> (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
+            case "image/webp" -> b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P';
+            default -> false;
+        };
     }
 
     /** Hasta 3 alimentos del catálogo con datos nutricionales: primero el nombre entero y, si no hay, sus palabras largas. */

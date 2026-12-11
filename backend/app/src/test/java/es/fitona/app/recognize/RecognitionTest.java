@@ -28,7 +28,6 @@ class RecognitionTest {
                 .then().statusCode(200)
                 .body("source", equalTo("LOCAL"))
                 .body("items", hasSize(2))
-                .body("items[0].grams", nullValue())
                 .body("items[0].candidates", not(empty()))
                 .body("items[0].candidates[0].displayName", containsStringIgnoringCase("guisantes"))
                 .body("items[1].candidates", not(empty()))
@@ -39,6 +38,32 @@ class RecognitionTest {
     void gramsWrittenInTheTextAreKept() {
         as(UUID.randomUUID()).body("{\"text\":\"200 g de arroz\"}").post("/api/v1/diary/recognize")
                 .then().statusCode(200).body("items[0].grams", equalTo(200));
+    }
+
+    @Test
+    void quantityStatusDistinguishesConfirmedEstimatedAndUnknown() {
+        UUID me = UUID.randomUUID();
+        String apple = "{\"name\":\"Manzana de prueba\",\"per100\":{\"energyKcal\":50,\"carbsG\":12},"
+                + "\"portions\":[{\"unitCode\":\"TBSP\",\"grams\":20,\"precision\":\"APPROXIMATE\"}]}";
+        as(me).body(apple).post("/api/v1/foods").then().statusCode(201);
+        as(me).body("{\"text\":\"200 g de manzana de prueba, 2 cucharadas de manzana de prueba, 3 cucharaditas de manzana de prueba, zzzqqq\"}")
+                .post("/api/v1/diary/recognize").then().statusCode(200)
+                .body("items[0].status", equalTo("CONFIRMED")).body("items[0].grams", equalTo(200))
+                // 2 cucharadas x 20 g = 40 g: estimado, con la medida original conservada
+                .body("items[1].status", equalTo("ESTIMATED")).body("items[1].grams", equalTo(40))
+                .body("items[1].unitCode", equalTo("TBSP")).body("items[1].quantity", equalTo(2))
+                // el alimento no tiene «cucharadita»: no se adivina
+                .body("items[2].status", equalTo("UNKNOWN")).body("items[2].grams", nullValue())
+                .body("items[2].unitCode", equalTo("TSP"))
+                .body("items[3].status", equalTo("UNKNOWN")).body("items[3].grams", nullValue());
+    }
+
+    @Test
+    void imageMustMatchItsDeclaredType() {
+        UUID me = UUID.randomUUID();
+        // «AAAA» (3 bytes) y un PNG declarado como JPEG se rechazan por firma.
+        as(me).body("{\"image\":\"iVBORw0KGgoAAAAA\",\"mimeType\":\"image/jpeg\"}").post("/api/v1/diary/recognize").then().statusCode(400);
+        as(me).body("{\"image\":\"AAAA\",\"mimeType\":\"image/jpeg\"}").post("/api/v1/diary/recognize").then().statusCode(400);
     }
 
     @Test
@@ -59,7 +84,7 @@ class RecognitionTest {
 
     @Test
     void photoIsRefusedWhenGeminiIsNotConfigured() {
-        as(UUID.randomUUID()).body("{\"image\":\"AAAA\",\"mimeType\":\"image/jpeg\"}").post("/api/v1/diary/recognize")
+        as(UUID.randomUUID()).body("{\"image\":\"/9j/4AAQSkZJRgAB\",\"mimeType\":\"image/jpeg\"}").post("/api/v1/diary/recognize")
                 .then().statusCode(409);
     }
 

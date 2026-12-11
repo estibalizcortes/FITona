@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
 import { shrinkImage } from '../core/image';
-import { DraftItem, ProposalRow, rowsFromProposal, rowsToDraft } from '../core/recognize';
+import { DraftItem, ProposalRow, measureText, rowsFromProposal, rowsToDraft, withFood, withGrams } from '../core/recognize';
 import { RecognitionStatus } from '../core/models';
 
 /**
@@ -57,8 +57,9 @@ import { RecognitionStatus } from '../core/models';
         @if (source() === 'AI') {
           <p class="warn small" role="note">Las cantidades las ha estimado la IA a ojo: revísalas, pueden fallar.</p>
         } @else {
-          <p class="muted small">Interpretado sin IA: pon tú los gramos de cada alimento.</p>
+          <p class="muted small">Interpretado sin IA. Las medidas caseras («2 cucharadas») se convierten con las medidas de tu catálogo; lo que no sé lo dejo en blanco.</p>
         }
+        <p class="muted small" role="note"><strong>Confirmado</strong> = gramos que has escrito · <strong>Estimado</strong> = aproximado, revísalo · <strong>Desconocido</strong> = falta la cantidad.</p>
         @if (rows().length === 0) {
           <p class="muted">No he reconocido ningún alimento. Escríbelo de otra forma o búscalo más abajo.</p>
         }
@@ -67,6 +68,7 @@ import { RecognitionStatus } from '../core/models';
             <li class="proposal-row">
               <div class="between">
                 <strong>{{ r.name }}</strong>
+                <span class="badge" [class.estimated]="r.status === 'ESTIMATED'" [class.unknown]="r.status === 'UNKNOWN'">{{ statusLabel(r) }}</span>
                 <button type="button" class="link danger" (click)="remove($index)" [attr.aria-label]="'Quitar ' + r.name">Quitar</button>
               </div>
               <div class="row">
@@ -81,12 +83,15 @@ import { RecognitionStatus } from '../core/models';
                 </label>
                 @if (r.variantId !== null) {
                   <label class="field">
-                    <span>Gramos{{ r.estimated ? ' (estimados)' : '' }}</span>
+                    <span>Gramos{{ r.status === 'ESTIMATED' ? ' (estimados)' : '' }}</span>
                     <input type="text" inputmode="decimal" [attr.aria-label]="'Gramos de ' + r.name" [value]="r.grams"
                            (input)="setGrams($index, $any($event.target).value)" />
                   </label>
                 }
               </div>
+              @if (r.quantity && r.unitCode) {
+                <p class="muted small">Dicho: {{ measure(r) }}{{ r.status === 'UNKNOWN' ? ' · este alimento no tiene esa medida en el catálogo: pon tú los gramos.' : '' }}</p>
+              }
               @if (r.candidates.length === 0) {
                 <p class="muted small">No está en tu catálogo: se apuntará sin cifras (también puedes buscarlo o crearlo más abajo).</p>
               }
@@ -164,11 +169,11 @@ export class MealRecognizer implements OnInit {
   }
 
   protected setFood(i: number, value: string): void {
-    this.patch(i, { variantId: value === '' ? null : Number(value) });
+    this.rows.update((r) => r.map((row, idx) => (idx === i ? withFood(row, value === '' ? null : Number(value)) : row)));
   }
 
   protected setGrams(i: number, value: string): void {
-    this.patch(i, { grams: value, estimated: false });
+    this.rows.update((r) => r.map((row, idx) => (idx === i ? withGrams(row, value) : row)));
   }
 
   protected remove(i: number): void {
@@ -190,7 +195,11 @@ export class MealRecognizer implements OnInit {
     this.error.set('');
   }
 
-  private patch(i: number, change: Partial<ProposalRow>): void {
-    this.rows.update((r) => r.map((row, idx) => (idx === i ? { ...row, ...change } : row)));
+  protected statusLabel(r: ProposalRow): string {
+    return r.variantId === null ? 'Sin cifras' : r.status === 'CONFIRMED' ? 'Confirmado' : r.status === 'ESTIMATED' ? 'Estimado' : 'Desconocido';
+  }
+
+  protected measure(r: ProposalRow): string {
+    return measureText(r.quantity ?? 0, r.unitCode ?? '');
   }
 }
