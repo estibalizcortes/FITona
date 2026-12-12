@@ -283,6 +283,16 @@ summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: fl
 .economy .right { text-align: right; } .economy .between { display: flex; justify-content: space-between; gap: .6rem; align-items: flex-start; flex-wrap: wrap; }
 .chip.on, .chip[aria-selected='true'] { background: var(--accent-tint); border-color: var(--accent-bright); color: var(--accent); }
 
+/* ---------- Escalas de emoji (bienestar, estrés, sueño…) ---------- */
+.emoji-scale { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.emoji-pick {
+  border: 2px solid var(--border); background: var(--surface); border-radius: 18px; font-size: 1.7rem; line-height: 1;
+  min-width: 3.1rem; min-height: 3.1rem; display: grid; place-items: center; cursor: pointer;
+  transition: transform .12s, border-color .15s, background .15s, box-shadow .12s;
+}
+.emoji-pick:hover { border-color: var(--accent-bright); }
+.emoji-pick.on { background: var(--accent-tint); border-color: var(--accent-bright); transform: scale(1.12); box-shadow: 0 3px 0 var(--accent-edge); }
+
 /* Cuidado personal */
 .care .items { list-style: none; padding: 0; margin: .4rem 0; } .care .items li { padding: .45rem 0; border-bottom: 1px solid var(--border); }
 .care .between { display: flex; justify-content: space-between; gap: .6rem; align-items: flex-start; flex-wrap: wrap; }

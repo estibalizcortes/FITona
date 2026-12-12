@@ -9,8 +9,8 @@ export interface MSeries { months: { month: string; income: number; expense: num
 export interface MGoal { id: string; name: string; target: number; dueDate: string | null; saved: number; remaining: number; percent: number }
 
 export const EXPENSE_CATEGORIES = ['Alimentación', 'Restaurantes', 'Transporte', 'Combustible', 'Vivienda', 'Facturas', 'Telefonía e Internet', 'Suscripciones', 'Ropa', 'Salud',
-  'Deporte', 'Cuidado personal', 'Ocio', 'Viajes', 'Regalos', 'Otros'];
-export const INCOME_CATEGORIES = ['Nómina', 'Ingresos adicionales', 'Devoluciones', 'Regalos', 'Otros'];
+  'Deporte', 'Cuidado personal', 'Ocio', 'Viajes', 'Regalos', 'Trabajo', 'Caprichos', 'Otros'];
+export const INCOME_CATEGORIES = ['Nómina', 'Ingresos adicionales', 'Devoluciones', 'Suscripciones', 'Regalos', 'Otros'];
 export const PALETTE = ['#58cc02', '#1cb0f6', '#ff9600', '#ce82ff', '#ff4b4b', '#ffc800', '#2bd9c4', '#ff86d0', '#7ac70c', '#6e8cff'];
 const EUR = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
