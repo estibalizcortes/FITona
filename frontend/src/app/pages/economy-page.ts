@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, i
 import { Api, errorMessage } from '../core/api';
 import { todayIso } from '../core/format';
 import {
-  EXPENSE_CATEGORIES, INCOME_CATEGORIES, MAccount, MGoal, MRecurring, MSeries, MSummary, MTx, PALETTE, budgetState, eur, monthLabel, monthNow,
-  parseMoney, pctUsed, shiftMonth,
+  EXPENSE_CATEGORIES, INCOME_CATEGORIES, MAccount, MGoal, MSeries, MSummary, MTx, PALETTE, eur, monthLabel, monthNow,
+  parseMoney, shiftMonth,
 } from '../core/money';
 
-type Tab = 'resumen' | 'movs' | 'presu' | 'pagos' | 'ahorro';
+type Tab = 'resumen' | 'movs';
 
 /** Economía manual: resumen del mes, movimientos, presupuestos, pagos periódicos y ahorro. El servidor calcula; aquí solo se muestra. */
 @Component({
@@ -100,11 +100,28 @@ type Tab = 'resumen' | 'movs' | 'presu' | 'pagos' | 'ahorro';
               </div>
               <button type="button" class="btn" [disabled]="busy()" (click)="addAccount()">Añadir cuenta</button>
             </article>
-            @if (s.upcoming.length > 0) {
-              <article class="card"><h2>Próximos pagos (30 días)</h2>
-                <ul class="items">@for (u of s.upcoming; track u.id) { <li><span>{{ u.title }} · {{ u.nextDate }}</span><strong>{{ eur(u.amount) }}</strong></li> }</ul></article>
-            }
           } @else if (!error()) { <p class="muted" aria-live="polite">Cargando…</p> }
+          <article class="card">
+            <h2>Objetivos de ahorro</h2>
+            @for (g of goals(); track g.id) {
+              <div class="budget">
+                <div class="between"><strong>{{ g.name }}</strong><span>{{ eur(g.saved) }} de {{ eur(g.target) }} · {{ g.percent }} %</span></div>
+                <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="g.percent"><i class="good" [style.width.%]="g.percent"></i></div>
+                <p class="small">Faltan {{ eur(g.remaining) }}{{ g.dueDate ? ' · fecha objetivo ' + g.dueDate : '' }}</p>
+                <div class="row">
+                  <label class="field"><span>Aportar (€, negativo = retirar)</span><input type="text" inputmode="decimal" [attr.aria-label]="'Aportación a ' + g.name" [value]="contrib()[g.id] ?? ''" (input)="setContrib(g.id, $any($event.target).value)" /></label>
+                  <button type="button" class="btn" [disabled]="busy()" (click)="contribute(g)">Registrar aportación</button>
+                </div>
+                <button type="button" class="link danger" (click)="delGoal(g)">Borrar objetivo</button>
+              </div>
+            } @empty { <p class="muted">Crea un objetivo (viaje, fondo de emergencia…).</p> }
+            <div class="row">
+              <label class="field"><span>Nombre</span><input type="text" maxlength="80" aria-label="Nombre del objetivo" [value]="gName()" (input)="gName.set($any($event.target).value)" /></label>
+              <label class="field"><span>Importe objetivo (€)</span><input type="text" inputmode="decimal" aria-label="Importe objetivo" [value]="gTarget()" (input)="gTarget.set($any($event.target).value)" /></label>
+              <label class="field"><span>Fecha (opcional)</span><input type="date" aria-label="Fecha objetivo" [value]="gDue()" (change)="gDue.set($any($event.target).value)" /></label>
+            </div>
+            <button type="button" class="btn primary" [disabled]="busy()" (click)="addGoal()">Crear objetivo</button>
+          </article>
         }
         @case ('movs') {
           <article class="card">
@@ -159,92 +176,6 @@ type Tab = 'resumen' | 'movs' | 'presu' | 'pagos' | 'ahorro';
             }
           </ul>
         }
-        @case ('presu') {
-          @if (sum(); as s) {
-            <article class="card">
-              <h2>Presupuesto de {{ label() }}</h2>
-              @for (b of s.budgets; track b.category) {
-                <div class="budget">
-                  <div class="between"><strong>{{ b.category ?? 'General' }}</strong><span>{{ eur(b.spent) }} de {{ eur(b.budget) }} · {{ pct(b.spent, b.budget) }} %</span></div>
-                  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="min100(pct(b.spent, b.budget))">
-                    <i [style.width.%]="min100(pct(b.spent, b.budget))" [class]="state(b.spent, b.budget)"></i></div>
-                  <p class="small">{{ stateText(b.spent, b.budget) }} · quedan {{ eur(max0(b.budget - b.spent)) }}</p>
-                </div>
-              } @empty { <p class="muted">Aún no has fijado ningún presupuesto para este mes.</p> }
-              <div class="row">
-                <label class="field"><span>Categoría (vacío = general)</span><input type="text" list="cats" maxlength="40" aria-label="Categoría del presupuesto" [value]="bCat()" (input)="bCat.set($any($event.target).value)" /></label>
-                <label class="field"><span>Importe (€)</span><input type="text" inputmode="decimal" aria-label="Importe del presupuesto" [value]="bAmt()" (input)="bAmt.set($any($event.target).value)" /></label>
-              </div>
-              <div class="actions">
-                <button type="button" class="btn primary" [disabled]="busy()" (click)="saveBudget()">Guardar presupuesto</button>
-                <button type="button" class="btn" [disabled]="busy()" (click)="copyBudget()">Reutilizar el del mes anterior</button>
-              </div>
-            </article>
-          }
-        }
-        @case ('pagos') {
-          <article class="card">
-            <h2>Gastos recurrentes y suscripciones</h2>
-            <p class="muted small">Un pago previsto no es un gasto hasta que lo confirmas. FITona no contrata ni cancela nada.</p>
-            @for (r of recurring(); track r.id) {
-              <div class="budget between">
-                <div><strong>{{ r.title }}</strong> <span class="muted small">{{ r.active ? '' : '(cancelado)' }}</span>
-                  <div class="small">{{ eur(r.amount) }} · {{ periodName(r.period) }} · próximo {{ r.nextDate }} · {{ eur(r.monthlyEquivalent) }}/mes · {{ eur(r.monthlyEquivalent * 12) }}/año</div></div>
-                <div>
-                  @if (r.active) { <button type="button" class="btn" [disabled]="busy()" (click)="pay(r)">Confirmar pago</button> }
-                  <button type="button" class="link" (click)="toggleRec(r)">{{ r.active ? 'Cancelar' : 'Reactivar' }}</button>
-                </div>
-              </div>
-            } @empty { <p class="muted">Todavía no hay pagos periódicos.</p> }
-            <p class="small">Coste mensual equivalente (activos): <strong>{{ eur(monthlyTotal()) }}</strong> · anual: <strong>{{ eur(monthlyTotal() * 12) }}</strong></p>
-          </article>
-          <article class="card">
-            <h2>Nuevo pago periódico</h2>
-            <label class="field"><span>Nombre</span><input type="text" maxlength="120" aria-label="Nombre del pago" [value]="rTitle()" (input)="rTitle.set($any($event.target).value)" /></label>
-            <div class="row">
-              <label class="field"><span>Importe (€)</span><input type="text" inputmode="decimal" aria-label="Importe del pago" [value]="rAmt()" (input)="rAmt.set($any($event.target).value)" /></label>
-              <label class="field"><span>Periodicidad</span>
-                <select aria-label="Periodicidad" (change)="rPeriod.set($any($event.target).value)">
-                  <option value="MONTHLY">Mensual</option><option value="WEEKLY">Semanal</option><option value="YEARLY">Anual</option></select></label>
-            </div>
-            <div class="row">
-              <label class="field"><span>Próxima fecha</span><input type="date" aria-label="Próxima fecha de pago" [value]="rDate()" (change)="rDate.set($any($event.target).value)" /></label>
-              <label class="field"><span>Categoría</span><input type="text" list="cats" maxlength="40" aria-label="Categoría del pago" [value]="rCat()" (input)="rCat.set($any($event.target).value)" /></label>
-            </div>
-            <button type="button" class="btn primary" [disabled]="busy()" (click)="addRecurring()">Añadir pago</button>
-          </article>
-        }
-        @case ('ahorro') {
-          <article class="card">
-            <h2>Objetivos de ahorro</h2>
-            @for (g of goals(); track g.id) {
-              <div class="budget">
-                <div class="between"><strong>{{ g.name }}</strong><span>{{ eur(g.saved) }} de {{ eur(g.target) }} · {{ g.percent }} %</span></div>
-                <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="g.percent"><i class="good" [style.width.%]="g.percent"></i></div>
-                <p class="small">Faltan {{ eur(g.remaining) }}{{ g.dueDate ? ' · fecha objetivo ' + g.dueDate : '' }}</p>
-                <div class="row">
-                  <label class="field"><span>Aportar (€, negativo = retirar)</span><input type="text" inputmode="decimal" [attr.aria-label]="'Aportación a ' + g.name" [value]="contrib()[g.id] ?? ''" (input)="setContrib(g.id, $any($event.target).value)" /></label>
-                  <button type="button" class="btn" [disabled]="busy()" (click)="contribute(g)">Registrar aportación</button>
-                </div>
-                <button type="button" class="link danger" (click)="delGoal(g)">Borrar objetivo</button>
-              </div>
-            } @empty { <p class="muted">Crea un objetivo (viaje, fondo de emergencia…).</p> }
-          </article>
-          <article class="card">
-            <h2>Nuevo objetivo</h2>
-            <label class="field"><span>Nombre</span><input type="text" maxlength="80" aria-label="Nombre del objetivo" [value]="gName()" (input)="gName.set($any($event.target).value)" /></label>
-            <div class="row">
-              <label class="field"><span>Importe objetivo (€)</span><input type="text" inputmode="decimal" aria-label="Importe objetivo" [value]="gTarget()" (input)="gTarget.set($any($event.target).value)" /></label>
-              <label class="field"><span>Fecha (opcional)</span><input type="date" aria-label="Fecha objetivo" [value]="gDue()" (change)="gDue.set($any($event.target).value)" /></label>
-            </div>
-            <button type="button" class="btn primary" [disabled]="busy()" (click)="addGoal()">Crear objetivo</button>
-          </article>
-          @if (series(); as se) {
-            <article class="card"><h2>Ahorro de cada mes</h2>
-              <p class="muted small">Ahorro = ingresos − gastos del mes.</p>
-              <ul class="items">@for (m of se.months; track m.month) { <li><span>{{ monthLabel(m.month) }}</span><strong>{{ eur(m.saving) }}</strong></li> }</ul></article>
-          }
-        }
       }
     </section>
   `,
@@ -253,7 +184,7 @@ export class EconomyPage implements OnInit {
   private readonly api = inject(Api);
   protected readonly eur = eur;
   protected readonly monthLabel = monthLabel;
-  protected readonly tabs: [Tab, string][] = [['resumen', 'Resumen'], ['movs', 'Movimientos'], ['presu', 'Presupuestos'], ['pagos', 'Pagos'], ['ahorro', 'Ahorro']];
+  protected readonly tabs: [Tab, string][] = [['resumen', 'Resumen'], ['movs', 'Movimientos']];
   protected readonly kinds: ['EXPENSE' | 'INCOME' | 'TRANSFER', string][] = [['EXPENSE', 'Gasto'], ['INCOME', 'Ingreso'], ['TRANSFER', 'Transferencia']];
 
   protected readonly tab = signal<Tab>('resumen');
@@ -266,7 +197,6 @@ export class EconomyPage implements OnInit {
   protected readonly series = signal<MSeries | null>(null);
   protected readonly accounts = signal<MAccount[]>([]);
   protected readonly txs = signal<MTx[]>([]);
-  protected readonly recurring = signal<MRecurring[]>([]);
   protected readonly goals = signal<MGoal[]>([]);
 
   protected readonly accName = signal(''); protected readonly accOpen = signal('');
@@ -275,9 +205,6 @@ export class EconomyPage implements OnInit {
   protected readonly fAmount = signal(''); protected readonly fDate = signal(todayIso()); protected readonly fTitle = signal(''); protected readonly fCat = signal('');
   protected readonly fAcc = signal(''); protected readonly fTo = signal(''); protected readonly fFixed = signal(false);
   protected readonly q = signal(''); protected readonly catFilter = signal('');
-  protected readonly bCat = signal(''); protected readonly bAmt = signal('');
-  protected readonly rTitle = signal(''); protected readonly rAmt = signal(''); protected readonly rPeriod = signal('MONTHLY');
-  protected readonly rDate = signal(todayIso()); protected readonly rCat = signal('Suscripciones');
   protected readonly gName = signal(''); protected readonly gTarget = signal(''); protected readonly gDue = signal('');
   protected readonly contrib = signal<Record<string, string>>({});
 
@@ -307,22 +234,15 @@ export class EconomyPage implements OnInit {
     return d.map((p, i) => `${(i / n) * 300},${105 - (p.cumulative / this.lineMax()) * 100}`).join(' ');
   });
   protected readonly budgetY = computed(() => 105 - ((this.generalBudget()?.budget ?? 0) / this.lineMax()) * 100);
-  protected readonly monthlyTotal = computed(() => this.recurring().filter((r) => r.active && r.kind === 'EXPENSE').reduce((a, r) => a + r.monthlyEquivalent, 0));
 
   protected abs(n: number): number { return Math.abs(n); }
-  protected pct(s: number, b: number): number { return pctUsed(s, b); }
-  protected min100(n: number): number { return Math.min(100, n); }
-  protected max0(n: number): number { return Math.max(0, n); }
-  protected state(s: number, b: number): string { return budgetState(s, b); }
-  protected stateText(s: number, b: number): string { const st = budgetState(s, b); return st === 'over' ? 'Presupuesto superado' : st === 'near' ? 'Cerca del límite' : 'Dentro del presupuesto'; }
-  protected periodName(p: string): string { return p === 'WEEKLY' ? 'semanal' : p === 'YEARLY' ? 'anual' : 'mensual'; }
 
   /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
   readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
   async ngOnInit(): Promise<void> {
     const tp = this.tabParam();
-    if (tp && ['resumen','movs','presu','pagos','ahorro'].includes(tp)) this.tab.set(tp as never); await this.reload(); }
+    if (tp && ['resumen', 'movs'].includes(tp)) this.tab.set(tp as never); await this.reload(); }
 
   protected go(d: number): void { this.month.set(shiftMonth(this.month(), d)); void this.reload(); }
   protected setMonth(v: string): void { if (/^\d{4}-\d{2}$/.test(v)) { this.month.set(v); void this.reload(); } }
@@ -337,12 +257,12 @@ export class EconomyPage implements OnInit {
     this.error.set('');
     const m = this.month();
     try {
-      const [s, se, acc, rec, goals, tx] = await Promise.all([
+      const [s, se, acc, goals, tx] = await Promise.all([
         this.api.money<MSummary>('GET', '/summary', undefined, { month: m }), this.api.money<MSeries>('GET', '/series', undefined, { month: m, months: '6' }),
-        this.api.money<MAccount[]>('GET', '/accounts'), this.api.money<MRecurring[]>('GET', '/recurring'), this.api.money<MGoal[]>('GET', '/goals'),
+        this.api.money<MAccount[]>('GET', '/accounts'), this.api.money<MGoal[]>('GET', '/goals'),
         this.api.money<MTx[]>('GET', '/tx', undefined, this.txParams()),
       ]);
-      this.sum.set(s); this.series.set(se); this.accounts.set(acc); this.recurring.set(rec); this.goals.set(goals); this.txs.set(tx);
+      this.sum.set(s); this.series.set(se); this.accounts.set(acc); this.goals.set(goals); this.txs.set(tx);
     } catch (e) { this.error.set(errorMessage(e)); }
   }
 
@@ -386,31 +306,6 @@ export class EconomyPage implements OnInit {
   protected async del(t: MTx): Promise<void> {
     if (!confirm(`¿Borrar «${t.title}»?`)) return;
     await this.run(async () => { await this.api.money('DELETE', `/tx/${t.id}`); await this.reload(); }, 'Borrado.');
-  }
-
-  protected async saveBudget(): Promise<void> {
-    const a = parseMoney(this.bAmt());
-    if (!Number.isFinite(a)) { this.error.set('Indica un importe válido.'); return; }
-    await this.run(async () => { await this.api.money('PUT', '/budgets', { month: this.month(), category: this.bCat().trim() || null, amount: a }); this.bAmt.set(''); await this.reload(); }, 'Presupuesto guardado.');
-  }
-  protected async copyBudget(): Promise<void> {
-    await this.run(async () => { await this.api.money('POST', '/budgets/copy', { from: shiftMonth(this.month(), -1), to: this.month() }); await this.reload(); }, 'Presupuestos del mes anterior copiados (los que ya tenías no se tocan).');
-  }
-
-  protected async addRecurring(): Promise<void> {
-    const a = parseMoney(this.rAmt());
-    if (!this.rTitle().trim() || !Number.isFinite(a) || a <= 0) { this.error.set('Indica nombre e importe válido.'); return; }
-    await this.run(async () => {
-      await this.api.money('POST', '/recurring', { title: this.rTitle().trim(), kind: 'EXPENSE', amount: a, category: this.rCat().trim() || 'Otros', period: this.rPeriod(), nextDate: this.rDate(), active: true, accountId: null });
-      this.rTitle.set(''); this.rAmt.set(''); await this.reload();
-    }, 'Pago periódico añadido.');
-  }
-  protected async pay(r: MRecurring): Promise<void> { await this.run(async () => { await this.api.money('POST', `/recurring/${r.id}/pay`); await this.reload(); }, `Pago de «${r.title}» registrado como gasto.`); }
-  protected async toggleRec(r: MRecurring): Promise<void> {
-    await this.run(async () => {
-      await this.api.money('PUT', `/recurring/${r.id}`, { title: r.title, kind: r.kind, amount: r.amount, category: r.category, period: r.period, nextDate: r.nextDate, active: !r.active, accountId: r.accountId });
-      await this.reload();
-    });
   }
 
   protected async addGoal(): Promise<void> {
