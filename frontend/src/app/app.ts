@@ -10,11 +10,13 @@ import { FitModule, moduleOf } from './core/modules';
 import { Theme } from './core/theme';
 import { Icon } from './shared/icon';
 import { ConnectionBanner } from './shared/connection-banner';
+import { Intro } from './intro/state';
+import { IntroPage } from './intro/intro';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ConnectionBanner],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ConnectionBanner, IntroPage],
   host: { '[attr.data-module]': 'module()?.id ?? null' },
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -22,6 +24,7 @@ import { ConnectionBanner } from './shared/connection-banner';
 export class App {
   protected readonly prefs = inject(Prefs);
   protected readonly session = inject(Session);
+  protected readonly intro = inject(Intro);
   private readonly router = inject(Router);
   private readonly url = signal(this.router.url);
   /** Módulo en el que está la persona: define el menú inferior y el color (null = selector de módulos o pantallas sin menú). */
