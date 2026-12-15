@@ -5,7 +5,7 @@ export const routes: Routes = [
   { path: 'entrar', title: 'Entrar · FITona', loadComponent: () => import('./pages/login-page').then((m) => m.LoginPage) },
   { path: 'privacidad', title: 'Privacidad · FITona', loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage) },
   // Intro cinematográfica de Fiona en 3D (se descarga solo al abrirla)
-  { path: 'intro', title: 'Fiona · FITona', loadComponent: () => import('./fiona-film/film-page').then((m) => m.FilmPage) },
+  { path: 'intro', redirectTo: '', pathMatch: 'full' },
   { path: '', pathMatch: 'full', redirectTo: 'inicio' },
   { path: 'inicio', canActivate: [authGuard], title: 'FITona', loadComponent: () => import('./pages/home-page').then((m) => m.HomePage) },
   // Módulo Comida (las rutas de siempre: /hoy, /registrar, /recetas, /alimentos, /yo) + Plan y perfil nutricional
