@@ -303,12 +303,13 @@ const POSES: Record<Beat, FionaPose> = {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      transition: opacity 0.4s;
+      transition: opacity 0.5s 1.3s;
       animation: appear 0.8s 0.9s backwards;
     }
     .tags.away {
       opacity: 0;
       visibility: hidden;
+      transition-delay: 0s;
     }
     .tag {
       position: absolute;
@@ -548,12 +549,14 @@ export class FilmPage implements OnDestroy {
     }
     this.beat.set(film.beat);
     this.caption.set(film.caption);
-    this.prompt.set(
-      this.still && film.beat !== 'worlds' && film.beat !== 'finale'
-        ? 'Toca para continuar'
-        : film.prompt,
-    );
     this.ready.set(this.still || film.ready);
+    // La indicación anterior se desvanece con su texto; la nueva entra cuando ya se puede tocar.
+    if (this.ready() || !film.prompt)
+      this.prompt.set(
+        this.still && film.beat !== 'worlds' && film.beat !== 'finale'
+          ? 'Toca para continuar'
+          : film.prompt,
+      );
     this.island.set(film.island);
     this.late.set(film.beat === 'finale' && film.t > 2);
     if (this.seen().filter(Boolean).length !== film.visited.size)
