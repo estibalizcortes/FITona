@@ -144,6 +144,10 @@ public class MoneyResource {
     public List<Tx> list(@QueryParam("month") String month, @QueryParam("from") String from, @QueryParam("to") String to,
                          @QueryParam("category") String category, @QueryParam("kind") String kind, @QueryParam("account") UUID account,
                          @QueryParam("q") String q) {
+        return find(month, from, to, category, kind, account, q, " FETCH FIRST 1000 ROWS ONLY");
+    }
+
+    private List<Tx> find(String month, String from, String to, String category, String kind, UUID account, String q, String limit) {
         LocalDate[] range = range(month, from, to);
         StringBuilder sql = new StringBuilder("SELECT ID, TX_DATE, KIND, AMOUNT, CATEGORY, TITLE, NOTE, ACCOUNT_ID, TO_ACCOUNT_ID, FIXED, RECURRING_ID "
                 + "FROM MONEY_TX WHERE USER_ID = ? AND TX_DATE >= ? AND TX_DATE < ?");
@@ -152,7 +156,7 @@ public class MoneyResource {
         if (kind != null && kind.matches("EXPENSE|INCOME|TRANSFER")) { sql.append(" AND KIND = ?"); args.add(kind); }
         if (account != null) { sql.append(" AND (ACCOUNT_ID = ? OR TO_ACCOUNT_ID = ?)"); args.add(account); args.add(account); }
         if (q != null && !q.isBlank()) { sql.append(" AND LOWER(TITLE) LIKE ?"); args.add("%" + q.strip().toLowerCase().replace("%", "") + "%"); }
-        sql.append(" ORDER BY TX_DATE DESC, CREATED_AT DESC FETCH FIRST 1000 ROWS ONLY");
+        sql.append(" ORDER BY TX_DATE DESC, CREATED_AT DESC").append(limit);
         return db.query(sql.toString(), ps -> bindAll(ps, args), MoneyResource::tx);
     }
 
@@ -222,7 +226,7 @@ public class MoneyResource {
         BigDecimal fixed = sum("EXPENSE", a, b, 1);
         BigDecimal prevIncome = sum("INCOME", a.minusMonths(1), a, null);
         BigDecimal prevExpense = sum("EXPENSE", a.minusMonths(1), a, null);
-        BigDecimal opening = one("SELECT COALESCE(SUM(OPENING_BALANCE), 0) FROM MONEY_ACCOUNTS WHERE USER_ID = ? AND ARCHIVED = 0", uid());
+        BigDecimal opening = one("SELECT COALESCE(SUM(OPENING_BALANCE), 0) FROM MONEY_ACCOUNTS WHERE USER_ID = ?", uid());
         BigDecimal allIncome = sum("INCOME", LocalDate.of(1900, 1, 1), LocalDate.of(3000, 1, 1), null);
         BigDecimal allExpense = sum("EXPENSE", LocalDate.of(1900, 1, 1), LocalDate.of(3000, 1, 1), null);
         BigDecimal goals = one("SELECT COALESCE(SUM(AMOUNT), 0) FROM MONEY_GOAL_ENTRIES WHERE USER_ID = ?", uid());
@@ -245,7 +249,7 @@ public class MoneyResource {
     public Series series(@QueryParam("month") String month, @QueryParam("months") Integer months) {
         YearMonth end = ym(month);
         int n = months == null ? 6 : Math.max(1, Math.min(months, 24));
-        BigDecimal running = one("SELECT COALESCE(SUM(OPENING_BALANCE), 0) FROM MONEY_ACCOUNTS WHERE USER_ID = ? AND ARCHIVED = 0", uid())
+        BigDecimal running = one("SELECT COALESCE(SUM(OPENING_BALANCE), 0) FROM MONEY_ACCOUNTS WHERE USER_ID = ?", uid())
                 .add(sum("INCOME", LocalDate.of(1900, 1, 1), end.minusMonths(n - 1).atDay(1), null))
                 .subtract(sum("EXPENSE", LocalDate.of(1900, 1, 1), end.minusMonths(n - 1).atDay(1), null));
         List<MonthPoint> pts = new ArrayList<>();
@@ -363,16 +367,14 @@ public class MoneyResource {
     public Recurring pay(@PathParam("id") UUID id) {
         Recurring r = recurring().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow(NotFoundException::new);
         if (!r.active()) throw new IllegalArgumentException("Este pago está cancelado.");
+        LocalDate next = switch (r.period()) { case "WEEKLY" -> r.nextDate().plusWeeks(1); case "YEARLY" -> r.nextDate().plusYears(1); default -> r.nextDate().plusMonths(1); };
+        // Adelantar la fecha primero bloquea la fila: de dos pulsaciones simultáneas solo una encuentra la fecha antigua y crea el gasto.
+        int moved = db.update("UPDATE MONEY_RECURRING SET NEXT_DATE = ? WHERE ID = ? AND USER_ID = ? AND NEXT_DATE = ?", ps -> bindAll(ps, List.of(next, id, user.id(), r.nextDate())));
+        if (moved == 0) return recurring().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow();
         BigDecimal dup = one("SELECT COUNT(*) FROM MONEY_TX WHERE USER_ID = ? AND RECURRING_ID = ? AND TX_DATE = ?", ps -> bindAll(ps, List.of(user.id(), id, r.nextDate())));
         if (dup.signum() == 0) {
             insertTx(UUID.randomUUID(), new TxReq(r.nextDate(), r.kind(), r.amount(), r.category(), r.title(), null, r.accountId(), null, true), id);
         }
-        LocalDate next = switch (r.period()) { case "WEEKLY" -> r.nextDate().plusWeeks(1); case "YEARLY" -> r.nextDate().plusYears(1); default -> r.nextDate().plusMonths(1); };
-        db.update("UPDATE MONEY_RECURRING SET NEXT_DATE = ? WHERE ID = ? AND USER_ID = ?", ps -> {
-            ps.setObject(1, next);
-            ps.setBytes(2, Ids.toRaw(id));
-            ps.setBytes(3, Ids.toRaw(user.id()));
-        });
         return recurring().stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow();
     }
 
@@ -438,7 +440,7 @@ public class MoneyResource {
     @Produces("text/csv")
     public Response export(@QueryParam("from") String from, @QueryParam("to") String to) {
         LocalDate[] r = range(null, from == null ? "1900-01-01" : from, to == null ? "2999-12-31" : to);
-        List<Tx> all = list(null, r[0].toString(), r[1].minusDays(1).toString(), null, null, null, null);
+        List<Tx> all = find(null, r[0].toString(), r[1].minusDays(1).toString(), null, null, null, null, ""); // la copia va completa, sin el tope de la pantalla
         StringBuilder sb = new StringBuilder("﻿Fecha;Tipo;Importe;Categoría;Concepto;Fijo;Nota\n");
         for (Tx t : all) {
             sb.append(t.date()).append(';').append(t.kind()).append(';').append(t.amount().toPlainString().replace('.', ',')).append(';')

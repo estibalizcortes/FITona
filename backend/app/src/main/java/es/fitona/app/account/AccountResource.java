@@ -20,10 +20,15 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -81,7 +86,29 @@ public class AccountResource {
         out.put("workEntries", work.all(u));
         out.put("personalEntries", personal.all(u));
         out.put("preferences", prefs.get());
+        out.put("email", db.queryOne("SELECT EMAIL_NORM FROM USER_CREDENTIALS WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(u)), r -> r.getString(1)));
+        Map<String, Object> tables = new LinkedHashMap<>();
+        for (String t : ExportTables.MODULES) tables.put(t.toLowerCase(Locale.ROOT), db.query("SELECT * FROM " + t + " WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(u)), AccountResource::row));
+        out.put("modules", tables);
         return out;
+    }
+
+    /** Fila tal cual, con los identificadores y las fechas legibles y sin repetir de quién es. */
+    private static Map<String, Object> row(ResultSet rs) throws SQLException {
+        ResultSetMetaData md = rs.getMetaData();
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 1; i <= md.getColumnCount(); i++) {
+            String name = md.getColumnLabel(i).toLowerCase(Locale.ROOT);
+            if (name.equals("user_id")) continue;
+            String type = md.getColumnTypeName(i).toUpperCase(Locale.ROOT);
+            Object v;
+            if (type.equals("BYTEA") || type.equals("RAW")) { byte[] raw = rs.getBytes(i); v = raw == null ? null : Ids.fromRaw(raw); }
+            else if (type.equals("DATE")) v = rs.getObject(i, LocalDate.class);
+            else if (type.startsWith("TIMESTAMP")) { var ts = rs.getTimestamp(i); v = ts == null ? null : ts.toInstant(); }
+            else { v = rs.getObject(i); if (!(v instanceof Number) && !(v instanceof Boolean)) v = rs.getString(i); }
+            m.put(name, v);
+        }
+        return m;
     }
 
     /** Borra la cuenta y TODOS sus datos personales. Irreversible. */

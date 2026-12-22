@@ -51,8 +51,13 @@ public class DiaryRepository {
         return n != null && n > 0;
     }
 
-    public void insertEntry(UUID user, UUID id, LocalDate date, String slot, String method, String note) {
-        db.update("INSERT INTO FOOD_LOG_ENTRIES (ID, USER_ID, EATEN_ON, MEAL_SLOT, LOG_METHOD, NOTE) VALUES (?, ?, ?, ?, ?, ?)",
+    /**
+     * false = ya existe un registro con ese id. En PostgreSQL una clave repetida anula la transacción entera (no se puede capturar y seguir,
+     * como en Oracle), así que allí se pide que no haga nada.
+     */
+    public boolean insertEntry(UUID user, UUID id, LocalDate date, String slot, String method, String note) {
+        return db.update("INSERT INTO FOOD_LOG_ENTRIES (ID, USER_ID, EATEN_ON, MEAL_SLOT, LOG_METHOD, NOTE) VALUES (?, ?, ?, ?, ?, ?)"
+                + (db.postgres() ? " ON CONFLICT (ID) DO NOTHING" : ""),
                 ps -> {
                     ps.setBytes(1, Ids.toRaw(id));
                     ps.setBytes(2, Ids.toRaw(user));
@@ -60,7 +65,7 @@ public class DiaryRepository {
                     ps.setString(4, slot);
                     ps.setString(5, method);
                     ps.setString(6, note);
-                });
+                }) > 0;
     }
 
     /** Guarda el elemento con INSTANTÁNEA de nutrientes: si el catálogo cambia, el histórico no cambia. */

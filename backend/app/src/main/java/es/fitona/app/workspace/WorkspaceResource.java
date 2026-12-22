@@ -153,6 +153,9 @@ public class WorkspaceResource {
         if ("NONE".equals(rec)) return;
         LocalDate base = r.dueDate() != null ? r.dueDate() : LocalDate.now();
         LocalDate next = "DAILY".equals(rec) ? base.plusDays(1) : "WEEKLY".equals(rec) ? base.plusWeeks(1) : base.plusMonths(1);
+        // Si se reabre y se vuelve a completar, la siguiente ya existe: no se duplica.
+        Integer same = db.queryOne("SELECT COUNT(*) FROM WORK_TASKS WHERE USER_ID = ? AND TITLE = ? AND RECURRENCE = ? AND DUE_DATE = ?", b(user.id(), r.title().strip(), rec, next), rs -> rs.getInt(1));
+        if (same != null && same > 0) return;
         insertTask(UUID.randomUUID(), new TaskReq(r.title(), r.projectId(), t.parentId(), r.description(), "TODO", r.priority(), next, null, rec), null);
     }
 

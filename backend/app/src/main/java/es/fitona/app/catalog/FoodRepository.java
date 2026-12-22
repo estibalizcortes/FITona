@@ -227,7 +227,8 @@ public class FoodRepository {
     }
 
     public boolean usedInRecipes(long variantId) {
-        Integer n = db.queryOne("SELECT COUNT(*) FROM RECIPE_INGREDIENTS WHERE VARIANT_ID = ?",
+        Integer n = db.queryOne("SELECT COUNT(*) FROM RECIPE_INGREDIENTS i JOIN RECIPES r ON r.CURRENT_VERSION_ID = i.RECIPE_VERSION_ID "
+                + "WHERE i.VARIANT_ID = ? AND r.DELETED_AT IS NULL",
                 ps -> ps.setLong(1, variantId), rs -> rs.getInt(1));
         return n != null && n > 0;
     }
@@ -236,6 +237,11 @@ public class FoodRepository {
         FoodRecord cur = findVariant(user, variantId);
         if (cur == null || !cur.editable()) return false;
         db.update("UPDATE FOODS SET DEFAULT_VARIANT_ID = NULL WHERE ID = ?", ps -> ps.setLong(1, cur.foodId()));
+        // Versiones antiguas o recetas borradas que lo usaban: conservan el nombre como texto (la tabla no admite un ingrediente sin referencia).
+        db.update("UPDATE RECIPE_INGREDIENTS SET FREE_TEXT = COALESCE(FREE_TEXT, ?), VARIANT_ID = NULL WHERE VARIANT_ID = ?", ps -> {
+            ps.setString(1, cur.displayName());
+            ps.setLong(2, variantId);
+        });
         db.update("DELETE FROM USER_FOOD_USAGE WHERE VARIANT_ID = ?", ps -> ps.setLong(1, variantId));
         db.update("DELETE FROM FOODS WHERE ID = ? AND OWNER_USER_ID = ?", ps -> {
             ps.setLong(1, cur.foodId());

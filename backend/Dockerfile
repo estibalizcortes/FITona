@@ -23,4 +23,4 @@ COPY --from=build --chown=fitona /src/backend/app/target/quarkus-app/ /app/
 USER fitona
 EXPOSE 8080
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/quarkus-run.jar"]
+ENTRYPOINT ["sh", "-c", "exec java -Duser.timezone=Europe/Madrid $JAVA_OPTS -jar /app/quarkus-run.jar"]

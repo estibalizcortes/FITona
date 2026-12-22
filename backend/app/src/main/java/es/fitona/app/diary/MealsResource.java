@@ -85,6 +85,8 @@ public class MealsResource {
         if (repo.entry(user.id(), id) == null) throw new NotFoundException();
         List<ItemRequest> items = itemsOf(id);
         if (items.isEmpty()) throw new IllegalArgumentException("Esa comida no tiene nada que repetir.");
+        Integer total = db.queryOne("SELECT COUNT(*) FROM FOOD_LOG_ITEMS WHERE ENTRY_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(id)), rs -> rs.getInt(1));
+        if (total != null && total > items.size()) throw new IllegalArgumentException("Esa comida incluye algo que ya no está en tu catálogo: regístrala de nuevo para que las cifras sean correctas.");
         return new DiaryDtoHolder(service.create(user.id(), new DiaryEntryRequest(null, req.date(), req.mealSlot(), null, items)).id());
     }
 

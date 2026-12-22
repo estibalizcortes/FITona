@@ -33,4 +33,5 @@ EXPOSE 10000
 # -XX:TieredStopAtLevel=4 a JAVA_OPTS (las opciones de JAVA_OPTS van después y prevalecen).
 ENV JAVA_OPTS="-Xms32m -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 # El ajuste de arranque va en el ENTRYPOINT (no en JAVA_OPTS) para que aplique aunque la variable JAVA_OPTS del panel de Render sea la antigua.
-ENTRYPOINT ["sh", "-c", "exec java -XX:SharedArchiveFile=/app/app.jsa -XX:TieredStopAtLevel=1 -XX:-UsePerfData $JAVA_OPTS -jar /app/quarkus-run.jar"]
+# Zona horaria: sin ella el servidor usa UTC y, entre las 00:00 y las 02:00 de España, «hoy» sería ayer.
+ENTRYPOINT ["sh", "-c", "exec java -XX:SharedArchiveFile=/app/app.jsa -XX:TieredStopAtLevel=1 -XX:-UsePerfData -Duser.timezone=Europe/Madrid $JAVA_OPTS -jar /app/quarkus-run.jar"]

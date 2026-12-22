@@ -48,7 +48,7 @@ public class DiaryService {
 
         boolean allFree = items.stream().allMatch(i -> i.kind().equals("FREE_TEXT"));
         try {
-            repo.insertEntry(user, id, req.date(), req.mealSlot(), allFree ? "QUICK_NOTE" : "SEARCH", req.note());
+            if (!repo.insertEntry(user, id, req.date(), req.mealSlot(), allFree ? "QUICK_NOTE" : "SEARCH", req.note())) return get(user, id);
         } catch (es.fitona.app.infra.Db.DataAccessException e) {
             // Reintento simultáneo con el mismo id: el otro ya lo guardó (clave única, ORA-00001). Devolver ese registro.
             if (e.isUnique() && repo.exists(user, id)) return get(user, id);
