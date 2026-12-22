@@ -55,7 +55,7 @@ Requisito: Docker Desktop con el motor en marcha.
 
 ```powershell
 cd C:\Users\corte\Documents\FITona
-git fetch origin claude-v1; git checkout claude-v1   # y trae los commits locales si los has copiado
+git fetch origin main; git checkout main   # y trae los commits locales si los has copiado
 .\scripts\dev\app-up.ps1       # primera vez: varios minutos (descarga imágenes y compila dentro de Docker)
 # abrir http://localhost:4200
 .\scripts\dev\app-down.ps1     # parar conservando datos

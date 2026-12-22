@@ -5,7 +5,7 @@ services:
     name: fitona-api
     runtime: docker
     plan: free
-    branch: claude-v1
+    branch: main
     dockerfilePath: ./backend/Dockerfile.render
     dockerContext: .
     healthCheckPath: /q/health/live   # liveness: no toca la BD (así Neon puede dormirse)
@@ -24,7 +24,7 @@ services:
   - type: web
     name: fitona-web
     runtime: static
-    branch: claude-v1
+    branch: main
     rootDir: frontend
     buildCommand: |-
       npm ci && npm run build && echo "window.FITONA_CONFIG = { apiBase: '$FITONA_API_URL' };" > dist/frontend/browser/config.js

@@ -19,7 +19,7 @@
 3. **Token de lectura de GitHub** (el repositorio es privado): GitHub → Settings → Developer settings → Fine-grained tokens → solo el repositorio FITona, permiso *Contents: Read-only*. Cópialo.
 4. En el VPS (por SSH, como root):
    ```bash
-   git clone -b claude-v1 https://TU_USUARIO:TU_TOKEN@github.com/estibalizcortes/FITona.git /opt/fitona
+   git clone -b main https://TU_USUARIO:TU_TOKEN@github.com/estibalizcortes/FITona.git /opt/fitona
    cd /opt/fitona
    bash deploy/setup-server.sh fitona-ana.duckdns.org
    ```

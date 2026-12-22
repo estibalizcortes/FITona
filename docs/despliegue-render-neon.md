@@ -12,9 +12,9 @@ Tu proyecto: Free, branch `production`, región AWS Europe West 2 (Londres). Des
 2. En PowerShell:
    ```powershell
    cd C:\Users\corte\Documents\FITona
-   git fetch origin claude-v1
-   git checkout claude-v1
-   git pull origin claude-v1
+   git fetch origin main
+   git checkout main
+   git pull origin main
    Copy-Item .env.neon.example .env.neon
    notepad .env.neon      # rellena NEON_HOST y NEON_OWNER_PASSWORD (el resto ya está)
    .\scripts\dev\db-migrate-neon.ps1 -TestBackend
@@ -28,7 +28,7 @@ Tamaño: ~14 MB (límite gratuito 0,5 GB). Neon se «duerme» tras unos minutos 
 | Campo | Valor |
 |---|---|
 | Language / Runtime | **Docker** |
-| Branch | `claude-v1` |
+| Branch | `main` |
 | **Root Directory** | *(vacío: raíz del repositorio)* |
 | **Dockerfile Path** | `./backend/Dockerfile.render` |
 | Docker Build Context Directory | `.` |
@@ -56,7 +56,7 @@ Tamaño: ~14 MB (límite gratuito 0,5 GB). Neon se «duerme» tras unos minutos 
 ## 3. Render · frontend (Static Site)
 | Campo | Valor |
 |---|---|
-| Branch | `claude-v1` |
+| Branch | `main` |
 | **Root Directory** | `frontend` |
 | **Build Command** | `npm ci && npm run build && echo "window.FITONA_CONFIG = { apiBase: '$FITONA_API_URL' };" > dist/frontend/browser/config.js` |
 | **Publish Directory** | `dist/frontend/browser` |
