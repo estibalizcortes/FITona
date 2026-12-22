@@ -13,9 +13,9 @@ try {
   await p.getByLabel('Correo electrónico').fill(`s${Date.now()}@example.com`); await p.getByLabel('Contraseña').fill('una-frase-larga-segura');
   await p.getByLabel('Soy mayor de edad').check(); await p.getByLabel(/Acepto que FITona guarde/).check();
   await p.getByRole('button', { name: 'Crear cuenta' }).click(); await p.waitForSelector('a.module');
-  await p.goto(BASE + '/salud'); await p.waitForSelector('text=Cómo me encuentro');
+  await p.goto(BASE + '/salud'); await p.waitForSelector('text=¿Cómo me encuentro?');
   check('aviso de que no diagnostica ni recomienda tratamientos', /no diagnostica ni recomienda tratamientos/.test(await text()));
-  await p.getByRole('button', { name: 'Estado de ánimo: Bueno' }).click(); await p.getByRole('button', { name: 'Energía: Baja' }).click();
+  await p.getByRole('button', { name: 'Bien', exact: true }).first().click();
   await p.getByRole('button', { name: 'Guardar el día' }).click(); await p.waitForSelector('text=Día guardado');
   // sueño que cruza la medianoche
   await p.getByLabel('Hora de acostarse').fill('23:30'); await p.getByLabel('Hora de levantarse').fill('05:00');
@@ -24,7 +24,7 @@ try {
   // medicación con horario escrito por la persona
   await tab('Medicación'); await p.getByLabel('Nombre del medicamento').fill('Medicamento de prueba'); await p.getByLabel('Dosis', { exact: true }).fill('1 comprimido');
   await p.getByLabel('Horarios').fill('08:00,20:00'); await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForSelector('text=Medicación añadida');
-  await tab('Hoy'); await p.waitForSelector('text=08:00 · Medicamento de prueba');
+  await p.waitForSelector('text=08:00 · Medicamento de prueba');
   await p.getByRole('button', { name: 'Tomada' }).first().click(); await p.waitForSelector('text=✓ Realizada');
   await p.getByRole('button', { name: 'No tomada' }).last().click(); await p.waitForSelector('text=✕ No realizada');
   check('las tomas se marcan como realizada / no realizada', /✓ Realizada/.test(await text()) && /✕ No realizada/.test(await text()));
@@ -42,7 +42,7 @@ try {
   await tab('Informe'); await p.getByRole('button', { name: 'Generar informe' }).click(); await p.waitForSelector('pre.report');
   const rep = await p.locator('pre.report').innerText();
   check('el informe resume lo anotado sin conclusiones médicas', /no son mediciones clínicas/.test(rep) && /Dolor de cabeza/.test(rep) && /solo una coincidencia/.test(rep), rep.slice(0, 60));
-  await p.reload(); await p.waitForSelector('text=Cómo me encuentro'); await tab('Síntomas'); await p.waitForSelector('li:has-text("Dolor de cabeza")'); check('los datos persisten tras recargar', /Dolor de cabeza/.test(await text()));
+  await p.reload(); await p.waitForSelector('[role=tab]'); await tab('Síntomas'); await p.waitForSelector('li:has-text("Dolor de cabeza")'); check('los datos persisten tras recargar', /Dolor de cabeza/.test(await text()));
   for (const n of ['Hoy', 'Síntomas', 'Medicación', 'Mediciones', 'Citas', 'Informe']) { await tab(n); await p.waitForTimeout(250);
     if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check(`sin desbordamiento horizontal en ${n}`, false); }
   check('sin desbordamiento horizontal en las seis pestañas', true);

@@ -1,24 +1,27 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Overview, summaryLine } from '../core/global';
+import { Item, Overview, agendaOf, summaryLine } from '../core/global';
+import { HSlot } from '../core/health';
 import { eur } from '../core/money';
-import { Api } from '../core/api';
+import { Api, errorMessage } from '../core/api';
 import { HomePrefs } from '../core/home-prefs';
-import { todayIso } from '../core/format';
-import { Fiona } from '../shared/fiona';
+import { count, shiftDate, todayIso } from '../core/format';
+import { Agenda } from '../shared/agenda';
+import { Fiona, FionaPose } from '../shared/fiona';
 
 /** Pantalla principal de FITona: Fiona te saluda y los seis módulos. Se pinta al instante desde lo local; los datos llegan después. */
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Fiona],
+  imports: [RouterLink, Fiona, Agenda],
   template: `
     <section class="home">
       <header class="hello">
-        <app-fiona pose="greeting" [size]="112" label="Fiona saluda" />
+        <app-fiona [pose]="pose()" [size]="112" label="Fiona saluda" />
         <div class="bubble">
           <h1>{{ greeting() }}</h1>
           <p class="muted">{{ today() }} · ¿Qué hacemos hoy?</p>
+          @if (dayCount()) { <button type="button" class="hint" (click)="showDay()">Tienes {{ count(dayCount(), 'cosa prevista', 'cosas previstas') }} ↓</button> }
         </div>
       </header>
 
@@ -44,7 +47,11 @@ import { Fiona } from '../shared/fiona';
         }
       </nav>
 
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (prefs.indicators()) { <app-agenda [items]="items()" [slots]="slots()" [busy]="busy()" (taken)="taken($event)" /> }
+
       <div class="actions">
+        <a class="btn" routerLink="/semana">🗓️ Tu semana</a>
         <button type="button" class="btn" [attr.aria-expanded]="editing()" (click)="editing.set(!editing())">{{ editing() ? 'Listo' : 'Personalizar' }}</button>
       </div>
 
@@ -62,7 +69,7 @@ import { Fiona } from '../shared/fiona';
             }
           </ul>
           <label class="check"><input type="checkbox" [checked]="prefs.indicators()" (change)="prefs.setIndicators($any($event.target).checked)" />
-            <span>Mostrar en las tarjetas los datos de hoy (solo si ya hay registros).</span></label>
+            <span>Mostrar los datos de hoy en las tarjetas y «Tu día» (solo si hay algo que contar).</span></label>
           <p class="muted small">Estas preferencias se guardan en tu cuenta: serán las mismas en tu iPhone y en el ordenador.</p>
         </article>
       }
@@ -75,9 +82,28 @@ export class HomePage {
   protected readonly editing = signal(false);
   protected readonly stats = signal<Record<string, string>>({});
   protected readonly loading = signal(false);
+  protected readonly items = signal<Item[]>([]);
+  protected readonly slots = signal<HSlot[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected readonly count = count;
+  protected readonly dayCount = computed(() => (this.prefs.indicators() ? agendaOf(this.items(), this.slots(), todayIso()).today.length : 0));
 
   constructor() {
     void this.load();
+  }
+
+  /** Fiona también tiene horario: de noche descansa y a mediodía cocina. */
+  protected pose(): FionaPose {
+    const h = new Date().getHours();
+    return h < 6 || h >= 22 ? 'resting' : h >= 13 && h < 15 ? 'cooking' : 'greeting';
+  }
+  protected showDay(): void { document.querySelector('.agenda')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+
+  protected async taken(s: HSlot): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true); this.error.set('');
+    try { this.slots.set(await this.api.health<HSlot[]>('PUT', '/intakes', { medId: s.medId, date: todayIso(), time: s.time, status: 'TAKEN' })); } catch (e) { this.error.set(errorMessage(e)); } finally { this.busy.set(false); }
   }
 
   protected greeting(): string {
@@ -110,6 +136,13 @@ export class HomePage {
       const next = { ...this.stats() };
       for (const m of ['food', 'work', 'health', 'money', 'sport', 'care']) { const l = summaryLine(m, o, eur); if (l) next[m] = l; }
       this.stats.set(next);
-    } catch { /* sin resumen */ }
+      if (!this.prefs.indicators()) return;
+      // Tareas abiertas de hasta un mes atrás y lo previsto en una semana; la medicación solo se pide si hay alguna activa.
+      const [items, slots] = await Promise.all([
+        this.api.raw<Item[]>('GET', '/calendar', undefined, { from: shiftDate(todayIso(), -30), to: shiftDate(todayIso(), 7) }),
+        o.health.activeMeds ? this.api.health<HSlot[]>('GET', '/meds/day', undefined, { date: todayIso() }) : [],
+      ]);
+      this.items.set(items); this.slots.set(slots);
+    } catch { /* sin resumen ni agenda */ }
   }
 }

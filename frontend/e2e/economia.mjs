@@ -1,4 +1,4 @@
-// Economía en navegador real: cuentas, movimientos, presupuesto, pago periódico, objetivo, gráficas y exportación.
+// Economía en navegador real: cuentas, movimientos, objetivo de ahorro, gráficas y exportación.
 // Uso: BASE_URL=http://localhost:4200 node e2e/economia.mjs (requiere backend + Oracle)
 import { chromium } from 'playwright';
 const BASE = process.env.BASE_URL ?? 'http://localhost:4200';
@@ -35,24 +35,14 @@ try {
   check('ingresos, gastos y balance calculados por el servidor', /Ingresos 1\.?500,00/.test(r) && /Gastos 460,25/.test(r) && /Balance del mes 1\.?039,75/.test(r), r.slice(0, 160));
   check('saldo disponible = saldo inicial + ingresos − gastos', /Saldo disponible 2\.?040,25/.test(r));
   check('gráfica de anillo con la categoría Vivienda', (await p.locator('svg.donut circle').count()) >= 3 && /Vivienda/.test(r));
-  // presupuesto
-  await tab('Presupuestos'); await p.getByLabel('Categoría del presupuesto').fill('Alimentación'); await p.getByLabel('Importe del presupuesto').fill('50');
-  await p.getByRole('button', { name: 'Guardar presupuesto' }).click(); await p.waitForSelector('text=Presupuesto superado');
-  check('presupuesto superado se indica con texto y porcentaje', /121 %/.test(await text()));
-  // pago periódico: confirmar crea un gasto una sola vez
-  await tab('Pagos'); await p.getByLabel('Nombre del pago').fill('Gimnasio'); await p.getByLabel('Importe del pago').fill('30');
-  await p.getByRole('button', { name: 'Añadir pago' }).click(); await p.waitForSelector('text=Gimnasio');
-  await p.getByRole('button', { name: 'Confirmar pago' }).click(); await p.waitForSelector('text=registrado como gasto');
-  await tab('Resumen'); await p.waitForSelector('text=Balance del mes'); check('confirmar un pago lo convierte en gasto real', /Gastos 490,25/.test(await text()));
   // objetivo de ahorro
-  await tab('Ahorro'); await p.getByLabel('Nombre del objetivo').fill('Viaje'); await p.getByLabel('Importe objetivo').fill('500'); await p.getByRole('button', { name: 'Crear objetivo' }).click();
+  await p.getByLabel('Nombre del objetivo').fill('Viaje'); await p.getByLabel('Importe objetivo').fill('500'); await p.getByRole('button', { name: 'Crear objetivo' }).click();
   await p.waitForSelector('text=Viaje'); await p.getByLabel('Aportación a Viaje').fill('125'); await p.getByRole('button', { name: 'Registrar aportación' }).click();
-  await p.waitForSelector('text=25 %'); await tab('Resumen'); await p.waitForSelector('text=Balance del mes');
-  check('una aportación a un objetivo no cuenta como gasto', /Gastos 490,25/.test(await text()));
+  await p.waitForSelector('text=25 %'); check('una aportación a un objetivo no cuenta como gasto', /Gastos 460,25/.test(await text()));
   // persistencia y sin desbordes
-  await p.reload(); await p.waitForSelector('text=Balance del mes'); check('los datos persisten tras recargar', /Gastos 490,25/.test(await text()));
-  for (const t of ['Movimientos', 'Presupuestos', 'Pagos', 'Ahorro', 'Resumen']) { await tab(t); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForSelector('text=Balance del mes'); check('los datos persisten tras recargar', /Gastos 460,25/.test(await text()));
+  for (const t of ['Movimientos', 'Resumen']) { await tab(t); await p.waitForTimeout(300);
     if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check(`sin desbordamiento horizontal en ${t}`, false); }
-  check('sin desbordamiento horizontal en las cinco pestañas', true);
+  check('sin desbordamiento horizontal en las dos pestañas', true);
 } catch (e) { check('el recorrido se completa sin excepciones', false, String(e).slice(0, 220)); }
 await b.close(); process.exit(bad);

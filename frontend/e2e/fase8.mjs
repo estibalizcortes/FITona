@@ -52,14 +52,14 @@ try {
   await p.getByLabel('Importar archivo GPX o TCX').setInputFiles({ name: 'carrera.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx) });
   await p.waitForSelector('text=Importado de GPX'); check('importar un GPX rellena fecha, duración y distancia para revisar', /Ritmo medio: 5:\d\d \/km/.test(await text()));
   // --- Global: búsqueda, calendario, registro rápido, resúmenes ---
-  await p.goto(BASE + '/buscar'); await p.getByLabel('Buscar en FITona').fill('incidencias'); await p.getByRole('button', { name: 'Buscar', exact: true }).click(); await p.waitForSelector('text=Tarea');
+  await p.goto(BASE + '/buscar'); await p.getByLabel('Buscar en FITona').fill('incidencias'); await p.getByRole('button', { name: 'Buscar', exact: true }).click(); await p.waitForSelector('main >> text=Tarea');
   check('la búsqueda global agrupa por módulo', /Trabajo/.test(await text()) && /Revisar incidencias/.test(await text()));
   await tab('Calendario general'); await p.waitForSelector('text=Revisar incidencias'); check('el calendario general enseña tareas con fecha de su módulo de origen', /Revisar incidencias/.test(await text()));
   await p.goto(BASE + '/inicio'); await p.waitForSelector('a.module');
   await p.getByRole('button', { name: /Registrar/ }).first().click(); await p.waitForSelector('#quick-sheet'); check('el registro rápido ofrece los seis destinos', (await p.locator('#quick-sheet a').count()) === 6);
   await p.locator('#quick-sheet a', { hasText: 'Gasto o ingreso' }).click(); await p.waitForSelector('text=Nuevo movimiento'); check('el registro rápido abre la pestaña de movimientos', true);
-  await p.goto(BASE + '/inicio'); await p.waitForSelector('a.module'); await p.waitForSelector('.stat:has-text("tareas")', { timeout: 8000 }).catch(() => {});
-  check('las tarjetas muestran un resumen real (tareas pendientes)', /pendientes|tareas para hoy/.test(await p.locator('nav.modules').innerText()) || /tareas/.test(await p.locator('nav.modules').innerText()));
+  await p.goto(BASE + '/inicio'); await p.waitForSelector('a.module'); await p.waitForSelector('.stat:has-text("tarea")', { timeout: 8000 }).catch(() => {});
+  check('las tarjetas muestran un resumen real (tareas pendientes)', /pendientes|tareas para hoy/.test(await p.locator('nav.modules').innerText()) || /tarea para hoy/.test(await p.locator('nav.modules').innerText()));
   if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check('sin desbordamiento horizontal en Inicio', false);
 } catch (e) { check('el recorrido se completa sin excepciones', false, String(e).slice(0, 260)); }
 await b.close(); process.exit(bad);

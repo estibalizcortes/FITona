@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
+import { urlTab } from '../core/tabs';
 import {
   CARE_CATEGORIES, CCal, CDay, CLog, CProduct, CRoutine, CSkin, CStats, STATUS_NAMES, moveStep, paoDate, statusSymbol, statusText,
 } from '../core/care';
-import { shiftDate, todayIso } from '../core/format';
+import { shiftDate, shortDate, todayIso } from '../core/format';
+import { dayTitle } from '../core/health';
 import { monthLabel, monthNow, parseMoney, shiftMonth } from '../core/money';
 
 type Tab = 'hoy' | 'rutinas' | 'productos' | 'calendario' | 'reponer';
@@ -26,7 +28,7 @@ type Period = 'AM' | 'PM';
         @case ('hoy') {
           <div class="datebar">
             <button type="button" class="icon-btn" (click)="goDay(-1)" aria-label="Día anterior">‹</button>
-            <div class="date"><strong>{{ date() }}</strong><input type="date" aria-label="Fecha" [value]="date()" (change)="setDate($any($event.target).value)" /></div>
+            <div class="date"><strong>{{ dayTitle(date()) }}</strong><input type="date" aria-label="Fecha" [value]="date()" (change)="setDate($any($event.target).value)" /></div>
             <button type="button" class="icon-btn" (click)="goDay(1)" aria-label="Día siguiente">›</button>
           </div>
           @for (p of periods; track p[0]) {
@@ -101,7 +103,7 @@ type Period = 'AM' | 'PM';
               <li class="between"><div><strong>{{ p.favorite ? '★ ' : '' }}{{ p.name }}</strong> <span class="muted small">{{ p.brand }} · {{ p.category }} · {{ statusName(p.status) }}</span>
                   @if (p.rating) { <div class="small">Valoración: {{ p.rating }}/5</div> }
                   @if (pao(p); as d) { <div class="small muted">Caducidad estimada por PAO: {{ d }} (orientativa)</div> }
-                  @if (p.expiresOn) { <div class="small muted">Caducidad indicada: {{ p.expiresOn }}</div> }
+                  @if (p.expiresOn) { <div class="small muted">Caducidad indicada: {{ shortDate(p.expiresOn) }}</div> }
                   @if (stats()[p.id]; as st) { <div class="small">{{ st.uses }} usos · último: {{ st.lastUsed ?? '—' }} · rutinas: {{ st.routines.join(', ') || '—' }}</div> }</div>
                 <span><button type="button" class="link" (click)="showStats(p)">Uso</button> <button type="button" class="link" (click)="editProduct(p)">Editar</button></span></li>
             } @empty { <li class="muted">No hay productos con este filtro.</li> }
@@ -169,6 +171,7 @@ type Period = 'AM' | 'PM';
   `,
 })
 export class CarePage implements OnInit {
+  protected readonly shortDate = shortDate; protected readonly dayTitle = dayTitle;
   private readonly api = inject(Api);
   protected readonly statusText = statusText;
   protected readonly monthLabel = monthLabel;
@@ -178,7 +181,9 @@ export class CarePage implements OnInit {
   protected readonly periods: [Period, string][] = [['AM', 'Mañana'], ['PM', 'Noche']];
   protected readonly skinFields: [keyof CSkin, string][] = [['dryness', 'Sequedad'], ['sensitivity', 'Sensibilidad'], ['irritation', 'Irritación'], ['oiliness', 'Grasa'], ['overall', 'Sensación general']];
 
-  protected readonly tab = signal<Tab>('hoy');
+  /** ?tab=… abre directamente una pestaña (registro rápido, búsqueda, calendario). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  protected readonly tab = urlTab<Tab>(this.tabParam, this.tabs);
   protected readonly date = signal(todayIso());
   protected readonly error = signal(''); protected readonly ok = signal(''); protected readonly busy = signal(false);
   protected readonly day = signal<CDay | null>(null);
@@ -218,12 +223,9 @@ export class CarePage implements OnInit {
     return [...this.activeProducts()].sort((a, b) => (ids.has(b.id) ? 1 : 0) - (ids.has(a.id) ? 1 : 0) || order.indexOf(a.id) - order.indexOf(b.id));
   }
 
-  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
-  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
   async ngOnInit(): Promise<void> {
-    const tp = this.tabParam();
-    if (tp && ['hoy','rutinas','productos','calendario','reponer'].includes(tp)) this.tab.set(tp as never); await this.loadAll(); }
+    await this.loadAll(); }
 
   private async run(f: () => Promise<void>, done = ''): Promise<void> {
     if (this.busy()) return;

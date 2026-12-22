@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
-import { shiftDate, todayIso } from '../core/format';
+import { urlTab } from '../core/tabs';
+import { shiftDate, shortDate, todayIso } from '../core/format';
 import { PRIORITY_TEXT, RECURRENCE_TEXT, STATUS_TEXT, TStatus, WMeeting, WProject, WTask, agreementLines, isOverdue } from '../core/workspace';
 
 type Tab = 'tareas' | 'proyectos' | 'reuniones' | 'informe';
@@ -43,7 +44,7 @@ type Tab = 'tareas' | 'proyectos' | 'reuniones' | 'informe';
             @for (t of tasks(); track t.id) {
               <li class="between"><div>
                   <label class="check"><input type="checkbox" [checked]="t.status === 'DONE'" [attr.aria-label]="'Completar ' + t.title" (change)="toggleDone(t)" /> <span [class.done]="t.status === 'DONE'"><strong>{{ t.parentId ? '↳ ' : '' }}{{ t.title }}</strong></span></label>
-                  <div class="muted small">{{ statusText(t.status) }} · prioridad {{ priority(t.priority) }}{{ t.projectName ? ' · ' + t.projectName : '' }}{{ t.dueDate ? ' · límite ' + t.dueDate : '' }}{{ overdue(t) ? ' · vencida' : '' }}{{ t.recurrence !== 'NONE' ? ' · ' + rec(t.recurrence) : '' }}</div>
+                  <div class="muted small">{{ statusText(t.status) }} · prioridad {{ priority(t.priority) }}{{ t.projectName ? ' · ' + t.projectName : '' }}{{ t.dueDate ? ' · límite: ' + shortDate(t.dueDate) : '' }}{{ overdue(t) ? ' · vencida' : '' }}{{ t.recurrence !== 'NONE' ? ' · ' + rec(t.recurrence) : '' }}</div>
                   @if (t.status === 'BLOCK') { <div class="small">Bloqueada: {{ t.blockReason }}</div> }</div>
                 <span><button type="button" class="link" (click)="addSub(t)">+ subtarea</button> <button type="button" class="link" (click)="editTask(t)">Editar</button> <button type="button" class="link danger" (click)="delTask(t)" [attr.aria-label]="'Borrar ' + t.title">Borrar</button></span></li>
             } @empty { <li class="muted">No hay tareas aquí.</li> }
@@ -81,7 +82,7 @@ type Tab = 'tareas' | 'proyectos' | 'reuniones' | 'informe';
           @for (m of meetings(); track m.id) {
             <article class="card">
               <div class="between"><h2>{{ m.title }}</h2><button type="button" class="link danger" (click)="delMeeting(m)" [attr.aria-label]="'Borrar ' + m.title">Borrar</button></div>
-              <p class="small">{{ m.date }} {{ m.time ?? '' }}{{ m.projectName ? ' · ' + m.projectName : '' }}{{ m.participants ? ' · ' + m.participants : '' }}</p>
+              <p class="small">{{ shortDate(m.date) }} {{ m.time ?? '' }}{{ m.projectName ? ' · ' + m.projectName : '' }}{{ m.participants ? ' · ' + m.participants : '' }}</p>
               @if (m.notes) { <p class="small">{{ m.notes }}</p> }
               @for (a of lines(m.agreements); track a) { <div class="between small"><span>✔ {{ a }}</span><button type="button" class="link" [disabled]="busy()" (click)="toTask(m, a)">Convertir en tarea</button></div> }
               @if (m.decisions) { <p class="small"><strong>Decisiones:</strong> {{ m.decisions }}</p> }
@@ -105,12 +106,15 @@ type Tab = 'tareas' | 'proyectos' | 'reuniones' | 'informe';
   `,
 })
 export class WorkBoardPage implements OnInit {
+  protected readonly shortDate = shortDate;
   private readonly api = inject(Api);
   protected readonly today = todayIso();
   protected readonly statuses: TStatus[] = ['TODO', 'DOING', 'BLOCK', 'DONE'];
   protected readonly tabs: [Tab, string][] = [['tareas', 'Tareas'], ['proyectos', 'Proyectos'], ['reuniones', 'Reuniones'], ['informe', 'Informe']];
   protected readonly filters: [string, string][] = [['open', 'Abiertas'], ['today', 'Para hoy'], ['done', 'Completadas'], ['all', 'Todas']];
-  protected readonly tab = signal<Tab>('tareas'); protected readonly error = signal(''); protected readonly ok = signal(''); protected readonly busy = signal(false);
+  /** ?tab=… abre directamente una pestaña (registro rápido, búsqueda, calendario). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  protected readonly tab = urlTab<Tab>(this.tabParam, this.tabs); protected readonly error = signal(''); protected readonly ok = signal(''); protected readonly busy = signal(false);
   protected readonly scope = signal('open'); protected readonly projectFilter = signal('');
   protected readonly tasks = signal<WTask[]>([]); protected readonly projects = signal<WProject[]>([]); protected readonly meetings = signal<WMeeting[]>([]);
   protected readonly showArchived = signal(false); protected readonly showMore = signal(false);

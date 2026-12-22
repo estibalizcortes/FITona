@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
-import { todayIso } from '../core/format';
+import { urlTab } from '../core/tabs';
+import { shortDate, todayIso } from '../core/format';
 import {
   EXPENSE_CATEGORIES, INCOME_CATEGORIES, MAccount, MGoal, MSeries, MSummary, MTx, PALETTE, eur, monthLabel, monthNow,
   parseMoney, shiftMonth,
@@ -107,7 +108,7 @@ type Tab = 'resumen' | 'movs';
               <div class="budget">
                 <div class="between"><strong>{{ g.name }}</strong><span>{{ eur(g.saved) }} de {{ eur(g.target) }} · {{ g.percent }} %</span></div>
                 <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="g.percent"><i class="good" [style.width.%]="g.percent"></i></div>
-                <p class="small">Faltan {{ eur(g.remaining) }}{{ g.dueDate ? ' · fecha objetivo ' + g.dueDate : '' }}</p>
+                <p class="small">Faltan {{ eur(g.remaining) }}{{ g.dueDate ? ' · fecha objetivo: ' + shortDate(g.dueDate) : '' }}</p>
                 <div class="row">
                   <label class="field"><span>Aportar (€, negativo = retirar)</span><input type="text" inputmode="decimal" [attr.aria-label]="'Aportación a ' + g.name" [value]="contrib()[g.id] ?? ''" (input)="setContrib(g.id, $any($event.target).value)" /></label>
                   <button type="button" class="btn" [disabled]="busy()" (click)="contribute(g)">Registrar aportación</button>
@@ -168,7 +169,7 @@ type Tab = 'resumen' | 'movs';
           <ul class="items">
             @for (t of txs(); track t.id) {
               <li class="between">
-                <div><strong>{{ t.title }}</strong><div class="muted small">{{ t.date }} · {{ t.kind === 'TRANSFER' ? 'Transferencia' : t.category }}{{ t.fixed ? ' · fijo' : '' }}</div></div>
+                <div><strong>{{ t.title }}</strong><div class="muted small">{{ shortDate(t.date) }} · {{ t.kind === 'TRANSFER' ? 'Transferencia' : t.category }}{{ t.fixed ? ' · fijo' : '' }}</div></div>
                 <div class="right"><strong [class.pos]="t.kind === 'INCOME'" [class.neg]="t.kind === 'EXPENSE'">{{ t.kind === 'INCOME' ? '+' : t.kind === 'EXPENSE' ? '−' : '' }}{{ eur(t.amount) }}</strong>
                   <div><button type="button" class="link" (click)="edit(t)">Editar</button> <button type="button" class="link" (click)="dup(t)">Duplicar</button>
                     <button type="button" class="link danger" (click)="del(t)" [attr.aria-label]="'Borrar ' + t.title">Borrar</button></div></div>
@@ -181,13 +182,16 @@ type Tab = 'resumen' | 'movs';
   `,
 })
 export class EconomyPage implements OnInit {
+  protected readonly shortDate = shortDate;
   private readonly api = inject(Api);
   protected readonly eur = eur;
   protected readonly monthLabel = monthLabel;
   protected readonly tabs: [Tab, string][] = [['resumen', 'Resumen'], ['movs', 'Movimientos']];
   protected readonly kinds: ['EXPENSE' | 'INCOME' | 'TRANSFER', string][] = [['EXPENSE', 'Gasto'], ['INCOME', 'Ingreso'], ['TRANSFER', 'Transferencia']];
 
-  protected readonly tab = signal<Tab>('resumen');
+  /** ?tab=… abre directamente una pestaña (registro rápido, búsqueda, calendario). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  protected readonly tab = urlTab<Tab>(this.tabParam, this.tabs);
   protected readonly month = signal(monthNow());
   protected readonly label = computed(() => monthLabel(this.month()));
   protected readonly error = signal('');
@@ -237,12 +241,9 @@ export class EconomyPage implements OnInit {
 
   protected abs(n: number): number { return Math.abs(n); }
 
-  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
-  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
   async ngOnInit(): Promise<void> {
-    const tp = this.tabParam();
-    if (tp && ['resumen', 'movs'].includes(tp)) this.tab.set(tp as never); await this.reload(); }
+    await this.reload(); }
 
   protected go(d: number): void { this.month.set(shiftMonth(this.month(), d)); void this.reload(); }
   protected setMonth(v: string): void { if (/^\d{4}-\d{2}$/.test(v)) { this.month.set(v); void this.reload(); } }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
-import { showQty, unitLabel } from '../core/format';
+import { count, showQty, unitLabel } from '../core/format';
 import { TemplateDetail, Unit } from '../core/models';
 
 @Component({
@@ -13,7 +13,7 @@ import { TemplateDetail, Unit } from '../core/models';
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (t(); as r) {
         <h1>{{ r.title }}</h1>
-        <p class="muted">Receta típica · {{ r.servings }} raciones</p>
+        <p class="muted">Receta típica · {{ count(r.servings, 'ración', 'raciones') }}</p>
         @if (r.description) { <p>{{ r.description }}</p> }
         <h2>Ingredientes</h2>
         <ul class="items">
@@ -33,6 +33,7 @@ import { TemplateDetail, Unit } from '../core/models';
   `,
 })
 export class TemplateDetailPage implements OnInit {
+  protected readonly count = count;
   readonly key = input.required<string>();
   private readonly api = inject(Api);
   private readonly router = inject(Router);

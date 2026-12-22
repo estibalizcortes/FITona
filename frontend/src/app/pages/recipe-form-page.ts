@@ -20,7 +20,7 @@ const QUICK = ['¼', '½', '1', '2', '3'];
         <p class="muted">Es una copia: cámbiale el nombre y lo que quieras (quitar un ingrediente, otras cantidades…). La receta original no se toca.</p>
       }
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      <form (submit)="submit($event, false)">
+      <form (submit)="submit($event, false)" [attr.inert]="loading() ? '' : null" [attr.aria-busy]="loading()">
         <label class="field">
           <span>Nombre</span>
           <input type="text" required maxlength="200" [value]="title()" (input)="title.set($any($event.target).value)" placeholder="p. ej. Tortilla de patatas sin cebolla" />
@@ -106,11 +106,14 @@ export class RecipeFormPage implements OnInit {
   protected readonly description = signal<string | null>(null);
   protected readonly error = signal('');
   protected readonly saving = signal(false);
+  /** Mientras llegan los datos guardados no se puede escribir ni guardar: se pisarían entre sí. */
+  protected readonly loading = signal(false);
   protected readonly mode = signal<'new' | 'edit' | 'copy'>('new');
   protected readonly heading = computed(() => this.mode() === 'edit' ? 'Editar receta' : this.mode() === 'copy' ? 'Mi versión de la receta' : 'Nueva receta');
   private reference: Reference | null = null;
 
   async ngOnInit(): Promise<void> {
+    this.loading.set(!!this.id());
     try {
       this.reference = await this.api.reference();
       if (!this.id()) return;
@@ -131,6 +134,7 @@ export class RecipeFormPage implements OnInit {
         } else if (i.freeText) rows.push({ food: null, freeText: i.freeText, qty: '', unit: 'G', note: i.note ?? '' });
       }
       this.rows.set(rows);
+      this.loading.set(false);
     } catch (e) { this.error.set(errorMessage(e)); }
   }
 

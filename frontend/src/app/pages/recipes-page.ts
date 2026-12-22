@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
+import { count } from '../core/format';
 import { RecipeSummary, TemplateSummary } from '../core/models';
 import { Prefs } from '../core/prefs';
 
@@ -40,7 +41,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
               <a class="result" [routerLink]="['/recetas', r.id]">
                 <strong>{{ r.title }}</strong>
                 <span class="muted small">
-                  {{ r.servings }} raciones
+                  {{ count(r.servings, 'ración', 'raciones') }}
                   @if (prefs.mode() !== 'SIMPLE' && r.energyKcalPerServing !== null) {
                     · {{ r.completeness === 'COMPLETE' ? '≈' : '≥' }} {{ r.energyKcalPerServing }} kcal por ración
                   }
@@ -58,7 +59,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
             <li class="between card">
               <a class="grow" [routerLink]="['/recetas/tipicas', t.key]">
                 <strong>{{ t.title }}</strong><br />
-                <span class="muted small">{{ t.servings }} raciones · {{ t.ingredientNames.join(', ') }}</span>
+                <span class="muted small">{{ count(t.servings, 'ración', 'raciones') }} · {{ t.ingredientNames.join(', ') }}</span>
               </a>
               <button type="button" class="btn" (click)="copy(t.key)" [disabled]="busy()">Adaptar</button>
             </li>
@@ -69,6 +70,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
   `,
 })
 export class RecipesPage implements OnInit {
+  protected readonly count = count;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   protected readonly prefs = inject(Prefs);

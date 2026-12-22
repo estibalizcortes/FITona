@@ -253,6 +253,7 @@ try {
     /aún no tiene datos nutricionales/.test(await page.locator('main').innerText()),
   );
   await page.getByRole('link', { name: 'Poner mis valores' }).click();
+  await page.waitForSelector('form:not([inert])'); // el formulario espera a los datos del alimento
   await page.getByLabel('Energía (kcal)').fill('160');
   await page.getByLabel('Grasas (g)').fill('14.7');
   await page.getByRole('button', { name: 'Guardar alimento' }).click();

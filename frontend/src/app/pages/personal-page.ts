@@ -34,7 +34,7 @@ import { longDate } from '../core/work';
             @if (module() === 'money') {
               <p>Ingresos <strong>{{ num(totals().income) }} €</strong> · Gastos <strong>{{ num(totals().expense) }} €</strong> · Balance <strong>{{ num(totals().balance) }} €</strong></p>
             } @else {
-              <p><strong>{{ totals().runs }}</strong> carrera(s) · <strong>{{ num(totals().km) }} km</strong> · <strong>{{ totals().strength }}</strong> de fuerza · <strong>{{ totals().minutes }}</strong> min</p>
+              <p><strong>{{ totals().runs }}</strong> {{ totals().runs === 1 ? 'carrera' : 'carreras' }} · <strong>{{ num(totals().km) }} km</strong> · <strong>{{ totals().strength }}</strong> de fuerza · <strong>{{ totals().minutes }}</strong> min</p>
             }
           </article>
         }

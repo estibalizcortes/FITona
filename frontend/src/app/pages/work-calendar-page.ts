@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
-import { todayIso } from '../core/format';
+import { count, todayIso } from '../core/format';
 import { WorkEntry } from '../core/models';
 import { longDate } from '../core/work';
 import { WorkEntryList } from '../shared/work-entry-list';
@@ -27,7 +27,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
           @if (c.day === 0) { <span class="cal-blank"></span> }
           @else {
             <button type="button" class="cal-day" role="gridcell" [class.has]="c.count > 0" [class.sel]="c.iso === selected()" [class.today]="c.iso === today"
-              [attr.aria-label]="c.day + ' del mes, ' + c.count + ' registro(s)'" (click)="select(c.iso)">{{ c.day }}@if (c.count > 0) { <i aria-hidden="true">{{ c.count }}</i> }</button>
+              [attr.aria-label]="c.day + ' del mes, ' + count(c.count, 'registro', 'registros')" (click)="select(c.iso)">{{ c.day }}@if (c.count > 0) { <i aria-hidden="true">{{ c.count }}</i> }</button>
           }
         }
       </div>
@@ -40,6 +40,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
   `,
 })
 export class WorkCalendarPage implements OnInit {
+  protected readonly count = count;
   private readonly api = inject(Api);
   /** ?date=AAAA-MM-DD abre el calendario en ese día. */
   readonly dateParam = input<string | undefined>(undefined, { alias: 'date' });

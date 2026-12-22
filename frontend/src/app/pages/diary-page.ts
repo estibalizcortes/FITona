@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { newUuid } from '../core/identity';
-import { SLOT_NAMES, shiftDate, todayIso, unitLabel } from '../core/format';
+import { count, shiftDate, shortDate, SLOT_NAMES, todayIso, unitLabel } from '../core/format';
 import { Diary, DiaryEntry, Dinner, DinnerIdea, MealStats, NutritionProfileResponse, Unit, WaterDay } from '../core/models';
 import { Prefs } from '../core/prefs';
 import { TotalsView } from '../shared/totals-view';
@@ -35,6 +35,50 @@ import { TotalsView } from '../shared/totals-view';
         } @else {
           <article class="card goal"><p>Para ver tu objetivo diario, completa tu <a routerLink="/yo/perfil">perfil nutricional</a>.</p></article>
         }
+      }
+
+      @if (diary(); as d) {
+        @if (d.entries.length === 0) {
+          <div class="empty">
+            <p>Aún no hay nada registrado este día.</p>
+            <p class="muted">Registrar una comida es opcional: puedes dejarlo vacío sin que pase nada.</p>
+            <a class="btn primary" [routerLink]="['/registrar']" [queryParams]="{ date: date() }">Registrar una comida</a>
+          </div>
+        } @else {
+          @for (e of d.entries; track e.id) {
+            <article class="card">
+              <header class="card-head">
+                <h2>{{ slotName(e) }}</h2>
+                <button type="button" class="link" (click)="favorite(e)" [attr.aria-label]="'Guardar ' + slotName(e) + ' como favorita'">☆ Favorita</button>
+                <a class="link" [routerLink]="['/comida', e.id, 'editar']" [attr.aria-label]="'Editar ' + slotName(e)">Editar</a>
+                <button type="button" class="link danger" (click)="remove(e)" [attr.aria-label]="'Borrar ' + slotName(e)">Borrar</button>
+              </header>
+              <ul class="items">
+                @for (i of e.items; track i.id) {
+                  <li>
+                    <div>
+                      <strong>{{ i.displayName }}</strong>
+                      @if (i.quantity !== null) { <span class="muted"> · {{ i.quantity }} {{ unitName(i.unitCode, i.quantity) }}@if (i.grams !== null) { ({{ i.grams }} g) }</span> }
+                      @if (i.servings !== null) { <span class="muted"> · {{ count(i.servings, 'ración', 'raciones') }}</span> }
+                      <app-totals [totals]="i.totals" />
+                    </div>
+                  </li>
+                }
+              </ul>
+              @if (e.items.length > 1) { <div class="subtotal"><span>Total de la comida</span><app-totals [totals]="e.totals" /></div> }
+            </article>
+          }
+          @if (prefs.mode() !== 'SIMPLE') {
+            <article class="card day">
+              <h2>Total del día</h2>
+              <app-totals [totals]="d.totals" />
+              <p class="muted small">Es solo información: no hay objetivos que cumplir ni nada que compensar.</p>
+            </article>
+          }
+          <a class="btn" [routerLink]="['/registrar']" [queryParams]="{ date: date() }">Añadir otra comida</a>
+        }
+      } @else if (!error()) {
+        <p class="muted" aria-live="polite">Cargando…</p>
       }
 
       <article class="card dinner">
@@ -91,61 +135,18 @@ import { TotalsView } from '../shared/totals-view';
             @if (water(); as w) { <p class="small">💧 Hoy: {{ w.totalMl }} ml.</p> }
             <ul class="items">
               @for (x of st.days; track x.date) {
-                <li><span>{{ x.date }}</span>
+                <li><span>{{ shortDate(x.date) }}</span>
                   <span>{{ x.kcal ?? '—' }} kcal{{ x.incompleteItems > 0 ? ' (mínimo)' : '' }} · P {{ x.proteinG ?? '—' }} · H {{ x.carbsG ?? '—' }} · G {{ x.fatG ?? '—' }}</span></li>
               }
             </ul>
           }
         }
       </details>
-
-      @if (diary(); as d) {
-        @if (d.entries.length === 0) {
-          <div class="empty">
-            <p>Aún no hay nada registrado este día.</p>
-            <p class="muted">Registrar una comida es opcional: puedes dejarlo vacío sin que pase nada.</p>
-            <a class="btn primary" [routerLink]="['/registrar']" [queryParams]="{ date: date() }">Registrar una comida</a>
-          </div>
-        } @else {
-          @for (e of d.entries; track e.id) {
-            <article class="card">
-              <header class="card-head">
-                <h2>{{ slotName(e) }}</h2>
-                <button type="button" class="link" (click)="favorite(e)" [attr.aria-label]="'Guardar ' + slotName(e) + ' como favorita'">☆ Favorita</button>
-                <a class="link" [routerLink]="['/comida', e.id, 'editar']" [attr.aria-label]="'Editar ' + slotName(e)">Editar</a>
-                <button type="button" class="link danger" (click)="remove(e)" [attr.aria-label]="'Borrar ' + slotName(e)">Borrar</button>
-              </header>
-              <ul class="items">
-                @for (i of e.items; track i.id) {
-                  <li>
-                    <div>
-                      <strong>{{ i.displayName }}</strong>
-                      @if (i.quantity !== null) { <span class="muted"> · {{ i.quantity }} {{ unitName(i.unitCode, i.quantity) }}@if (i.grams !== null) { ({{ i.grams }} g) }</span> }
-                      @if (i.servings !== null) { <span class="muted"> · {{ i.servings }} ración(es)</span> }
-                      <app-totals [totals]="i.totals" />
-                    </div>
-                  </li>
-                }
-              </ul>
-              @if (e.items.length > 1) { <div class="subtotal"><span>Total de la comida</span><app-totals [totals]="e.totals" /></div> }
-            </article>
-          }
-          @if (prefs.mode() !== 'SIMPLE') {
-            <article class="card day">
-              <h2>Total del día</h2>
-              <app-totals [totals]="d.totals" />
-              <p class="muted small">Es solo información: no hay objetivos que cumplir ni nada que compensar.</p>
-            </article>
-          }
-          <a class="btn" [routerLink]="['/registrar']" [queryParams]="{ date: date() }">Añadir otra comida</a>
-        }
-      } @else if (!error()) {
-        <p class="muted" aria-live="polite">Cargando…</p>
-      }
     </section>
   `,
 })
 export class DiaryPage implements OnInit {
+  protected readonly count = count; protected readonly shortDate = shortDate;
   private readonly api = inject(Api);
   protected readonly prefs = inject(Prefs);
   readonly dateParam = input<string | undefined>(undefined, { alias: 'date' });

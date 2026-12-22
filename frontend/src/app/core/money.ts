@@ -1,3 +1,5 @@
+import { todayIso } from './format';
+
 export interface MAccount { id: string; name: string; openingBalance: number; balance: number; archived: boolean }
 export interface MTx { id: string; date: string; kind: 'EXPENSE' | 'INCOME' | 'TRANSFER'; amount: number; category: string; title: string; note: string | null; accountId: string | null; toAccountId: string | null; fixed: boolean; recurringId: string | null }
 export interface MRecurring { id: string; title: string; kind: 'EXPENSE' | 'INCOME'; amount: number; category: string; period: 'WEEKLY' | 'MONTHLY' | 'YEARLY'; nextDate: string; active: boolean; accountId: string | null; monthlyEquivalent: number }
@@ -15,7 +17,7 @@ export const PALETTE = ['#58cc02', '#1cb0f6', '#ff9600', '#ce82ff', '#ff4b4b', '
 const EUR = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
 export const eur = (n: number | null | undefined): string => (n === null || n === undefined ? '—' : EUR.format(n));
-export const monthNow = (): string => new Date().toISOString().slice(0, 7);
+export const monthNow = (): string => todayIso().slice(0, 7);
 export function shiftMonth(m: string, d: number): string {
   const [y, mo] = m.split('-').map(Number);
   const t = new Date(Date.UTC(y, mo - 1 + d, 1));

@@ -54,7 +54,7 @@ const FIELDS: { key: NutrientKey; label: string; unit: string; hint?: string }[]
       @if (editing() && id()) { <p><a class="btn primary" routerLink="/registrar" [queryParams]="{ food: id() }">Registrar en el diario</a></p> }
       @if (basedOnFood()) { <p class="muted">Se usará <strong>en lugar del alimento del catálogo</strong>, solo para ti. Si luego borras el tuyo, vuelve el del catálogo.</p> }
       <p class="muted">Valores <strong>por 100 g</strong>. Deja vacío lo que no sepas: «sin dato» no es lo mismo que 0.</p>
-      <form (submit)="submit($event)">
+      <form (submit)="submit($event)" [attr.inert]="loading() ? '' : null" [attr.aria-busy]="loading()">
         <label class="field">
           <span>Nombre</span>
           <input type="text" required maxlength="150" [value]="name()" (input)="name.set($any($event.target).value)" />
@@ -138,9 +138,12 @@ export class FoodFormPage implements OnInit {
   protected readonly overridesCatalog = signal(false);
   protected readonly categories = signal<FoodCategory[]>([]);
   protected readonly category = signal('');
+  /** Mientras llegan los datos guardados no se puede escribir ni guardar: se pisarían entre sí. */
+  protected readonly loading = signal(false);
   private variantId: number | null = null;
 
   async ngOnInit(): Promise<void> {
+    this.loading.set(!!(this.id() || this.basedOn()));
     try {
       const ref: Reference = await this.api.reference();
       this.householdUnits.set(ref.units.filter((u) => u.kind === 'HOUSEHOLD'));
@@ -158,6 +161,7 @@ export class FoodFormPage implements OnInit {
         this.category.set(base.categoryCode ?? '');
         if (base.hasNutrients) this.fillValues(base);
       }
+      this.loading.set(false);
     } catch (e) { this.error.set(errorMessage(e)); }
   }
 

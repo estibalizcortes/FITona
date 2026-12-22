@@ -40,8 +40,10 @@ export function per100(n: Nutrients, key: NutrientKey, unit: string): string {
   return v === null || v === undefined ? 'sin dato' : `${v} ${unit}`;
 }
 
-export function todayIso(): string {
-  const d = new Date();
+export function todayIso(): string { return isoOf(new Date()); }
+
+/** Día del calendario de la persona (no el de UTC, que tras la medianoche en España todavía es el anterior). */
+export function isoOf(d: Date): string {
   const m = `${d.getMonth() + 1}`.padStart(2, '0');
   const day = `${d.getDate()}`.padStart(2, '0');
   return `${d.getFullYear()}-${m}-${day}`;
@@ -49,8 +51,7 @@ export function todayIso(): string {
 
 export function shiftDate(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number);
-  const dt = new Date(y, m - 1, d + days);
-  return `${dt.getFullYear()}-${`${dt.getMonth() + 1}`.padStart(2, '0')}-${`${dt.getDate()}`.padStart(2, '0')}`;
+  return isoOf(new Date(y, m - 1, d + days));
 }
 
 export function slotForNow(): string {
@@ -103,3 +104,19 @@ export function showQty(q: number): string {
   if (hit) return whole === 0 ? hit[1] : `${whole} ${hit[1]}`;
   return String(Math.round(q * 100) / 100);
 }
+
+/** Fecha corta para listas: «hoy», «ayer», «mañana», «22 dic» o «22 dic 2025» si es de otro año. */
+export function shortDate(iso: string, today = todayIso()): string {
+  if (iso === today) return 'hoy';
+  if (iso === shiftDate(today, -1)) return 'ayer';
+  if (iso === shiftDate(today, 1)) return 'mañana';
+  const [y, m, d] = iso.split('-').map(Number);
+  const label = new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  return iso.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${y}`;
+}
+
+/** «1 tarea», «2 tareas». */
+export function count(n: number, one: string, many: string): string { return `${dec(n)} ${n === 1 ? one : many}`; }
+
+/** Número con coma decimal: 5.2 → «5,2». */
+export function dec(n: number): string { return n.toLocaleString('es-ES', { maximumFractionDigits: 2 }); }

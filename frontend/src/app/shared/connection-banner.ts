@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouteReuseStrategy, Router, RouterLink } from '@angular/router';
 import { Notice, ServerStatus } from '../core/server-status';
 import { Fiona, FionaPose } from './fiona';
 
@@ -44,12 +44,19 @@ const TEXT: Record<Exclude<Notice, null>, { pose: FionaPose; title: string; body
 export class ConnectionBanner {
   protected readonly status = inject(ServerStatus);
   private readonly router = inject(Router);
+  private readonly reuse = inject(RouteReuseStrategy);
   protected readonly info = computed(() => { const n = this.status.notice(); return n ? TEXT[n] : null; });
   protected onHome(): boolean { return this.router.url.split('?')[0] === '/inicio'; }
 
   /** Recarga la pantalla actual (vuelve a pedir sus datos) y vuelve a despertar el servidor. */
-  protected retry(): void {
+  protected async retry(): Promise<void> {
+    const reload = this.status.readFailed();
     this.status.retry();
-    void this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
+    // Si lo que falló fue un guardado, no se recrea la pantalla: se perdería lo que hay escrito en el formulario.
+    if (!reload) return;
+    // Al navegar a la misma dirección Angular reutiliza el componente y no volvería a pedir nada: aquí se le pide uno nuevo.
+    const keep = this.reuse.shouldReuseRoute;
+    this.reuse.shouldReuseRoute = () => false;
+    try { await this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' }); } finally { this.reuse.shouldReuseRoute = keep; }
   }
 }

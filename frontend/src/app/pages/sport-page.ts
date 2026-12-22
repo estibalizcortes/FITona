@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal, input } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
-import { todayIso } from '../core/format';
+import { urlTab } from '../core/tabs';
+import { dec, shortDate, todayIso } from '../core/format';
 import { monthLabel, monthNow, parseMoney, shiftMonth } from '../core/money';
 import {
   BACHATA_KINDS, RUN_KINDS, SExPoint, SItem, SRoutine, SSession, SSet, SStats, SStatus, SType, STATUS_NAMES, TYPE_ICONS, TYPE_NAMES, durationText, paceFrom, paceText, parseTrack,
@@ -31,22 +32,22 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
             <div class="stats">
               <article class="card stat"><span class="muted small">Entrenamientos esta semana</span><strong>{{ s.weekSessions }}</strong></article>
               <article class="card stat"><span class="muted small">Tiempo activo</span><strong>{{ dur(s.weekMinutes) }}</strong></article>
-              <article class="card stat"><span class="muted small">Distancia</span><strong>{{ s.weekKm }} km</strong></article>
+              <article class="card stat"><span class="muted small">Distancia</span><strong>{{ dec(s.weekKm) }} km</strong></article>
               <article class="card stat"><span class="muted small">Fuerza · Bachata</span><strong>{{ s.weekStrength }} · {{ s.weekBachataHours }} h</strong></article>
             </div>
-            <p class="small">Próximo entrenamiento planificado: <strong>{{ s.nextPlanned ?? 'ninguno' }}</strong>. Las calorías gastadas no se muestran: serían solo estimaciones.</p>
+            <p class="small">Próximo entrenamiento planificado: <strong>{{ s.nextPlanned ? shortDate(s.nextPlanned) : 'ninguno' }}</strong>. Las calorías gastadas no se muestran: serían solo estimaciones.</p>
             <article class="card"><h2>Tiempo por actividad (90 días)</h2>
               <ul class="items">@for (b of s.byType; track b.type) { <li><span>{{ icon(b.type) }} {{ typeName(b.type) }}</span><strong>{{ dur(b.minutes) }}</strong></li> } @empty { <li class="muted">Aún no hay entrenamientos realizados.</li> }</ul></article>
             @if (s.runs.length > 0) {
               <article class="card"><h2>Carrera</h2>
                 @if (runLine()) { <svg viewBox="0 0 300 100" class="chart" role="img" aria-label="Evolución del ritmo"><polyline fill="none" stroke="#ff9600" stroke-width="3" [attr.points]="runLine()" /></svg>
                   <p class="muted small">Evolución del ritmo (más abajo = más rápido).</p> }
-                <p class="small">Más larga: {{ s.longestRun ? (s.longestRun.distanceKm + ' km (' + s.longestRun.date + ')') : '—' }} · Ritmo más rápido (≥ 1 km): {{ s.fastestRun ? pace(s.fastestRun.paceSecPerKm) + ' (' + s.fastestRun.date + ')' : '—' }}</p></article>
+                <p class="small">Más larga: {{ s.longestRun?.distanceKm ? (dec(s.longestRun.distanceKm) + ' km (' + shortDate(s.longestRun.date) + ')') : '—' }} · Ritmo más rápido (≥ 1 km): {{ s.fastestRun ? pace(s.fastestRun.paceSecPerKm) + ' (' + shortDate(s.fastestRun.date) + ')' : '—' }}</p></article>
             }
             @if (exNames().length > 0) {
               <article class="card"><h2>Progresión de fuerza</h2>
                 <label class="field"><span>Ejercicio</span><select aria-label="Ejercicio" (change)="exSel.set($any($event.target).value)">@for (n of exNames(); track n) { <option [value]="n" [selected]="n === exCurrent()">{{ n }}</option> }</select></label>
-                <ul class="items">@for (p of exPoints(); track p.date) { <li><span>{{ p.date }}</span><span>máx. {{ p.maxWeightKg ?? '—' }} kg · volumen {{ p.volumeKg }} kg · {{ p.sets }} series</span></li> }</ul></article>
+                <ul class="items">@for (p of exPoints(); track p.date) { <li><span>{{ shortDate(p.date) }}</span><span>máx. {{ p.maxWeightKg ?? '—' }} kg · volumen {{ p.volumeKg }} kg · {{ p.sets }} series</span></li> }</ul></article>
             }
           } @else if (!error()) { <p class="muted">Cargando…</p> }
         }
@@ -113,8 +114,8 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
           <p class="muted small">🗓 planificado · ✓ realizado · ✕ cancelado · 💤 descanso. Un día sin marca es «sin registro», no un fallo.</p>
           <ul class="items">
             @for (s of monthSessions(); track s.id) {
-              <li class="between"><div><strong>{{ s.date }} · {{ icon(s.type) }} {{ s.label ?? typeName(s.type) }}</strong> <span class="muted small">{{ statusName(s.status) }}</span>
-                  <div class="small">{{ dur(s.durationMin) }}{{ s.distanceKm ? ' · ' + s.distanceKm + ' km · ' + pace(s.paceSecPerKm) : '' }}{{ s.routineName ? ' · ' + s.routineName : '' }}{{ s.rpe ? ' · RPE ' + s.rpe : '' }}</div></div>
+              <li class="between"><div><strong>{{ shortDate(s.date) }} · {{ icon(s.type) }} {{ s.label ?? typeName(s.type) }}</strong> <span class="muted small">{{ statusName(s.status) }}</span>
+                  <div class="small">{{ dur(s.durationMin) }}{{ s.distanceKm ? ' · ' + dec(s.distanceKm) + ' km · ' + pace(s.paceSecPerKm) : '' }}{{ s.routineName ? ' · ' + s.routineName : '' }}{{ s.rpe ? ' · RPE ' + s.rpe : '' }}</div></div>
                 <span>@if (s.status === 'PLANNED') { <button type="button" class="btn" (click)="complete(s)">Marcar realizado</button> }
                   <button type="button" class="link" (click)="edit(s)">Editar</button> <button type="button" class="link danger" (click)="del(s)" [attr.aria-label]="'Borrar entrenamiento del ' + s.date">Borrar</button></span></li>
             } @empty { <li class="muted">Nada este mes.</li> }
@@ -151,13 +152,16 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
   `,
 })
 export class SportPage implements OnInit, OnDestroy {
+  protected readonly dec = dec; protected readonly shortDate = shortDate;
   private readonly api = inject(Api);
   protected readonly monthLabel = monthLabel;
   protected readonly runKinds = RUN_KINDS; protected readonly bachataKinds = BACHATA_KINDS;
   protected readonly typeKeys: SType[] = ['RUN', 'STRENGTH', 'BACHATA', 'WALK', 'CUSTOM'];
   protected readonly statusKeys: SStatus[] = ['DONE', 'PLANNED', 'CANCELLED', 'REST'];
   protected readonly tabs: [Tab, string][] = [['resumen', 'Resumen'], ['registrar', 'Registrar'], ['calendario', 'Calendario'], ['rutinas', 'Rutinas']];
-  protected readonly tab = signal<Tab>('resumen'); protected readonly error = signal(''); protected readonly ok = signal(''); protected readonly busy = signal(false);
+  /** ?tab=… abre directamente una pestaña (registro rápido, búsqueda, calendario). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  protected readonly tab = urlTab<Tab>(this.tabParam, this.tabs); protected readonly error = signal(''); protected readonly ok = signal(''); protected readonly busy = signal(false);
   protected readonly stats = signal<SStats | null>(null); protected readonly sessions = signal<SSession[]>([]); protected readonly routines = signal<SRoutine[]>([]);
   protected readonly month = signal(monthNow()); protected readonly exSel = signal('');
   protected readonly editId = signal<string | null>(null);
@@ -197,12 +201,8 @@ export class SportPage implements OnInit, OnDestroy {
   protected pace(p: number | null): string { return paceText(p); }
   protected without<T>(a: T[], i: number): T[] { return a.filter((_, x) => x !== i); }
 
-  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
-  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
   async ngOnInit(): Promise<void> {
-    const tp = this.tabParam();
-    if (tp && ['resumen','registrar','calendario','rutinas'].includes(tp)) this.tab.set(tp as never);
     this.restoreDraft();
     await this.loadAll();
   }
@@ -282,7 +282,7 @@ export class SportPage implements OnInit, OnDestroy {
     this.fDate.set(t.date); this.fDur.set(String(t.durationMin)); this.fKm.set(String(t.distanceKm).replace('.', ','));
     if (this.fType() !== 'RUN' && this.fType() !== 'WALK') this.fType.set('RUN');
     this.fStatus.set('DONE');
-    this.ok.set(`Importado de ${t.format}: ${t.distanceKm} km en ${t.durationMin} min. Revisa y pulsa Guardar.`);
+    this.ok.set(`Importado de ${t.format}: ${t.distanceKm === null ? '—' : dec(t.distanceKm)} km en ${t.durationMin} min. Revisa y pulsa Guardar.`);
   }
 
   protected async save(): Promise<void> {

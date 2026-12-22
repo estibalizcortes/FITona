@@ -14,6 +14,7 @@ export const routes: Routes = [
   // Módulo Trabajo
   { path: 'trabajo', canActivate: [authGuard], title: 'Trabajo · FITona', loadComponent: () => import('./pages/work-today-page').then((m) => m.WorkTodayPage) },
   { path: 'buscar', canActivate: [authGuard], title: 'Buscar · FITona', loadComponent: () => import('./pages/global-page').then((m) => m.GlobalPage) },
+  { path: 'semana', canActivate: [authGuard], title: 'Tu semana · FITona', loadComponent: () => import('./pages/week-page').then((m) => m.WeekPage) },
   { path: 'trabajo/tareas', canActivate: [authGuard], title: 'Tareas · FITona', loadComponent: () => import('./pages/work-board-page').then((m) => m.WorkBoardPage) },
   { path: 'trabajo/calendario', canActivate: [authGuard], title: 'Calendario · FITona', loadComponent: () => import('./pages/work-calendar-page').then((m) => m.WorkCalendarPage) },
   { path: 'trabajo/registrar', canActivate: [authGuard], title: 'Registrar · FITona', loadComponent: () => import('./pages/work-add-page').then((m) => m.WorkAddPage) },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approxPrefix, formatValue, hasFigures, parseQty, reliability, shiftDate, showQty } from './format';
+import { approxPrefix, formatValue, hasFigures, count, dec, parseQty, reliability, shiftDate, shortDate, showQty } from './format';
 import { Totals } from './models';
 
 function totals(kcal: number | null, complete: boolean, quality: string, precision: string): Totals {
@@ -67,5 +67,22 @@ describe('cantidades escritas a mano', () => {
     expect(showQty(1.25)).toBe('1 ¼');
     expect(showQty(3)).toBe('3');
     expect(showQty(2.3)).toBe('2.3');
+  });
+});
+
+describe('fechas, plurales y decimales para mostrar', () => {
+  it('fecha corta relativa a hoy, con el año solo si es otro', () => {
+    const today = '2026-12-31';
+    expect(shortDate(today, today)).toBe('hoy');
+    expect(shortDate('2026-12-30', today)).toBe('ayer');
+    expect(shortDate('2027-01-01', today)).toBe('mañana');
+    expect(shortDate('2026-03-05', today)).toBe('5 mar');
+    expect(shortDate('2025-03-05', today)).toBe('5 mar 2025');
+  });
+  it('singular, plural y coma decimal', () => {
+    expect(count(1, 'tarea', 'tareas')).toBe('1 tarea');
+    expect(count(0, 'tarea', 'tareas')).toBe('0 tareas');
+    expect(count(1.5, 'ración', 'raciones')).toBe('1,5 raciones');
+    expect(dec(5.2)).toBe('5,2');
   });
 });

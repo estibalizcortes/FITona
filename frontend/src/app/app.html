@@ -35,15 +35,19 @@
 </div>
 
 @if (session.token()) {
-<button type="button" class="fab" (click)="quick.set(!quick())" [attr.aria-expanded]="quick()" aria-controls="quick-sheet">{{ quick() ? '✕' : '＋ Registrar' }}</button>
-@if (quick()) {
-<div id="quick-sheet" class="quick-sheet" role="dialog" aria-label="¿Qué quieres registrar?">
-  <strong>¿Qué quieres registrar?</strong>
-  @for (q of quickItems; track q.path) {
-    <a class="btn" [routerLink]="q.path" [queryParams]="q.tab ? { tab: q.tab } : null" (click)="quick.set(false)"><span aria-hidden="true">{{ q.icon }}</span> {{ q.label }}</a>
-  }
-</div>
+@if (hasAdd()) {
+<button type="button" class="fab mini" (click)="openQuick()" aria-haspopup="dialog" aria-label="Registro rápido en cualquier módulo"><span aria-hidden="true">⚡</span></button>
+} @else {
+<button type="button" class="fab" (click)="openQuick()" aria-haspopup="dialog" [class.low]="!module()?.nav?.length">＋ Registrar</button>
 }
+<dialog #sheet id="quick-sheet" class="quick-sheet" aria-labelledby="quick-title" (click)="closeQuick($event)">
+  <div class="between"><strong id="quick-title">¿Qué quieres registrar?</strong><button type="button" class="icon-btn" (click)="sheet.close()" aria-label="Cerrar">✕</button></div>
+  <div class="quick-grid">
+  @for (q of quickItems; track q.path) {
+    <a class="quick m-{{ q.module }}" [routerLink]="q.path" [queryParams]="q.tab ? { tab: q.tab } : null" (click)="sheet.close()"><span aria-hidden="true">{{ q.icon }}</span>{{ q.label }}</a>
+  }
+  </div>
+</dialog>
 }
 <main id="main" class="page">
   <router-outlet />

@@ -8,7 +8,8 @@ import {
   input,
 } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
-import { shiftDate, todayIso } from '../core/format';
+import { urlTab } from '../core/tabs';
+import { dec, shiftDate, shortDate, todayIso } from '../core/format';
 import {
   GENERAL_EMOJI,
   HAppt,
@@ -344,7 +345,7 @@ interface Cycle {
                 <div>
                   <strong>{{ s.name }}</strong> · {{ s.intensity }}/10
                   <div class="muted small">
-                    {{ s.date }} {{ s.time ?? ''
+                    {{ shortDate(s.date) }} {{ s.time ?? ''
                     }}{{ s.durationMin ? ' · ' + s.durationMin + ' min' : ''
                     }}{{ s.location ? ' · ' + s.location : ''
                     }}{{ s.factors ? ' · ' + s.factors : '' }}
@@ -603,9 +604,9 @@ interface Cycle {
             @for (m of measures(); track m.id) {
               <li class="between">
                 <span
-                  >{{ m.date }} · {{ m.label ?? kindName(m.kind) }}:
+                  >{{ shortDate(m.date) }} · {{ m.label ?? kindName(m.kind) }}:
                   <strong
-                    >{{ m.value }}{{ m.value2 !== null ? '/' + m.value2 : '' }} {{ m.unit }}</strong
+                    >{{ dec(m.value) }}{{ m.value2 !== null ? '/' + dec(m.value2) : '' }} {{ m.unit }}</strong
                   ></span
                 >
                 <button
@@ -626,7 +627,7 @@ interface Cycle {
             <ul class="items">
               @for (s of sleepList(); track s.date) {
                 <li>
-                  <span>{{ s.date }} · {{ s.bed }} → {{ s.wake }}</span
+                  <span>{{ shortDate(s.date) }} · {{ s.bed }} → {{ s.wake }}</span
                   ><strong>{{ hoursText(s.minutes) }}</strong>
                 </li>
               } @empty {
@@ -713,7 +714,7 @@ interface Cycle {
                 </button>
               </div>
               <p class="small">
-                {{ a.date }} {{ a.time ?? '' }} {{ a.provider ? '· ' + a.provider : '' }}
+                {{ shortDate(a.date) }} {{ a.time ?? '' }} {{ a.provider ? '· ' + a.provider : '' }}
               </p>
               @if (a.reason) {
                 <p class="small">Motivo: {{ a.reason }}</p>
@@ -923,6 +924,7 @@ interface Cycle {
   `,
 })
 export class HealthPage implements OnInit {
+  protected readonly dec = dec; protected readonly shortDate = shortDate;
   private readonly api = inject(Api);
   protected readonly hoursText = hoursText;
   protected readonly dayTitle = dayTitle;
@@ -942,7 +944,9 @@ export class HealthPage implements OnInit {
     ['informe', 'Informe'],
   ];
 
-  protected readonly tab = signal<Tab>('hoy');
+  /** ?tab=… abre directamente una pestaña (registro rápido, búsqueda, calendario). */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  protected readonly tab = urlTab<Tab>(this.tabParam, this.tabs);
   protected readonly date = signal(todayIso());
   protected readonly error = signal('');
   protected readonly ok = signal('');
@@ -1038,16 +1042,8 @@ export class HealthPage implements OnInit {
     return REC_KINDS.find((x) => x[0] === k)?.[1] ?? k;
   }
 
-  /** ?tab=… permite abrir directamente una pestaña (p. ej. desde el registro rápido). */
-  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
   async ngOnInit(): Promise<void> {
-    const tp = this.tabParam();
-    if (
-      tp &&
-      ['hoy', 'sintomas', 'medicacion', 'mediciones', 'citas', 'ciclo', 'informe'].includes(tp)
-    )
-      this.tab.set(tp as never);
     await this.loadAll();
   }
 

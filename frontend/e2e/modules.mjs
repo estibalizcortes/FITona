@@ -218,7 +218,7 @@ try {
   check('Historial: el filtro por tipo funciona', /Texto \/ prompt/.test(await page.locator('main').innerText()));
   await page.getByLabel('Filtrar por tipo').selectOption('');
   await page.getByLabel('Buscar en el historial').fill('otro día');
-  await page.waitForFunction(() => document.querySelectorAll('app-work-entry-list li').length === 1);
+  await page.waitForFunction(() => /otro día/.test(document.querySelector('app-work-entry-list')?.textContent ?? '') && document.querySelectorAll('app-work-entry-list li').length === 1);
   await page.locator('app-work-entry-list a').first().click();
   await page.waitForSelector('h1:has-text("Editar registro")');
   await page.getByLabel('Título').fill('Editada');

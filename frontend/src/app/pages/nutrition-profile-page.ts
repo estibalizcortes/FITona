@@ -20,7 +20,7 @@ const NOTES: Record<string, string> = {
       <h1>Perfil nutricional</h1>
       <p class="muted">Con estos datos FITona estima cuántas calorías te orientan cada día. Es una referencia, no una obligación.</p>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      <form (submit)="save($event)">
+      <form (submit)="save($event)" [attr.inert]="loading() ? '' : null" [attr.aria-busy]="loading()">
         <div class="row">
           <label class="field"><span>Sexo</span>
             <select aria-label="Sexo" [value]="p().sex" (change)="set('sex', $any($event.target).value)">
@@ -100,6 +100,8 @@ export class NutritionProfilePage implements OnInit {
   protected readonly result = signal<EnergyTargetResult | null>(null);
   protected readonly error = signal('');
   protected readonly saving = signal(false);
+  /** Mientras llegan los datos guardados no se puede escribir ni guardar: se pisarían entre sí. */
+  protected readonly loading = signal(true);
   protected readonly tg = signal<{ explanation: string[]; effective: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null }; manual: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null } } | null>(null);
   protected readonly gK = signal(''); protected readonly gP = signal(''); protected readonly gC = signal(''); protected readonly gF = signal('');
   protected readonly tgMsg = signal('');
@@ -109,6 +111,7 @@ export class NutritionProfilePage implements OnInit {
     try {
       const saved = await this.api.nutritionProfile();
       if (saved) { const { target, ...profile } = saved; this.p.set(profile); this.result.set(target); }
+      this.loading.set(false);
     } catch (e) { this.error.set(errorMessage(e)); }
   }
 

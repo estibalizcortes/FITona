@@ -43,7 +43,8 @@ try {
   await tab('Calendario'); await p.waitForSelector('.cal-day');
   const t = new Date().getDate();
   check('el calendario marca el día con mañana parcial y noche no realizada', (await p.locator(`.cal-day:has(b:text-is("${String(t).padStart(2, '0')}"))`).innerText()).replace(/\s+/g, ' ').includes('◐') );
-  await p.reload(); await p.waitForSelector('text=◐ Parcial'); check('los datos persisten tras recargar', /◐ Parcial/.test(await text()));
+  await p.reload(); await p.waitForSelector('[role=tab][aria-selected=true]:not(:has-text("Hoy"))'); check('al recargar se conserva la pestaña abierta', true);
+  await tab('Hoy'); await p.waitForSelector('text=◐ Parcial'); check('los datos persisten tras recargar', /◐ Parcial/.test(await text()));
   for (const n of ['Rutinas', 'Productos', 'Calendario', 'Reponer', 'Hoy']) { await tab(n); await p.waitForTimeout(250);
     if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check(`sin desbordamiento horizontal en ${n}`, false); }
   check('sin desbordamiento horizontal en las cinco pestañas', true);

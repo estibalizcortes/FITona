@@ -29,6 +29,8 @@ export class ServerStatus {
   private readonly probeWaiting = signal(false);   // la consulta de estado lleva > WAKING_AFTER_MS sin respuesta
   private readonly dbState = signal<'ok' | 'slow' | 'down'>('ok');
   private readonly slowPending = signal(false);
+  /** Lo último que falló (o sigue esperando) era una lectura: se puede recargar la pantalla sin perder nada escrito. */
+  readonly readFailed = signal(true);
   private readonly failure = signal<'timeout' | 'unreachable' | null>(null);
   /** Segundos que lleva encendido el servidor (de la última consulta de estado): bajo = acaba de despertar. */
   readonly uptime = signal<number | null>(null);
@@ -103,6 +105,7 @@ export const statusInterceptor: HttpInterceptorFn = (req, next) => {
   const status = inject(ServerStatus);
   const isGet = req.method === 'GET';
   status.begin();
+  status.readFailed.set(isGet);
   return next(req).pipe(
     timeout({ first: isGet ? GET_TIMEOUT_MS : WRITE_TIMEOUT_MS }),
     catchError((e: unknown) => throwError(() => (e instanceof TimeoutError ? new HttpErrorResponse({ status: 0, statusText: 'timeout', url: req.url }) : e))),
@@ -116,7 +119,7 @@ export const statusInterceptor: HttpInterceptorFn = (req, next) => {
     tap({
       next: () => status.reached(),
       error: (e: unknown) => {
-        if (e instanceof HttpErrorResponse && (e.status === 0 || RETRY_STATUSES.includes(e.status))) status.failed(e.statusText === 'timeout' ? 'timeout' : 'unreachable');
+        if (e instanceof HttpErrorResponse && (e.status === 0 || RETRY_STATUSES.includes(e.status))) { status.readFailed.set(isGet); status.failed(e.statusText === 'timeout' ? 'timeout' : 'unreachable'); }
         else status.reached();
       },
     }),

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { newUuid } from '../core/identity';
-import { todayIso } from '../core/format';
+import { count, todayIso } from '../core/format';
 import { NutritionProfileResponse, PlanCandidate, PlanChosen, PlanOption, PlanSlot } from '../core/models';
 
 interface SlotState { option: PlanOption | null; origin: 'FIXED' | 'CHOSEN' | 'SUGGESTED' | null; alternatives: PlanOption[]; logged: boolean; logId: string }
@@ -47,7 +47,7 @@ const fresh = (): Record<PlanSlot, SlotState> => ({ BREAKFAST: empty(), LUNCH: e
           </header>
           @if (slots()[slot].option; as o) {
             <p><strong>{{ o.title }}</strong><br />
-              <span class="muted">≈ {{ o.kcal }} kcal@if (o.kind !== 'FIXED') { · {{ o.servings }} ración(es) }</span></p>
+              <span class="muted">≈ {{ o.kcal }} kcal@if (o.kind !== 'FIXED') { · {{ count(o.servings, 'ración', 'raciones') }} }</span></p>
             @if (slots()[slot].origin !== 'FIXED') {
               <div class="actions">
                 <button type="button" class="btn" (click)="servings(slot, -0.25)" [attr.aria-label]="'Menos ración de ' + names[slot]">− ración</button>
@@ -84,6 +84,7 @@ const fresh = (): Record<PlanSlot, SlotState> => ({ BREAKFAST: empty(), LUNCH: e
   `,
 })
 export class PlanPage implements OnInit {
+  protected readonly count = count;
   private readonly api = inject(Api);
   protected readonly order = ORDER;
   protected readonly names = SLOT_NAMES;

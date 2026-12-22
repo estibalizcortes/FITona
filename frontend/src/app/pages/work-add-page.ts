@@ -14,7 +14,7 @@ import { KIND_NAMES, MAX_BODY } from '../core/work';
     <section>
       <h1>{{ id() ? 'Editar registro' : 'Registrar' }}</h1>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      <form (submit)="save($event)">
+      <form (submit)="save($event)" [attr.inert]="id() && !loaded() ? '' : null">
         <div class="row">
           <label class="field"><span>Fecha</span>
             <input type="date" required aria-label="Fecha" [value]="date()" (input)="date.set($any($event.target).value)" (change)="date.set($any($event.target).value)" /></label>

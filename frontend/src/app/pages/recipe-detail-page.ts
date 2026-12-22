@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
-import { SLOT_NAMES, parseQty, showQty, slotForNow, todayIso, unitLabel } from '../core/format';
+import { count, parseQty, showQty, SLOT_NAMES, slotForNow, todayIso, unitLabel } from '../core/format';
 import { Recipe, Unit } from '../core/models';
 import { TotalsView } from '../shared/totals-view';
 
@@ -14,7 +14,7 @@ import { TotalsView } from '../shared/totals-view';
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (recipe(); as r) {
         <h1>{{ r.title }}</h1>
-        <p class="muted">{{ r.servings }} raciones · versión {{ r.version }}</p>
+        <p class="muted">{{ count(r.servings, 'ración', 'raciones') }} · versión {{ r.version }}</p>
         <div class="actions">
           <a class="btn" [routerLink]="['/recetas', r.id, 'editar']">Editar</a>
           <a class="btn" [routerLink]="['/recetas', r.id, 'editar']" [queryParams]="{ copiar: 1 }">Guardar una versión mía con otro nombre</a>
@@ -64,6 +64,7 @@ import { TotalsView } from '../shared/totals-view';
   `,
 })
 export class RecipeDetailPage implements OnInit {
+  protected readonly count = count;
   readonly id = input.required<string>();
   private readonly api = inject(Api);
   private readonly router = inject(Router);

@@ -37,13 +37,13 @@ try {
   await p.getByRole('button', { name: 'Guardar', exact: true }).click(); await p.waitForSelector('text=Entrenamiento planificado');
   await tab('Resumen'); await p.waitForSelector('text=Progresión de fuerza');
   const r = await text();
-  check('el resumen cuenta solo lo realizado (3 entrenamientos) y muestra el próximo planificado', /Entrenamientos esta semana 3/.test(r) && r.includes(tomorrow), r.slice(0, 140));
+  check('el resumen cuenta solo lo realizado (3 entrenamientos) y muestra el próximo planificado', /Entrenamientos esta semana 3/.test(r) && /planificado: mañana/.test(r), r.slice(0, 140));
   check('la progresión de fuerza muestra el peso máximo (42.5 kg)', /máx\. 42\.5 kg/.test(r), r.slice(r.indexOf('Progresión'), r.indexOf('Progresión') + 160));
   check('récords: carrera más larga y ritmo más rápido', /10 km/.test(r) && /5:00 \/km/.test(r));
   await tab('Calendario'); await p.waitForSelector('text=Planificado');
   await p.getByRole('button', { name: 'Marcar realizado' }).click(); await p.getByRole('button', { name: 'Guardar cambios' }).click(); await p.waitForSelector('text=Entrenamiento guardado');
   await tab('Calendario'); check('un entrenamiento planificado pasa a realizado', !/Marcar realizado/.test(await text()));
-  await p.reload(); await p.waitForSelector('text=Entrenamientos esta semana'); check('los datos persisten tras recargar', /Entrenamientos esta semana/.test(await text()));
+  await p.reload(); await p.waitForSelector('[role=tab]'); await tab('Resumen'); await p.waitForSelector('text=Entrenamientos esta semana'); check('los datos persisten tras recargar', /Entrenamientos esta semana/.test(await text()));
   for (const n of ['Registrar', 'Calendario', 'Rutinas', 'Resumen']) { await tab(n); await p.waitForTimeout(250);
     if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check(`sin desbordamiento horizontal en ${n}`, false); }
   check('sin desbordamiento horizontal en las cuatro pestañas', true);

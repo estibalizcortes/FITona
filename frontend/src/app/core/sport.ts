@@ -1,3 +1,5 @@
+import { isoOf } from './format';
+
 export type SType = 'RUN' | 'STRENGTH' | 'BACHATA' | 'WALK' | 'CUSTOM';
 export type SStatus = 'PLANNED' | 'DONE' | 'CANCELLED' | 'REST';
 export interface SSet { exercise: string; setNo: number; reps: number | null; weightKg: number | null; durationSec: number | null }
@@ -56,5 +58,5 @@ export function parseTrack(xml: string): TrackSummary | null {
     format = 'TCX'; km = Math.max(...dist) / 1000;
   }
   if (durationMin < 1 || km <= 0) return null;
-  return { date: new Date(first).toISOString().slice(0, 10), durationMin, distanceKm: Math.round(km * 100) / 100, format };
+  return { date: isoOf(new Date(first)), durationMin, distanceKm: Math.round(km * 100) / 100, format };
 }
