@@ -56,7 +56,7 @@ try {
   check('la búsqueda global agrupa por módulo', /Trabajo/.test(await text()) && /Revisar incidencias/.test(await text()));
   await tab('Calendario general'); await p.waitForSelector('text=Revisar incidencias'); check('el calendario general enseña tareas con fecha de su módulo de origen', /Revisar incidencias/.test(await text()));
   await p.goto(BASE + '/inicio'); await p.waitForSelector('a.module');
-  await p.getByRole('button', { name: /Registrar/ }).first().click(); await p.waitForSelector('#quick-sheet'); check('el registro rápido ofrece los seis destinos', (await p.locator('#quick-sheet a').count()) === 6);
+  await p.getByRole('button', { name: /Registrar/ }).first().click(); await p.waitForSelector('#quick-sheet'); check('el registro rápido ofrece los siete destinos', (await p.locator('#quick-sheet a').count()) === 7);
   await p.locator('#quick-sheet a', { hasText: 'Gasto o ingreso' }).click(); await p.waitForSelector('text=Nuevo movimiento'); check('el registro rápido abre la pestaña de movimientos', true);
   await p.goto(BASE + '/inicio'); await p.waitForSelector('a.module'); await p.waitForSelector('.stat:has-text("tarea")', { timeout: 8000 }).catch(() => {});
   check('las tarjetas muestran un resumen real (tareas pendientes)', /pendientes|tareas para hoy/.test(await p.locator('nav.modules').innerText()) || /tarea para hoy/.test(await p.locator('nav.modules').innerText()));

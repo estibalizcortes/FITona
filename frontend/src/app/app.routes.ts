@@ -39,5 +39,9 @@ export const routes: Routes = [
   { path: 'yo', canActivate: [authGuard], title: 'Yo · FITona', loadComponent: () => import('./pages/me-page').then((m) => m.MePage) },
   { path: 'ajustes', canActivate: [authGuard], title: 'Yo · FITona', data: { module: 'general' }, loadComponent: () => import('./pages/me-page').then((m) => m.MePage) },
   { path: 'mi-fiona', canActivate: [authGuard], title: 'Mi Fiona · FITona', loadComponent: () => import('./pages/mi-fiona-page').then((m) => m.MiFionaPage) },
+  { path: 'mundo', canActivate: [authGuard], title: 'Mundo · FITona', loadComponent: () => import('./pages/world-page').then((m) => m.WorldPage) },
+  { path: 'viajes', canActivate: [authGuard], title: 'Viajes · FITona', loadComponent: () => import('./pages/travel-page').then((m) => m.TravelPage) },
+  { path: 'agenda', canActivate: [authGuard], title: 'Agenda · FITona', loadComponent: () => import('./pages/planner-page').then((m) => m.PlannerPage) },
+  { path: 'conexiones', canActivate: [authGuard], title: 'Conexiones · FITona', loadComponent: () => import('./pages/graph-page').then((m) => m.GraphPage) },
   { path: '**', redirectTo: 'inicio' },
 ];

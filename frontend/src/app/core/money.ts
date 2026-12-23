@@ -41,3 +41,10 @@ export function budgetState(spent: number, budget: number): 'ok' | 'near' | 'ove
   const p = pctUsed(spent, budget);
   return p > 100 ? 'over' : p >= 80 ? 'near' : 'ok';
 }
+/** Gasto por categoría de dos meses, ordenado por la diferencia (mayor primero). */
+export function compareCategories(now: { category: string; amount: number }[], before: { category: string; amount: number }[]) {
+  const of = (l: typeof now, c: string) => l.find((x) => x.category === c)?.amount ?? 0;
+  return [...new Set([...now, ...before].map((x) => x.category))]
+    .map((category) => ({ category, now: of(now, category), before: of(before, category), diff: Math.round((of(now, category) - of(before, category)) * 100) / 100 }))
+    .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+}

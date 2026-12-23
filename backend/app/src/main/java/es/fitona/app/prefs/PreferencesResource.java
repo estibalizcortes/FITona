@@ -23,7 +23,7 @@ import java.util.Set;
 @Consumes(MediaType.APPLICATION_JSON)
 public class PreferencesResource {
 
-    private static final Set<String> MODULES = Set.of("food", "work", "health", "money", "sport", "care");
+    private static final Set<String> MODULES = Set.of("food", "work", "health", "money", "sport", "care", "travel");
 
     public record Prefs(@Size(max = 10) List<@Pattern(regexp = "^[a-z]{2,12}$") String> homeOrder,
                         @Size(max = 10) List<@Pattern(regexp = "^[a-z]{2,12}$") String> homeHidden,

@@ -37,7 +37,7 @@ try {
   check('gráfica de anillo con la categoría Vivienda', (await p.locator('svg.donut circle').count()) >= 3 && /Vivienda/.test(r));
   // objetivo de ahorro
   await p.getByLabel('Nombre del objetivo').fill('Viaje'); await p.getByLabel('Importe objetivo').fill('500'); await p.getByRole('button', { name: 'Crear objetivo' }).click();
-  await p.waitForSelector('text=Viaje'); await p.getByLabel('Aportación a Viaje').fill('125'); await p.getByRole('button', { name: 'Registrar aportación' }).click();
+  await p.waitForSelector('main >> text=Viaje'); await p.getByLabel('Aportación a Viaje').fill('125'); await p.getByRole('button', { name: 'Registrar aportación' }).click();
   await p.waitForSelector('text=25 %'); check('una aportación a un objetivo no cuenta como gasto', /Gastos 460,25/.test(await text()));
   // persistencia y sin desbordes
   await p.reload(); await p.waitForSelector('text=Balance del mes'); check('los datos persisten tras recargar', /Gastos 460,25/.test(await text()));

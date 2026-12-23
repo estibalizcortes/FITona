@@ -1,7 +1,7 @@
 import type { FionaPose } from '../shared/fiona';
 
 /** Registro único de módulos de FITona: pantalla principal, color, menú inferior y rutas salen de aquí. Añadir un módulo = añadir una entrada. */
-export type ModuleId = 'food' | 'work' | 'health' | 'money' | 'sport' | 'care';
+export type ModuleId = 'food' | 'work' | 'health' | 'money' | 'sport' | 'care' | 'travel';
 
 export interface ModuleNavItem { path: string; label: string; icon: string; exact?: boolean; add?: boolean; aria?: string }
 
@@ -56,6 +56,8 @@ export const MODULES: readonly FitModule[] = [
     icon: 'M5 13a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M12 13V9 M9 3h6 M12 6V3' },
   { id: 'care', pose: 'care', name: 'Cuidado personal', description: 'Rutinas y productos', available: true, home: '/cuidado', me: '/ajustes', owns: ['/cuidado'], nav: [],
     icon: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z' },
+  { id: 'travel', pose: 'thinking', name: 'Viajes', description: 'Mapa y lugares visitados', available: true, home: '/viajes', me: '/ajustes', owns: ['/viajes'], nav: [],
+    icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18' },
 ];
 
 /** Módulo al que pertenece una URL (null: inicio, entrar, privacidad…). */

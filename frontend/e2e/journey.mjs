@@ -54,7 +54,7 @@ try {
   await page.waitForSelector('a.module:has-text("Comida")');
   check(
     'tras entrar se ve el selector de módulos (Comida y Trabajo), no el módulo de comida',
-    (await page.locator('a.module').count()) === 6 &&
+    (await page.locator('a.module').count()) === 7 &&
       (await page.locator('nav.tabbar').count()) === 0,
   );
   await page.locator('a.module', { hasText: 'Comida' }).click();

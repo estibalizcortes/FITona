@@ -3,11 +3,11 @@ import { Api, errorMessage } from '../core/api';
 import { urlTab } from '../core/tabs';
 import { shortDate, todayIso } from '../core/format';
 import {
-  EXPENSE_CATEGORIES, INCOME_CATEGORIES, MAccount, MGoal, MSeries, MSummary, MTx, PALETTE, eur, monthLabel, monthNow,
+  EXPENSE_CATEGORIES, INCOME_CATEGORIES, MAccount, MGoal, MSeries, MSummary, MTx, PALETTE, compareCategories, eur, monthLabel, monthNow,
   parseMoney, shiftMonth,
 } from '../core/money';
 
-type Tab = 'resumen' | 'movs';
+type Tab = 'resumen' | 'movs' | 'comparar';
 
 /** Economía manual: resumen del mes, movimientos, presupuestos, pagos periódicos y ahorro. El servidor calcula; aquí solo se muestra. */
 @Component({
@@ -124,6 +124,18 @@ type Tab = 'resumen' | 'movs';
             <button type="button" class="btn primary" [disabled]="busy()" (click)="addGoal()">Crear objetivo</button>
           </article>
         }
+        @case ('comparar') {
+          <label class="field"><span>Comparar {{ label() }} con</span>
+            <input type="month" [value]="other()" (change)="setOther($any($event.target).value)" /></label>
+          <article class="card">
+            <ul class="items">
+              @for (c of comparison(); track c.category) {
+                <li class="between"><span><strong>{{ c.category }}</strong><br /><span class="muted small">{{ eur(c.now) }} frente a {{ eur(c.before) }}</span></span>
+                  <strong>{{ c.diff > 0 ? '+' : c.diff < 0 ? '−' : '' }}{{ eur(abs(c.diff)) }}</strong></li>
+              } @empty { <li class="muted">Sin gastos en ninguno de los dos meses.</li> }
+            </ul>
+          </article>
+        }
         @case ('movs') {
           <article class="card">
             <h2>{{ editing() ? 'Editar movimiento' : 'Nuevo movimiento' }}</h2>
@@ -186,7 +198,7 @@ export class EconomyPage implements OnInit {
   private readonly api = inject(Api);
   protected readonly eur = eur;
   protected readonly monthLabel = monthLabel;
-  protected readonly tabs: [Tab, string][] = [['resumen', 'Resumen'], ['movs', 'Movimientos']];
+  protected readonly tabs: [Tab, string][] = [['resumen', 'Resumen'], ['movs', 'Movimientos'], ['comparar', 'Comparar']];
   protected readonly kinds: ['EXPENSE' | 'INCOME' | 'TRANSFER', string][] = [['EXPENSE', 'Gasto'], ['INCOME', 'Ingreso'], ['TRANSFER', 'Transferencia']];
 
   /** ?tab=… abre directamente una pestaña (registro rápido, búsqueda, calendario). */
@@ -241,9 +253,14 @@ export class EconomyPage implements OnInit {
 
   protected abs(n: number): number { return Math.abs(n); }
 
+  /** Mes elegido para comparar (por defecto, el anterior). */
+  private readonly otherPick = signal('');
+  protected readonly other = computed(() => this.otherPick() || shiftMonth(this.month(), -1));
+  private readonly otherSum = signal<MSummary | null>(null);
+  protected readonly comparison = computed(() => compareCategories(this.sum()?.byCategory ?? [], this.otherSum()?.byCategory ?? []));
+  protected setOther(v: string): void { if (/^\d{4}-\d{2}$/.test(v)) { this.otherPick.set(v); void this.reload(); } }
 
-  async ngOnInit(): Promise<void> {
-    await this.reload(); }
+  async ngOnInit(): Promise<void> { await this.reload(); }
 
   protected go(d: number): void { this.month.set(shiftMonth(this.month(), d)); void this.reload(); }
   protected setMonth(v: string): void { if (/^\d{4}-\d{2}$/.test(v)) { this.month.set(v); void this.reload(); } }
@@ -263,6 +280,7 @@ export class EconomyPage implements OnInit {
         this.api.money<MAccount[]>('GET', '/accounts'), this.api.money<MGoal[]>('GET', '/goals'),
         this.api.money<MTx[]>('GET', '/tx', undefined, this.txParams()),
       ]);
+      this.otherSum.set(await this.api.money<MSummary>('GET', '/summary', undefined, { month: this.other() }));
       this.sum.set(s); this.series.set(se); this.accounts.set(acc); this.goals.set(goals); this.txs.set(tx);
     } catch (e) { this.error.set(errorMessage(e)); }
   }

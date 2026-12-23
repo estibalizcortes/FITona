@@ -39,7 +39,7 @@ try {
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForSelector('a.module:has-text("Comida")', { timeout: 60000 });
   const mods = (await page.locator('a.module strong').allInnerTexts());
-  check('pantalla principal: selector con los módulos Comida y Trabajo y sin menú inferior', mods.join() === 'Comida,Trabajo,Salud,Economía,Deporte,Cuidado personal' && (await page.locator('nav.tabbar').count()) === 0, mods.join(' · '));
+  check('pantalla principal: selector con los módulos Comida y Trabajo y sin menú inferior', mods.join() === 'Comida,Trabajo,Salud,Economía,Deporte,Cuidado personal,Viajes' && (await page.locator('nav.tabbar').count()) === 0, mods.join(' · '));
   await page.screenshot({ path: `${SHOTS}/m1-selector.png` });
 
   // 1b) Base visual: próximos módulos, personalización, tema, sin scroll horizontal
@@ -53,20 +53,20 @@ try {
   check('el orden de los módulos se guarda al recargar', (await page.locator('a.module strong').allInnerTexts()).join().startsWith('Trabajo,Comida'));
   await page.getByRole('button', { name: 'Personalizar' }).click();
   await page.getByRole('button', { name: 'Bajar Trabajo' }).click();
-  for (let n = 5; n >= 1; n--) {
+  for (let n = 6; n >= 1; n--) {
     await page.getByRole('button', { name: 'Ocultar', exact: true }).first().click();
     await page.waitForFunction((c) => document.querySelectorAll('a.module').length === c, n);
   }
   check('un módulo se puede ocultar', true);
   await page.getByRole('button', { name: 'Ocultar', exact: true }).first().click(); // el último visible no se puede ocultar
   check('no deja la pantalla sin módulos', (await page.locator('a.module').count()) === 1);
-  for (let n = 2; n <= 6; n++) {
+  for (let n = 2; n <= 7; n++) {
     await page.getByRole('button', { name: 'Mostrar', exact: true }).first().click();
     await page.waitForFunction((c) => document.querySelectorAll('a.module').length === c, n); // espera al repintado antes del siguiente clic
   }
   await page.getByRole('button', { name: 'Listo' }).click();
-  await page.waitForFunction(() => document.querySelectorAll('a.module').length === 6, null, { timeout: 5000 }).catch(() => {});
-  check('al volver a mostrarlo reaparecen todos', (await page.locator('a.module').count()) === 6);
+  await page.waitForFunction(() => document.querySelectorAll('a.module').length === 7, null, { timeout: 5000 }).catch(() => {});
+  check('al volver a mostrarlo reaparecen todos', (await page.locator('a.module').count()) === 7);
   // Solo tema claro: aunque el móvil esté en modo oscuro, FITona sigue luminosa (fondo vainilla)
   const dark = await ctx.newPage();
   await dark.emulateMedia({ colorScheme: 'dark' });

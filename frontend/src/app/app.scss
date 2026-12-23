@@ -1,4 +1,4 @@
 :host { display: block; }
 
 /* Mientras se descarga la intro (carga diferida) se cubre la app con su mismo color, sin parpadeo. */
-.intro-boot { position: fixed; inset: 0; z-index: 2000; background: linear-gradient(#ffd36e, #ff9ec7); }
+.intro-boot { position: fixed; inset: 0; z-index: 2000; background: linear-gradient(#1b2150, #3d3f86); }

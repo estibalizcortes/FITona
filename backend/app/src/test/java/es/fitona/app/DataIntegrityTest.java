@@ -65,7 +65,7 @@ class DataIntegrityTest {
                 ps -> { }, rs -> rs.getString(1)));
         tables.removeAll(es.fitona.app.account.ExportTables.MODULES);
         // Con apartado propio en la exportación.
-        tables.removeAll(List.of("FOOD_LOG_ENTRIES", "NUTRITION_GOALS", "WORK_ENTRIES", "PERSONAL_ENTRIES", "USER_PREFERENCES"));
+        tables.removeAll(List.of("FOOD_LOG_ENTRIES", "NUTRITION_GOALS", "WORK_ENTRIES", "PERSONAL_ENTRIES", "USER_PREFERENCES", "TRAVEL_VISITS", "HABITS", "HABIT_LOGS"));
         // Credenciales, sesiones y contadores técnicos.
         tables.removeAll(List.of("USER_CREDENTIALS", "AUTH_SESSIONS", "IDEMPOTENCY_KEYS", "USER_FOOD_USAGE", "USER_INTEGRATIONS", "AI_USAGE_EVENTS", "USER_DATA_REQUESTS", "USER_ENTITLEMENTS"));
         // Diseñadas en el esquema inicial, pero la aplicación aún no escribe en ellas.
@@ -135,5 +135,24 @@ class DataIntegrityTest {
             });
         }
         assertEquals(1004, as(me).get("/api/v1/money/export").asString().lines().count());
+    }
+
+    @Test
+    void travelAndHabitsArePrivateAndMarkingTwiceCountsOnce() {
+        UUID me = UUID.randomUUID(), other = UUID.randomUUID();
+        String today = LocalDate.now().toString();
+        String trip = as(me).body("{\"country\":\"JP\",\"city\":\" Kioto \",\"wish\":true}").post("/api/v1/travel").then().statusCode(201).body("city", equalTo("Kioto")).extract().path("id");
+        as(me).body("{\"country\":\"Japón\"}").post("/api/v1/travel").then().statusCode(400);
+        as(other).get("/api/v1/travel").then().statusCode(200).body("", empty());
+        as(other).delete("/api/v1/travel/" + trip).then().statusCode(404);
+
+        String habit = as(me).body("{\"title\":\"Leer\",\"module\":\"care\",\"days\":\"1111111\",\"priority\":\"NORMAL\"}").post("/api/v1/habits").then().statusCode(201).extract().path("id");
+        as(me).body("{\"title\":\"Nunca\",\"module\":\"care\",\"days\":\"0000000\",\"priority\":\"NORMAL\"}").post("/api/v1/habits").then().statusCode(400);
+        String mark = "{\"date\":\"" + today + "\",\"done\":true}";
+        for (int i = 0; i < 2; i++) as(me).body(mark).put("/api/v1/habits/" + habit + "/log").then().statusCode(204);
+        as(me).get("/api/v1/habits").then().body("[0].done", equalTo(List.of(today)));
+        as(other).body(mark).put("/api/v1/habits/" + habit + "/log").then().statusCode(404);
+        as(other).delete("/api/v1/habits/" + habit).then().statusCode(404);
+        as(me).get("/api/v1/me/export").then().statusCode(200).body("travel[0].country", equalTo("JP")).body("habits[0].done", equalTo(List.of(today)));
     }
 }

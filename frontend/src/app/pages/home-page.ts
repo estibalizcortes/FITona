@@ -50,6 +50,12 @@ import { Fiona, FionaPose } from '../shared/fiona';
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (prefs.indicators()) { <app-agenda [items]="items()" [slots]="slots()" [busy]="busy()" (taken)="taken($event)" /> }
 
+      <nav class="explore" aria-label="Explorar">
+        <a class="card" routerLink="/mundo"><span aria-hidden="true">🌍</span>Mundo 3D</a>
+        <a class="card" routerLink="/agenda"><span aria-hidden="true">🗓️</span>Agenda</a>
+        <a class="card" routerLink="/conexiones"><span aria-hidden="true">🕸️</span>Conexiones</a>
+      </nav>
+
       <div class="actions">
         <a class="btn" routerLink="/semana">🗓️ Tu semana</a>
         <button type="button" class="btn" [attr.aria-expanded]="editing()" (click)="editing.set(!editing())">{{ editing() ? 'Listo' : 'Personalizar' }}</button>

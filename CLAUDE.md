@@ -1,34 +1,13 @@
-# Instrucciones para Claude Code en FITona
-
-Proyecto independiente: no reutilizar convenciones, versiones ni arquitectura de otros repositorios. Idioma de código, identificadores y commits: inglés para identificadores; documentación e interfaz en español de España.
-
-## Qué es
-App de alimentación/cocina/compra con números opcionales y filosofía **sin culpa** (sin rachas, semáforos, compensaciones por ejercicio, restricciones automáticas). Ver `docs/producto/J-propuesta-final.md`.
-
-## Reglas de trabajo (de la propietaria)
-- **No hacer** commit, push, merge, PR, despliegues ni publicaciones; tampoco reescribir historial. Dejar los cambios en el árbol local y explicar qué debe ejecutar la persona.
-- Inspeccionar antes de modificar; incrementos pequeños; ejecutar y verificar las pruebas; no afirmar que algo funciona sin comprobarlo.
-- Distinguir siempre: diseñado / implementado / probado / validado con personas.
-- Entorno de la propietaria: Windows 11, VS Code, PowerShell, Docker. Dar rutas y comandos PowerShell concretos.
-- No pasar de fase sin informar del estado real de la anterior.
-
-## Invariantes del producto (no romper)
-1. La IA **propone**; el motor determinista **calcula**; la persona **confirma**. La IA nunca consulta la BD ni escribe sin confirmación.
-2. Plan (`PLANNED_*`) y diario (`FOOD_LOG_*`) son independientes.
-3. Dato desconocido = `NULL`, nunca 0. Sin dato de alérgeno = desconocido, nunca «libre de».
-4. Temperaturas, tiempos y plazos de conservación solo desde datos con fuente; la IA no los inventa.
-5. Los registros históricos conservan su instantánea nutricional.
-6. Datos de alimentación/actividad = datos de salud (RGPD art. 9): aislamiento por usuario (404 ante recurso ajeno), consentimiento por categoría, sin publicidad.
-7. Sin scraping de supermercados; sin Strava en la nube.
-
-## Base de datos
-- Migraciones en `database/migrations` (Flyway). **Las publicadas no se editan**: cambios en una `V0NN` nueva. (V001–V009 aún no se han desplegado en ningún entorno, por lo que pueden corregirse mientras sea así.)
-- `FITONA_OWNER` despliega; `FITONA_APP` opera sin DDL. Toda FK con índice; `COMMENT` en toda tabla.
-- Tras tocar el esquema: `scripts/dev/db-up.ps1` (o `docker compose` equivalente) y `database/tests/schema_smoke_test.sql` deben pasar.
-- Modificar un hijo de un agregado sincronizable obliga a actualizar la raíz (`SYNC_SEQ`).
-
-## Versiones fijadas (verificadas 2026-11-18)
-Angular 22.2.x con **TypeScript 6.0.x** (no 7), Ionic 9.0.x, Capacitor 8.6.x, Node 24 LTS, Java 25 LTS (21 válida), Quarkus 3.40.x, Flyway 13.12.x. Detalle y salvedades en `docs/tecnico/E-arquitectura.md` §10.
-
-## Secretos
-Nunca en el repositorio. `.env` está en `.gitignore`; `.env.example` solo contiene marcadores.
+# FITona: app de alimentación/cocina/compra, sin culpa (sin rachas, semáforos ni compensaciones). Ver docs/producto/J-propuesta-final.md
+Proyecto independiente. Identificadores en inglés; docs e interfaz en español de España.
+- Sin commit, push, merge, PR, despliegues, publicaciones ni reescribir historial; di qué debo ejecutar (PowerShell, Windows 11, Docker).
+- Inspeccionar antes, cambios pequeños, probar. Distinguir diseñado/implementado/probado/validado. Informar antes de pasar de fase.
+- IA propone, motor determinista calcula, persona confirma; la IA nunca consulta la BD ni escribe sin confirmación.
+- Plan (PLANNED_*) y diario (FOOD_LOG_*) independientes. Históricos conservan su instantánea nutricional.
+- Desconocido = NULL, nunca 0; alérgeno sin dato nunca es "libre de". Temperaturas, tiempos y conservación solo con fuente.
+- Datos de salud (RGPD art. 9): aislamiento por usuario (404 si ajeno), consentimiento por categoría, sin publicidad. Sin scraping de súper ni Strava en la nube.
+- Flyway en database/migrations: publicadas no se editan, nueva V0NN (V001-V009 editables mientras no se desplieguen).
+- FITONA_OWNER despliega, FITONA_APP sin DDL. FK con índice, COMMENT en tablas. Hijo de agregado sincronizable actualiza SYNC_SEQ en la raíz.
+- Tras tocar esquema: scripts/dev/db-up.ps1 y database/tests/schema_smoke_test.sql en verde.
+- Angular 22.2, TS 6.0 (no 7), Ionic 9.0, Capacitor 8.6, Node 24, Java 25 (21 vale), Quarkus 3.40, Flyway 13.12. Ver docs/tecnico/E-arquitectura.md §10.
+- Secretos nunca en el repo; .env.example solo marcadores.

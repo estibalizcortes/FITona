@@ -11,12 +11,12 @@ import { Theme } from './core/theme';
 import { Icon } from './shared/icon';
 import { ConnectionBanner } from './shared/connection-banner';
 import { Intro } from './intro/state';
-import { IntroPage } from './intro/intro';
+import { FilmPage } from './fiona-film/film-page';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ConnectionBanner, IntroPage],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ConnectionBanner, FilmPage],
   host: { '[attr.data-module]': 'module()?.id ?? null' },
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -38,6 +38,7 @@ export class App {
     { module: 'food', label: 'Comida', icon: '🥗', path: '/registrar' }, { module: 'work', label: 'Tarea de trabajo', icon: '💼', path: '/trabajo/tareas' },
     { module: 'health', label: 'Síntoma o dato de salud', icon: '❤️', path: '/salud', tab: 'sintomas' }, { module: 'money', label: 'Gasto o ingreso', icon: '💶', path: '/economia', tab: 'movs' },
     { module: 'sport', label: 'Entrenamiento', icon: '🏃', path: '/deporte', tab: 'registrar' }, { module: 'care', label: 'Rutina de cuidado personal', icon: '🧴', path: '/cuidado', tab: 'hoy' },
+    { module: 'travel', label: 'Viaje', icon: '✈️', path: '/viajes' },
   ];
   protected readonly updates = inject(Updates);
   /** Se crea al arrancar para no perder el evento «beforeinstallprompt». */
