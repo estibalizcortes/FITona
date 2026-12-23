@@ -29,10 +29,10 @@ export const MODULES: readonly FitModule[] = [
   {
     id: 'food', pose: 'cooking', name: 'Comida', description: 'Diario, recetas y plan del día', available: true, home: '/hoy', me: '/yo',
     icon: 'M4 11h16a8 8 0 0 1-16 0z M9 7c0-2 2-2 2-4 M14 7c0-2 2-2 2-4',
-    owns: ['/hoy', '/plan', '/registrar', '/recetas', '/alimentos', '/yo'],
+    owns: ['/hoy', '/plan', '/registrar', '/recetas', '/alimentos', '/compra', '/yo'],
     nav: [
       { path: '/hoy', label: 'Hoy', icon: ICONS.plate },
-      { path: '/alimentos', label: 'Alimentos', icon: ICONS.carrot },
+      { path: '/compra', label: 'Compra', icon: ICONS.cart, also: ['/alimentos'] },
       { path: '/registrar', label: 'Registrar', icon: ICONS.plus, add: true, aria: 'Registrar comida' },
       { path: '/plan', label: 'Plan', icon: ICONS.plan },
       { path: '/recetas', label: 'Recetas', icon: ICONS.recipe },

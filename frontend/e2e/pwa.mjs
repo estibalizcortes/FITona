@@ -23,7 +23,8 @@ async function enterFood(page) {
   await page.waitForSelector('main >> text=Desayuno');
 }
 async function goFoods(page) {
-  await page.locator('nav.tabbar a', { hasText: 'Alimentos' }).click();
+  await page.locator('nav.tabbar a', { hasText: 'Compra' }).click();
+  await page.getByRole('link', { name: /Ver todos los alimentos/ }).click();
   await page.waitForSelector('h1:has-text("Alimentos")');
 }
 

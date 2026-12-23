@@ -145,3 +145,9 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - **Probado:** backend 32+91 en PostgreSQL 16, unitarias 80, recorridos `e2e/*.mjs` y PWA 31/31 en Chromium, 38 pantallas en 360, 440 y 1280 px.
 - **No probado:** ninguna lectura real con Gemini, Oracle, Neon, Render, iPhone real ni Safari (teclado real, rebote, vibración).
 - **Pendiente:** confirmar en https://ai.google.dev/gemini-api/terms si el uso desde la UE exige el nivel de pago de Gemini.
+
+## La compra (23-dic-2026) (**sin migraciones nuevas**)
+- **Implementado:** pestaña «Compra» en Comida (`/compra`, ocupa el sitio de «Alimentos», que se abre desde ella). Lista por apartados del catálogo y «Lo que más usas» (alimentos de 2 días o más en las últimas 4 semanas, incluidos los de las recetas). API `/api/v1/shopping` sobre las tablas SHOPPING_LISTS y SHOPPING_LIST_ITEMS de V005; se exporta y se borra con la cuenta.
+- **Cambios propuestos** (`shopping/Swaps.java`, sin IA): desde 3 días de uso y solo si lo registrado y las cifras del catálogo lo respaldan. Referencias: 25 g de fibra al día (EFSA, https://www.efsa.europa.eu/en/press/news/nda100326), grasa saturada < 10 % de la energía y sal < 5 g al día (OMS, https://www.who.int/news-room/fact-sheets/detail/healthy-diet), repartidas por energía sobre 2000 kcal. De integral a blanco solo como variedad, nunca como carencia.
+- **Límites:** no calcula cantidades, no sabe lo que hay en casa y no conoce alergias.
+- **Probado:** `ShoppingTest`, `shopping.spec.ts` y `e2e/compra.mjs` en PostgreSQL 16 y Chromium. **No probado:** Oracle ni iPhone real.

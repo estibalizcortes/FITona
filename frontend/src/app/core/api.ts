@@ -5,8 +5,7 @@ import {
   AccountPrefs, HomeSummary,
   CalcResponse, Diary, DiaryEntry, Food, FoodCategory, FoodRequest, FoodResponse, ItemRequest, Recipe, RecipeRequest,
   RecipeSummary, Reference, TemplateDetail, TemplateSummary, CalendarDay, NutritionProfile, NutritionProfileResponse, PlanCandidate,
-  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus, Dinner, Editable, RecentMeal, MealStats, WaterDay,
-} from './models';
+  PlanChosen, PlanResponse, PlanSlot, WorkEntry, WorkEntryRequest, Recognition, RecognitionStatus, Dinner, Editable, RecentMeal, MealStats, WaterDay, ShopItem, Shopping } from './models';
 import { PersonalEntry, PersonalModule, PersonalRequest } from './personal';
 
 @Injectable({ providedIn: 'root' })
@@ -70,6 +69,13 @@ export class Api {
     return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/meals/${id}/repeat`, { date, mealSlot }));
   }
   mealStats(from: string, to: string): Promise<MealStats> { return firstValueFrom(this.http.get<MealStats>(`${this.base}/meals/stats`, { params: { from, to } })); }
+  /** Lista de la compra: cada cambio devuelve la lista completa. */
+  shopping(): Promise<Shopping> { return firstValueFrom(this.http.get<Shopping>(`${this.base}/shopping`)); }
+  addShopping(i: { foodId?: number; name?: string; note?: string }): Promise<ShopItem[]> { return firstValueFrom(this.http.post<ShopItem[]>(`${this.base}/shopping/items`, i)); }
+  checkShopping(id: string, checked: boolean): Promise<ShopItem[]> { return firstValueFrom(this.http.put<ShopItem[]>(`${this.base}/shopping/items/${id}`, { checked })); }
+  removeShopping(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/shopping/items/${id}`)); }
+  clearShopping(): Promise<ShopItem[]> { return firstValueFrom(this.http.delete<ShopItem[]>(`${this.base}/shopping/checked`)); }
+
   water(date: string): Promise<WaterDay> { return firstValueFrom(this.http.get<WaterDay>(`${this.base}/water`, { params: { date } })); }
   addWater(date: string, ml: number): Promise<WaterDay> { return firstValueFrom(this.http.post<WaterDay>(`${this.base}/water`, { date, ml })); }
   undoWater(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/water/${id}`)); }

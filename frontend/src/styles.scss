@@ -637,3 +637,11 @@ form[inert] { opacity: .5; }
 .map-card { margin-top: .9rem; }
 .amount input { field-sizing: content; min-width: 2.6ch; max-width: 9ch; }
 .water .actions { display: grid; grid-template-columns: 1fr 1fr; margin: 0; } .water .actions .btn { padding-inline: .5rem; } .water .actions .link { grid-column: 1 / -1; }
+
+/* ---------- La compra ---------- */
+.shop-add { display: flex; gap: .5rem; margin: .8rem 0; } .shop-add input { flex: 1; min-width: 0; margin: 0; } .shop-add .btn { flex: none; margin: 0; }
+.group-title h3 { margin: 0; }
+.group > li.usual { flex-wrap: wrap; }
+.usual .swap { flex: 0 0 100%; display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem; border-radius: 18px; background: var(--accent-tint); }
+.usual .swap p { flex: 1; min-width: 0; margin: 0; } .usual .swap small { display: block; margin-top: .15rem; font-size: .875rem; line-height: 1.35; }
+.usual .swap .chip-static { background: var(--surface); }

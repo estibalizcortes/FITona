@@ -151,3 +151,7 @@ export interface HomeSummary { preferences: AccountPrefs; foodKcal: number | nul
 
 export interface EditItem { kind: 'FOOD' | 'RECIPE' | 'FREE_TEXT'; name: string; variantId: number | null; recipeId: string | null; quantity: number | null; unitCode: string | null; servings: number | null }
 export interface Editable { id: string; date: string; mealSlot: string; items: EditItem[] }
+
+export interface ShopItem { id: string; name: string; note: string | null; checked: boolean; category: string; icon: string; order: number }
+export interface ShopUsual { foodId: number; name: string; days: number; category: string; icon: string; order: number; swap: { foodId: number; name: string; reason: string } | null }
+export interface Shopping { items: ShopItem[]; usual: ShopUsual[]; loggedDays: number }

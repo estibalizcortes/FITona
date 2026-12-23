@@ -27,6 +27,7 @@ export const routes: Routes = [
   { path: 'cuidado', canActivate: [authGuard], title: 'Cuidado personal · FITona', loadComponent: () => import('./pages/care-page').then((m) => m.CarePage) },
   { path: 'hoy', canActivate: [authGuard], title: 'Hoy · FITona', loadComponent: () => import('./pages/diary-page').then((m) => m.DiaryPage) },
   { path: 'registrar', canActivate: [authGuard], title: 'Registrar · FITona', loadComponent: () => import('./pages/add-page').then((m) => m.AddPage) },
+  { path: 'compra', canActivate: [authGuard], title: 'La compra · FITona', loadComponent: () => import('./pages/shopping-page').then((m) => m.ShoppingPage) },
   { path: 'alimentos', canActivate: [authGuard], title: 'Alimentos · FITona', loadComponent: () => import('./pages/foods-page').then((m) => m.FoodsPage) },
   { path: 'alimentos/nuevo', canActivate: [authGuard], title: 'Nuevo alimento · FITona', loadComponent: () => import('./pages/food-form-page').then((m) => m.FoodFormPage) },
   { path: 'alimentos/:id', canActivate: [authGuard], title: 'Editar alimento · FITona', loadComponent: () => import('./pages/food-form-page').then((m) => m.FoodFormPage) },

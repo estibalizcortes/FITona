@@ -71,6 +71,9 @@ public class AccountResource {
     es.fitona.app.atlas.HabitResource habits;
 
     @Inject
+    es.fitona.app.shopping.ShoppingResource shopping;
+
+    @Inject
     Db db;
 
     @GET
@@ -93,6 +96,7 @@ public class AccountResource {
         out.put("personalEntries", personal.all(u));
         out.put("travel", travel.all(u));
         out.put("habits", habits.all(u, java.time.LocalDate.of(2000, 1, 1), java.time.LocalDate.of(2100, 1, 1)));
+        out.put("shoppingList", shopping.items(u));
         out.put("preferences", prefs.get());
         out.put("name", db.queryOne("SELECT DISPLAY_NAME FROM USER_PROFILES WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(u)), r -> r.getString(1)));
         out.put("email", db.queryOne("SELECT EMAIL_NORM FROM USER_CREDENTIALS WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(u)), r -> r.getString(1)));
@@ -135,6 +139,10 @@ public class AccountResource {
         db.update("DELETE FROM USER_FOOD_USAGE WHERE USER_ID = ?", ps -> ps.setBytes(1, id));
         db.update("DELETE FROM FOODS WHERE OWNER_USER_ID = ?", ps -> ps.setBytes(1, id));
         for (Long p : profiles) db.update("DELETE FROM NUTRIENT_PROFILES WHERE ID = ?", ps -> ps.setLong(1, p));
+        db.update("DELETE FROM HOUSEHOLDS WHERE CREATED_BY_USER_ID = ? AND IS_PERSONAL = ?", ps -> {
+            ps.setBytes(1, id);
+            ps.setBoolean(2, true);
+        });
         db.update("DELETE FROM APP_USERS WHERE ID = ?", ps -> ps.setBytes(1, id));
         return Response.noContent().build();
     }
