@@ -19,7 +19,7 @@ try {
 
   await p.locator('a.module', { hasText: 'Viajes' }).click(); await p.waitForSelector('.worldmap');
   await p.getByRole('combobox').selectOption('JP'); await p.getByLabel('Ciudad (opcional)').fill('Kioto'); await p.getByRole('button', { name: /He estado/ }).click();
-  await p.waitForSelector('text=Kioto, Japón'); check('un viaje se guarda y pinta el mapa', (await p.locator('.worldmap circle.visited').count()) === 1); await fits('viajes');
+  await p.waitForSelector('text=Kioto, Japón'); check('un viaje se guarda y pinta el mapa', (await p.locator('.worldmap .visited').count()) === 1); await fits('viajes');
 
   await api('POST', '/workspace/tasks', { title: 'Reservar en Kioto', dueDate: today, priority: 'HIGH' });
   await p.goto(BASE + '/agenda'); await p.getByLabel('Qué quieres hacer').fill('Leer un rato'); await p.getByRole('button', { name: 'Añadir hábito' }).click();

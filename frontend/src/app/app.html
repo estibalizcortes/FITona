@@ -38,7 +38,7 @@
 @if (hasAdd()) {
 <button type="button" class="fab mini" (click)="openQuick()" aria-haspopup="dialog" aria-label="Registro rápido en cualquier módulo"><span aria-hidden="true">⚡</span></button>
 } @else {
-<button type="button" class="fab" (click)="openQuick()" aria-haspopup="dialog" [class.low]="!module()?.nav?.length">＋ Registrar</button>
+<button type="button" class="fab" (click)="openQuick()" aria-haspopup="dialog" [class.low]="!module()?.nav?.length">＋<span class="fab-text"> Registrar</span></button>
 }
 <dialog #sheet id="quick-sheet" class="quick-sheet" aria-labelledby="quick-title" (click)="closeQuick($event)">
   <div class="between"><strong id="quick-title">¿Qué quieres registrar?</strong><button type="button" class="icon-btn" (click)="sheet.close()" aria-label="Cerrar">✕</button></div>

@@ -14,20 +14,11 @@ const RAW: Record<string, string> = {
   S: 'AR:-35,-65 BO:-16.7,-64.7 BR:-10,-52 CL:-31,-71 CO:4,-73 EC:-1.5,-78.5 GY:5,-59 PE:-9.5,-75.5 PY:-23.3,-58 SR:4,-56 UY:-32.8,-56 VE:7.5,-66',
   O: 'AU:-25,134 FJ:-17.8,178 FM:6.9,158.2 KI:1.4,173 MH:7.1,171 NR:-0.5,166.9 NZ:-42,173 PG:-6.5,145 PW:7.5,134.6 SB:-9.6,160 TO:-20,-175 TV:-8,178 VU:-16,167 WS:-13.8,-172',
 };
-/** Contornos muy simplificados de las masas de tierra («longitud,latitud»): un mapa ilustrado, no de fronteras. */
-export const LAND: string[] = [
-  '-168,66 -156,71 -125,70 -95,72 -80,73 -62,60 -56,52 -66,45 -70,42 -76,35 -81,25 -84,30 -97,28 -97,21 -87,21 -83,10 -78,8 -85,11 -95,16 -105,20 -115,30 -124,40 -124,48 -135,57 -150,60 -165,55',
-  '-78,8 -62,11 -50,0 -35,-6 -39,-15 -48,-26 -58,-35 -65,-42 -68,-55 -75,-50 -71,-30 -70,-18 -81,-6 -78,2',
-  '-55,60 -43,60 -20,70 -20,82 -35,83 -60,81 -72,78 -58,75',
-  '-9,37 -9,43 -2,44 -5,48 2,51 8,54 8,57 11,56 5,59 5,62 15,69 28,71 40,66 45,68 70,73 110,77 140,72 180,69 180,65 162,60 156,51 142,54 140,48 129,42 126,35 122,37 121,30 110,21 106,10 100,14 104,2 98,8 94,17 88,22 80,13 77,8 72,20 66,25 57,26 52,24 56,17 44,12 39,21 34,28 35,36 27,36 26,40 23,37 20,40 13,45 18,40 16,38 10,44 3,43 0,39 -5,36',
-  '-17,15 -17,21 -10,30 -6,36 10,37 11,33 20,31 32,31 37,22 43,12 51,11 40,-3 40,-15 35,-24 28,-33 18,-34 12,-17 13,-6 9,4 -8,4 -15,10',
-  '113,-22 122,-18 131,-12 136,-15 142,-11 146,-19 153,-26 150,-37 141,-38 131,-32 116,-35',
-  '-6,50 1,51 2,53 -2,56 -5,58 -6,55 -3,53',
-  '130,31 135,34 141,36 142,40 141,45 139,38 133,35',
-  '44,-25 47,-25 50,-15 49,-12 44,-17',
-  '95,5 106,-6 114,-8 106,-3', '109,1 117,7 119,1 116,-4 110,-3', '131,-1 141,-3 150,-10 143,-9 138,-8',
-  '166,-46 174,-41 178,-38 173,-35 172,-41',
-];
+/** Proyección de Miller en décimas de grado desde 180° O, 84° N: la misma con la que se generó world-map.ts. */
+export function mapPoint(lon: number, lat: number): [number, number] {
+  const miller = (l: number) => (225 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (l * Math.PI) / 450));
+  return [Math.round((lon + 180) * 10), Math.round((miller(84) - miller(lat)) * 10)];
+}
 let names: Intl.DisplayNames | null = null;
 export function countryName(code: string): string {
   names ??= new Intl.DisplayNames(['es'], { type: 'region' });
@@ -137,11 +128,11 @@ function layout(nodes: GNode[]): Graph['nodes'] {
     if (n.id === 'me') return { ...n, x: 0, y: 0 };
     const h = Math.max(0, hubs.findIndex((x) => x.module === n.module));
     const sector = (2 * Math.PI) / Math.max(1, hubs.length), base = h * sector - Math.PI / 2;
-    if (n.kind === 'Módulo') return { ...n, x: Math.cos(base) * 110, y: Math.sin(base) * 110 };
+    if (n.kind === 'Módulo') return { ...n, x: Math.cos(base) * 140, y: Math.sin(base) * 140 };
     const kids = nodes.filter((x) => x.kind !== 'Módulo' && x.id !== 'me' && x.module === n.module);
     const i = kids.indexOf(n), perRing = 4, ring = Math.floor(i / perRing), inRing = Math.min(perRing, kids.length - ring * perRing);
     const a = base + (((i % perRing) + 0.5) / inRing - 0.5) * sector * 0.95 + (ring % 2 ? 0.05 : 0);
-    const r = 185 + ring * 95 + ((i % perRing) % 2) * 48; // alterno: que los nombres no se pisen
+    const r = 215 + ring * 95 + ((i % perRing) % 2) * 48; // alterno: que los nombres no se pisen
     return { ...n, x: Math.cos(a) * r, y: Math.sin(a) * r };
   });
 }

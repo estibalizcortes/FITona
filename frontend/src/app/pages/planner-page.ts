@@ -28,7 +28,7 @@ import { PRIORITY_TEXT, WTask } from '../core/workspace';
         </article>
       }
       @for (d of week(); track d.date) {
-        <article class="card agenda-day" [class.today]="d.date === today">
+        <article class="card agenda-day" [class.today]="d.date === today" [class.free]="!d.entries.length">
           <h2>{{ day(d.date) }}</h2>
           <ul class="items">
             @for (e of d.entries; track e.type + e.id) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTRIES, buildGraph, buildWeek, priorities, travelStats, weekOf } from './atlas';
+import { COUNTRIES, buildGraph, buildWeek, mapPoint, priorities, travelStats, weekOf } from './atlas';
 import { compareCategories } from './money';
+import { SHAPES } from './world-map';
 
 const task = { id: 't1', title: 'Reservar hotel en Lisboa', status: 'TODO', priority: 'HIGH' as const, dueDate: '2026-12-14', recurrence: 'WEEKLY', projectId: null, projectName: null, parentId: null };
 const habit = { id: 'h1', title: 'Leer', module: 'care', days: '1010000', priority: 'NORMAL' as const, done: ['2026-12-16'] };
@@ -12,6 +13,16 @@ describe('atlas', () => {
     expect([s.visited.size, s.wished.size, s.cities]).toEqual([1, 1, 1]);
     expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(COUNTRIES.length);
     expect(COUNTRIES.length).toBe(196);
+  });
+  it('cada silueta del mapa cae donde está su país', () => {
+    for (const c of COUNTRIES.filter((x) => SHAPES[x.code])) {
+      const xs: number[] = [], ys: number[] = [], [x, y] = mapPoint(c.lon, c.lat);
+      for (const ring of SHAPES[c.code].split('M').slice(1)) {
+        let px = 0, py = 0;
+        for (const q of ring.replace('z', '').split(/[l ]/)) { const [a, b] = q.split(',').map(Number); xs.push((px += a)); ys.push((py += b)); }
+      }
+      expect(x >= Math.min(...xs) - 15 && x <= Math.max(...xs) + 15 && y >= Math.min(...ys) - 15 && y <= Math.max(...ys) + 15, c.name).toBe(true);
+    }
   });
   it('monta la semana de lunes a domingo sin duplicar tareas', () => {
     const days = weekOf('2026-12-16');
