@@ -2,11 +2,11 @@ DO $fitona$
 DECLARE v text;
 BEGIN
   SELECT max(version) INTO v FROM flyway_schema_history WHERE success;
-  IF v IS DISTINCT FROM '026' AND v IS DISTINCT FROM '027' THEN
-    RAISE EXCEPTION 'No se ha cambiado nada: Neon está en la versión % y hace falta la 026', v;
+  IF v IS NULL OR v NOT IN ('024','025','026','027') THEN
+    RAISE EXCEPTION 'No se ha cambiado nada: Neon está en la versión % y hace falta la 024 o posterior', v;
   END IF;
 
-  -- Repaso de V025 y V026: solo añade lo que falte. Si ya está todo, no toca nada.
+  -- V025 y V026: solo añade lo que falte. Si ya está todo, no toca nada.
   ALTER TABLE TRAVEL_VISITS ADD COLUMN IF NOT EXISTS PLACE VARCHAR(5), ADD COLUMN IF NOT EXISTS END_DATE DATE;
   ALTER TABLE TRAVEL_VISITS ALTER COLUMN NOTE TYPE VARCHAR(2000);
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_travel_visits_dates') THEN
@@ -22,6 +22,16 @@ BEGIN
       ('HEALTH_DATA_PROCESSING','AI_PROCESSING','AI_SHARE_DIARY','AI_SHARE_PANTRY','AI_SHARE_PREFERENCES',
        'AI_SHARE_ACTIVITY','AI_SHARE_PHOTOS','AI_SHARE_HEALTH','AI_SHARE_MONEY','AI_SHARE_WORK','AI_SHARE_CARE',
        'PRODUCT_ANALYTICS','SHARE_PRICES_COMMUNITY','MARKETING_EMAIL'));
+
+  COMMENT ON COLUMN TRAVEL_VISITS.PLACE IS 'Solo España: código INE de provincia (2 cifras) o de municipio (5). NULL: sin indicar.';
+  COMMENT ON COLUMN TRAVEL_VISITS.END_DATE IS 'Último día del viaje. NULL: un solo día o no se recuerda.';
+  COMMENT ON COLUMN SPORT_SESSIONS.MAX_HR IS 'Frecuencia cardiaca máxima (lpm). NULL: desconocida.';
+  COMMENT ON COLUMN SPORT_SESSIONS.KCAL IS 'Calorías que indica el reloj o la aplicación; FITona no las calcula ni las compensa con la comida. NULL: desconocidas.';
+  COMMENT ON COLUMN SPORT_SESSIONS.ELEVATION_M IS 'Desnivel positivo acumulado en metros. NULL: desconocido.';
+  INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+  SELECT max(installed_rank) + 1, '025', 'travel places', 'SQL', 'V025__travel_places.sql', -1352144004, current_user, 0, true FROM flyway_schema_history HAVING count(*) FILTER (WHERE version = '025' AND success) = 0;
+  INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+  SELECT max(installed_rank) + 1, '026', 'photo reading', 'SQL', 'V026__photo_reading.sql', -2142403141, current_user, 0, true FROM flyway_schema_history HAVING count(*) FILTER (WHERE version = '026' AND success) = 0;
 
   IF v = '027' THEN RETURN; END IF;
 

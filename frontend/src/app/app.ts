@@ -13,12 +13,12 @@ import { Icon } from './shared/icon';
 import { UiHost } from './shared/ui-host';
 import { ConnectionBanner } from './shared/connection-banner';
 import { Intro } from './intro/state';
-import { FilmPage } from './fiona-film/film-page';
+import { WakeVideo } from './intro/wake-video';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, Icon, ConnectionBanner, FilmPage, UiHost],
+  imports: [RouterOutlet, RouterLink, Icon, ConnectionBanner, WakeVideo, UiHost],
   host: { '[attr.data-module]': 'module()?.id ?? null' },
   templateUrl: './app.html',
   styleUrl: './app.scss',

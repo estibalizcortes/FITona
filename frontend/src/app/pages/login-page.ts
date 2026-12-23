@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
+import { Intro } from '../intro/state';
 import { Session } from '../core/session';
 import { Hero } from '../shared/hero';
 
@@ -46,6 +47,7 @@ export class LoginPage {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly intro = inject(Intro);
   protected readonly creating = signal(false);
   protected readonly email = signal('');
   protected readonly password = signal('');
@@ -56,7 +58,7 @@ export class LoginPage {
 
   protected async submit(ev: Event): Promise<void> {
     ev.preventDefault();
-    this.busy.set(true); this.error.set('');
+    this.busy.set(true); this.error.set(''); this.intro.whileWaking();
     try {
       const s = this.creating()
         ? await this.api.register({ email: this.email(), password: this.password(), adult: this.adult(), healthConsent: this.consent() })

@@ -1,23 +1,25 @@
-// Película de Fiona: se ve al abrir, se puede recorrer entera a toques y no se repite. Uso: BASE_URL=http://localhost:4200 node e2e/vuelo.mjs
-import { chromium } from 'playwright';
-const BASE = process.env.BASE_URL ?? 'http://localhost:4200';
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-let bad = 0;
-const check = (n, ok, d = '') => { console.log(`${ok ? 'OK  ' : 'FALLO'} ${n}${d ? ' — ' + d : ''}`); if (!ok) bad = 1; };
-for (const [name, viewport] of [['móvil', { width: 390, height: 844 }], ['escritorio', { width: 1200, height: 675 }]]) {
-  try {
-    // Con «reducir movimiento» cada toque pasa a la escena siguiente: recorrido completo sin esperas.
-    const p = await (await b.newContext({ viewport, locale: 'es-ES', reducedMotion: 'reduce' })).newPage();
-    const errors = []; p.on('pageerror', (e) => errors.push(String(e))); p.setDefaultTimeout(15000);
-    await p.goto(BASE + '/?intro=1'); const film = p.locator('app-film-page dialog'); await p.waitForSelector('app-film-page canvas.on');
-    for (const beat of ['snooze', 'wake', 'flight', 'storm', 'clear', 'worlds']) { await film.locator('.touch').click(); await p.waitForSelector(`dialog[data-beat=${beat}]`); }
-    const tags = await film.locator('.tag').allInnerTexts();
-    check(`${name}: una etiqueta por isla`, tags.length === 6 && !tags.includes('Viajes'), tags.join(' · '));
-    if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/film-${viewport.width}.png` });
-    for (let i = 0; i < 6; i++) { await film.locator('.tag').nth(i).dispatchEvent('click'); await p.waitForSelector('.world h2'); await film.locator('.touch').click(); await p.waitForSelector('.world h2', { state: 'detached' }); }
-    await film.getByRole('button', { name: 'Seguir volando' }).click(); await film.getByRole('button', { name: 'Entrar en FITona' }).click();
-    await film.waitFor({ state: 'detached' }); check(`${name}: se recorre entera y sin errores`, errors.length === 0, errors.join().slice(0, 200));
-    check(`${name}: queda anotada como vista`, (await p.evaluate(() => localStorage.getItem('fitona.intro.seen'))) === '1');
-  } catch (e) { check(`${name}: se recorre entera`, false, String(e).slice(0, 220)); }
-}
-await b.close(); process.exit(bad);
+// Vídeo de Fiona: sale mientras el servidor despierta (al abrir, al volver y al entrar), no estorba si está despierto y nunca bloquea la app.
+import { BASE, conVideo, run } from './lib.mjs';
+await run('vuelo', async ({ browser, mail, check }) => {
+  // Una persona de verdad: sin la marca de navegador automático, que lo oculta en las demás pruebas.
+  const abre = async ({ last, espera = 0, video = true } = {}) => {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES', isMobile: true, hasTouch: true });
+    await c.addInitScript((v) => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); if (v !== null && !sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('fitona.server.last', v); } }, last ?? null);
+    const p = await c.newPage(); p.setDefaultTimeout(9000); if (video) await conVideo(p); else await p.route('**/video/fiona.mp4**', (r) => r.fulfill({ status: 404 }));
+    if (espera) await p.route('**/api/v1/status', async (r) => { await new Promise((ok) => setTimeout(ok, espera)); await r.continue().catch(() => {}); });
+    await p.goto(BASE + '/entrar'); return p;
+  };
+  const v = (p) => p.locator('app-wake-video'); const hace = (min) => String(Date.now() - min * 60_000);
+  let p = await abre({ espera: 3500 }); await p.locator('app-wake-video dialog[open]').waitFor(); check('sale al abrir la primera vez y dice que espera al servidor', /despertando/.test(await v(p).innerText()));
+  check('se ve entero, sin recortar', (await p.locator('video').evaluate((e) => getComputedStyle(e).objectFit)) === 'contain'); if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/vuelo-video.png` });
+  await p.waitForTimeout(2600); check('si acaba y el servidor no está, vuelve a empezar', (await v(p).count()) === 1);
+  await v(p).waitFor({ state: 'detached' }); check('con el servidor listo se cierra solo al acabar', true); await p.context().close();
+  p = await abre({ last: hace(5) }); await p.waitForTimeout(700); check('no sale si se usó hace 5 minutos', (await v(p).count()) === 0);
+  await p.evaluate((t) => { localStorage.setItem('fitona.server.last', t); document.dispatchEvent(new Event('visibilitychange')); }, hace(16)); await v(p).waitFor({ state: 'attached' }); check('al volver tras más de 15 minutos sale', true); await p.context().close();
+  p = await abre({ last: hace(1), espera: 6000 }); await p.getByLabel('Correo electrónico').fill(mail); await p.getByLabel('Contraseña').fill('no-es-esta');
+  if (await v(p).count()) { await v(p).getByRole('button', { name: 'Saltar' }).click(); await v(p).waitFor({ state: 'detached' }); }
+  await p.route('**/api/v1/auth/login', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+  await p.getByRole('button', { name: 'Entrar', exact: true }).click(); await v(p).waitFor({ state: 'attached' }); check('al entrar con el servidor dormido sale mientras carga', true);
+  await v(p).waitFor({ state: 'detached', timeout: 15000 }); await p.waitForSelector('text=Correo o contraseña incorrectos'); check('después se ve el resultado de entrar', true); await p.context().close();
+  p = await abre({ video: false }); await p.waitForTimeout(1500); check('si el vídeo no carga, la app se abre igual', (await v(p).count()) === 0 && await p.getByLabel('Correo electrónico').isVisible()); await p.context().close();
+}, { account: false });

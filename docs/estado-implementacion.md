@@ -160,3 +160,7 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - **Trabajo**: tareas por proyecto, resumen en proyectos y reuniones, informe de todo o de un proyecto, calendario sin reuniones. **Salud**: semanas con fecha y salto a cualquier día, ciclo con día, sangrado y nota diaria. **Informe personal** (`/api/v1/report`) con apartados a elegir; no incluye dinero. **Economía**: cuentas del día a día y dinero aparte.
 - **Retirado**: Mundo 3D. **Nuevo**: dos toques en el logo de FITona repiten el vídeo de bienvenida.
 - **No probado**: Oracle (V027), iPhone real, Neon y Render reales, y la dirección de búsqueda de Soysuper (bloqueada desde el entorno de desarrollo).
+
+## Vídeo de Fiona mientras despierta el servidor (23-dic-2026)
+- `database/neon-v027.sql` vale ahora desde la 024: aplica 025, 026 y 027 y las anota con su suma de Flyway.
+- `intro/wake-video.ts` muestra `public/video/fiona.mp4` (copia comprimida a 47 MB del original de 169 MB: mismo tamaño de imagen, duración y fotogramas): al abrir o volver tras 15 minutos sin contacto con el servidor, al entrar si aún no ha contestado, y con dos toques en el logo. Se puede saltar; si el vídeo falla, la app se abre igual. La película 3D (`fiona-film/`) ya no se usa y queda en el repositorio.

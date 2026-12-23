@@ -37,6 +37,11 @@ export class ServerStatus {
   /** Última consulta de estado (para la tarjeta «Estado del servidor» de Yo): tiempos reales medidos desde este dispositivo. */
   readonly info = signal<{ db: 'ok' | 'slow' | 'down'; dbMs: number; uptimeSeconds: number; rttMs: number; at: number; upToDate?: boolean } | null>(null);
 
+  /** Cuándo contestó el servidor por última vez (milisegundos; 0 = aún no en esta visita). */
+  readonly contact = signal(0);
+  /** Se espera la primera respuesta, o la de una vuelta tras un rato, y nada ha fallado todavía. */
+  readonly waking = computed(() => this.online() && !this.failure() && (this.probeWaiting() || !this.contact()));
+
   readonly notice = computed<Notice>(() => {
     if (!this.online()) return 'offline';
     if (this.failure()) return this.failure();
@@ -73,7 +78,7 @@ export class ServerStatus {
   }
 
   /** Una respuesta del servidor (aunque sea un error 4xx) prueba que está despierto y alcanzable. */
-  reached(): void { this.failure.set(null); this.probeWaiting.set(false); if (this.dbState() !== 'ok') this.dbState.set('ok'); }
+  reached(): void { this.contact.set(Date.now()); this.failure.set(null); this.probeWaiting.set(false); if (this.dbState() !== 'ok') this.dbState.set('ok'); }
   failed(kind: 'timeout' | 'unreachable'): void { if (this.online()) this.failure.set(kind); }
 
   /** Consulta de estado única: despierta servidor y base de datos y averigua cuál tardaba. */
@@ -88,6 +93,7 @@ export class ServerStatus {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((s: { db: 'ok' | 'slow' | 'down'; dbMs: number; uptimeSeconds: number; upToDate?: boolean }) => {
         this.info.set({ db: s.db, dbMs: s.dbMs, uptimeSeconds: s.uptimeSeconds, rttMs: Math.round(performance.now() - t0), at: Date.now(), upToDate: s.upToDate });
+        this.contact.set(Date.now());
         this.failure.set(null);
         this.uptime.set(s.uptimeSeconds);
         this.dbState.set(s.db);

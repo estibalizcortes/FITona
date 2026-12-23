@@ -1,6 +1,4 @@
-@if (intro.visible()) {
-  @defer (on immediate) { <app-film-page /> } @placeholder { <div class="intro-boot"></div> } @loading { <div class="intro-boot"></div> }
-}
+@if (intro.visible()) { <app-wake-video /> }
 <a class="skip" href="#main">Saltar al contenido</a>
 <div class="chrome">
 @if (session.token()) {
