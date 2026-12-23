@@ -94,6 +94,7 @@ public class AccountResource {
         out.put("travel", travel.all(u));
         out.put("habits", habits.all(u, java.time.LocalDate.of(2000, 1, 1), java.time.LocalDate.of(2100, 1, 1)));
         out.put("preferences", prefs.get());
+        out.put("name", db.queryOne("SELECT DISPLAY_NAME FROM USER_PROFILES WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(u)), r -> r.getString(1)));
         out.put("email", db.queryOne("SELECT EMAIL_NORM FROM USER_CREDENTIALS WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(u)), r -> r.getString(1)));
         Map<String, Object> tables = new LinkedHashMap<>();
         for (String t : ExportTables.MODULES) tables.put(t.toLowerCase(Locale.ROOT), db.query("SELECT * FROM " + t + " WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(u)), AccountResource::row));

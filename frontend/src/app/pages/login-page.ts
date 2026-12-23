@@ -40,7 +40,7 @@ import { Fiona } from '../shared/fiona';
           <button type="button" class="btn" (click)="creating.set(!creating()); error.set('')">{{ creating() ? 'Ya tengo cuenta' : 'Crear una cuenta' }}</button>
         </div>
       </form>
-      <p class="muted small">Si olvidas la contraseña no se puede recuperar todavía (aún no enviamos correos). Descarga tus datos desde «Yo» de vez en cuando.</p>
+      <p class="muted small">Si olvidas la contraseña, pide a quien administra FITona que te ponga una nueva. Descarga tus datos desde «Yo» de vez en cuando.</p>
     </section>
   `,
 })

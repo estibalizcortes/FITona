@@ -89,7 +89,7 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 
 ## Cuentas e inicio de sesión (27-nov-2026)
 - **Implementado y probado** (backend 45/45, E2E 25/25): registro e inicio de sesión con correo y contraseña, sesiones de 90 días, cierre de sesión, borrar cuenta (elimina credenciales), aislamiento entre cuentas, límite de intentos, consentimiento de datos de salud y mayoría de edad. El frontend pide entrar antes de mostrar nada.
-- **No hecho:** recuperar contraseña, verificar correo, «Entrar con Google» (se interpretó «Gmail y contraseña» como correo + contraseña; sirve cualquier correo, también Gmail), copias de seguridad, revisión legal. La política de privacidad de la app es un **borrador**.
+- **No hecho:** recuperar la contraseña por correo (la propietaria pone una nueva desde la base de datos: `R__admin_users.sql`, solo PostgreSQL), verificar correo, «Entrar con Google» (se interpretó «Gmail y contraseña» como correo + contraseña; sirve cualquier correo, también Gmail), copias de seguridad, revisión legal. La política de privacidad de la app es un **borrador**.
 - **Publicación:** guía en `docs/publicar.md` (servidor con HTTPS vía `docker-compose.prod.yml` + Caddy; PWABuilder para Android; PWA en iPhone). **No ejecutado**: sin servidor, dominio ni cuentas desde aquí.
 
 ## Doble base de datos: Oracle (local) y PostgreSQL (Render + Neon) (27-nov-2026)

@@ -65,12 +65,12 @@ class DataIntegrityTest {
                 ps -> { }, rs -> rs.getString(1)));
         tables.removeAll(es.fitona.app.account.ExportTables.MODULES);
         // Con apartado propio en la exportación.
-        tables.removeAll(List.of("FOOD_LOG_ENTRIES", "NUTRITION_GOALS", "WORK_ENTRIES", "PERSONAL_ENTRIES", "USER_PREFERENCES", "TRAVEL_VISITS", "HABITS", "HABIT_LOGS"));
+        tables.removeAll(List.of("FOOD_LOG_ENTRIES", "NUTRITION_GOALS", "WORK_ENTRIES", "PERSONAL_ENTRIES", "USER_PREFERENCES", "TRAVEL_VISITS", "HABITS", "HABIT_LOGS", "USER_PROFILES"));
         // Credenciales, sesiones y contadores técnicos.
         tables.removeAll(List.of("USER_CREDENTIALS", "AUTH_SESSIONS", "IDEMPOTENCY_KEYS", "USER_FOOD_USAGE", "USER_INTEGRATIONS", "AI_USAGE_EVENTS", "USER_DATA_REQUESTS", "USER_ENTITLEMENTS"));
         // Diseñadas en el esquema inicial, pero la aplicación aún no escribe en ellas.
         tables.removeAll(List.of("ACTIVITY_LOGS", "AI_ACTION_PROPOSALS", "ASSISTANT_MEMORIES", "BODY_MEASUREMENTS", "FOOD_FEEDBACK", "HOUSEHOLD_MEMBERS", "NUTRITION_TARGETS", "RECIPE_USER_STATES",
-                "SAVED_MEALS", "USER_ALLERGENS", "USER_APPLIANCES", "USER_GOAL_INTENTS", "USER_PROFILES", "WELLBEING_ENTRIES"));
+                "SAVED_MEALS", "USER_ALLERGENS", "USER_APPLIANCES", "USER_GOAL_INTENTS", "WELLBEING_ENTRIES"));
         assertEquals(Set.of(), tables);
     }
 
