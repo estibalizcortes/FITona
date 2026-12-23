@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTRIES, buildGraph, buildWeek, mapPoint, priorities, travelStats, weekOf } from './atlas';
+import { COUNTRIES, buildGraph, buildWeek, mapPoint, priorities, spainStats, travelStats, visitDates, visitTitle, weekOf } from './atlas';
 import { compareCategories } from './money';
 import { SHAPES } from './world-map';
 
@@ -13,6 +13,15 @@ describe('atlas', () => {
     expect([s.visited.size, s.wished.size, s.cities]).toEqual([1, 1, 1]);
     expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(COUNTRIES.length);
     expect(COUNTRIES.length).toBe(196);
+  });
+  it('cuenta pueblos y provincias de España y admite viajes sin fecha', () => {
+    const at = (place: string | null, city: string, more = {}) => ({ ...trip, id: city, country: 'ES', wish: false, place, city, ...more });
+    const s = spainStats([at('41024', 'Carmona'), at('41091', 'Sevilla'), at('41', 'Una aldea'), at('41024', 'Carmona', { wish: true }), at('50297', 'Zaragoza', { wish: true }), at(null, 'Ronda')]);
+    expect([s.provinces, s.towns, s.wishes, [...s.wished]]).toEqual([1, 2, 1, ['50297', '50']]);
+    expect(s.regions).toEqual([{ name: 'Andalucía', total: 785, visited: 2 }]);
+    expect([visitTitle(at('41091', 'Sevilla')), visitTitle(at('41024', 'Carmona')), visitTitle(at(null, 'Ronda'))]).toEqual(['Sevilla', 'Carmona, Sevilla', 'Ronda, España']);
+    expect(visitDates(at('41', 'x'))).toBe('Sin fecha');
+    expect(visitDates(at('41', 'x', { date: '2025-08-04', endDate: '2025-08-12' }))).toBe('4 ago – 12 ago 2025 · 9 días');
   });
   it('cada silueta del mapa cae donde está su país', () => {
     for (const c of COUNTRIES.filter((x) => SHAPES[x.code])) {

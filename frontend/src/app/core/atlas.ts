@@ -1,7 +1,9 @@
 /** Lógica pura (sin Angular) de Viajes, Agenda y Conexiones. */
+import { shortDate } from './format';
+import { PROVINCES } from './spain-map';
 
 // ---------- Viajes ----------
-export interface Visit { id: string; country: string; city: string | null; date: string | null; note: string | null; wish: boolean }
+export interface Visit { id: string; country: string; city: string | null; date: string | null; endDate?: string | null; note: string | null; wish: boolean; place?: string | null }
 export interface Country { code: string; name: string; lat: number; lon: number; continent: string }
 export const CONTINENTS: Record<string, string> = { E: 'Europa', A: 'Asia', F: 'África', N: 'América del Norte', S: 'América del Sur', O: 'Oceanía' };
 
@@ -40,6 +42,48 @@ export function travelStats(visits: Visit[]) {
     return { id, name, total: all.length, visited: all.filter((c) => visited.has(c.code)).length };
   });
   return { visited, wished, cities, byContinent, percent: Math.round((visited.size / COUNTRIES.length) * 1000) / 10 };
+}
+
+// ---------- Viajes por España ----------
+export interface Town { id: string; name: string; at: [number, number]; d: string }
+/** Municipios de una provincia: `size` es el ancho y alto del mapa; `top`, los más habitados. */
+export interface ProvinceMap { size: [number, number]; top: string[]; towns: Town[] }
+const provinceMaps = new Map<string, Promise<ProvinceMap>>();
+export function provinceMap(code: string): Promise<ProvinceMap> {
+  let map = provinceMaps.get(code);
+  if (!map) {
+    map = fetch(`/spain/${code}.json`).then((r) => { if (!r.ok) throw new Error(`Provincia ${code}: ${r.status}`); return r.json() as Promise<ProvinceMap>; });
+    map.catch(() => provinceMaps.delete(code));
+    provinceMaps.set(code, map);
+  }
+  return map;
+}
+export const provinceName = (place?: string | null): string => PROVINCES.find((p) => p.code === place?.slice(0, 2))?.name ?? '';
+
+/** Los códigos de municipio (5 cifras) empiezan por el de su provincia (2). */
+export function spainStats(visits: Visit[]) {
+  const own = visits.filter((v) => v.country === 'ES' && v.place);
+  const codes = (wish: boolean) => new Set(own.filter((v) => v.wish === wish).flatMap((v) => [v.place!, v.place!.slice(0, 2)]));
+  const visited = codes(false), wished = new Set([...codes(true)].filter((c) => !visited.has(c)));
+  const size = (s: Set<string>, n: number) => [...s].filter((c) => c.length === n).length;
+  const regions = [...new Set(PROVINCES.map((p) => p.region))].map((name) => {
+    const inside = PROVINCES.filter((p) => p.region === name);
+    return { name, total: inside.reduce((n, p) => n + p.towns, 0), visited: [...visited].filter((c) => c.length === 5 && inside.some((p) => c.startsWith(p.code))).length };
+  }).filter((r) => r.visited).sort((a, b) => b.visited - a.visited);
+  const wishes = new Set(own.filter((v) => v.wish && wished.has(v.place!)).map((v) => v.place)).size;
+  return { visited, wished, provinces: size(visited, 2), towns: size(visited, 5), wishes, regions };
+}
+
+export function visitTitle(v: Visit): string {
+  const area = provinceName(v.place) || countryName(v.country);
+  return !v.city || v.city === area ? area : `${v.city}, ${area}`;
+}
+/** «4 ago – 12 ago 2025 · 9 días». Sin fecha, los viajes hechos lo dicen con naturalidad. */
+export function visitDates(v: Visit): string {
+  if (!v.date) return v.wish ? '' : 'Sin fecha';
+  if (!v.endDate || v.endDate === v.date) return shortDate(v.date);
+  const from = v.date.slice(0, 4) === v.endDate.slice(0, 4) ? shortDate(v.date).replace(/ \d{4}$/, '') : shortDate(v.date);
+  return `${from} – ${shortDate(v.endDate)} · ${Math.round((Date.parse(v.endDate) - Date.parse(v.date)) / 864e5) + 1} días`;
 }
 
 // ---------- Agenda ----------

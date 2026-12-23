@@ -145,6 +145,14 @@ class DataIntegrityTest {
         as(me).body("{\"country\":\"Japón\"}").post("/api/v1/travel").then().statusCode(400);
         as(other).get("/api/v1/travel").then().statusCode(200).body("", empty());
         as(other).delete("/api/v1/travel/" + trip).then().statusCode(404);
+        String town = "{\"country\":\"ES\",\"city\":\"Carmona\",\"place\":\"41024\",\"date\":\"2025-08-04\",\"endDate\":\"%s\",\"note\":\"Me faltó la necrópolis\"}";
+        String es = as(me).body(town.formatted("2025-08-04")).post("/api/v1/travel").then().statusCode(201).body("place", equalTo("41024")).extract().path("id");
+        as(me).body(town.formatted("2025-08-12")).put("/api/v1/travel/" + es).then().statusCode(200);
+        as(me).get("/api/v1/travel").then().body("find { it.id == '" + es + "' }.endDate", equalTo("2025-08-12")).body("find { it.id == '" + es + "' }.note", equalTo("Me faltó la necrópolis"));
+        as(me).body(town.formatted("2025-08-01")).put("/api/v1/travel/" + es).then().statusCode(400);
+        as(me).body("{\"country\":\"FR\",\"place\":\"41024\"}").post("/api/v1/travel").then().statusCode(400);
+        as(other).body(town.formatted("2025-08-12")).put("/api/v1/travel/" + es).then().statusCode(404);
+        as(me).delete("/api/v1/travel/" + es).then().statusCode(204);
 
         String habit = as(me).body("{\"title\":\"Leer\",\"module\":\"care\",\"days\":\"1111111\",\"priority\":\"NORMAL\"}").post("/api/v1/habits").then().statusCode(201).extract().path("id");
         as(me).body("{\"title\":\"Nunca\",\"module\":\"care\",\"days\":\"0000000\",\"priority\":\"NORMAL\"}").post("/api/v1/habits").then().statusCode(400);

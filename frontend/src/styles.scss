@@ -416,6 +416,20 @@ form[inert] { opacity: .5; }
 .map-card .chips.scroll { margin: 0 -.5rem; padding: .4rem .8rem .6rem; }
 .saved { background: var(--ok-bg); color: var(--ok-text); border-radius: 14px; padding: .6rem .9rem; font-weight: 700; }
 .trips li { display: flex; align-items: center; gap: .6rem; }
+.chips.two { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: .8rem; }
+.chips.two .chip { justify-content: center; text-align: center; }
+.map-head { display: flex; align-items: center; gap: .7rem; min-height: 2.9rem; margin: 0 .4rem .4rem; }
+.map-head h2 { margin: 0; }
+.map-head .btn { flex: none; min-height: 2.6rem; padding: .3rem .8rem; }
+.worldmap.spain text { fill: #2d2a3e; stroke: #fff; stroke-width: .28em; paint-order: stroke; stroke-linejoin: round; font-weight: 800; text-anchor: middle; pointer-events: none; }
+.worldmap .inset { fill: none; stroke: #7fb8d4; stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.worldmap .outline { fill: none; stroke: #2d2a3e; stroke-width: 2.5; pointer-events: none; }
+.map-card .map-note { margin: .5rem .5rem 0; }
+.credit { margin: .3rem .5rem .4rem; font-size: .75rem; }
+#trip-form { scroll-margin-top: 5rem; }
+.trips .note { white-space: pre-line; overflow-wrap: anywhere; }
+.trips li { gap: 0; }
+.trips .icon-btn { width: 2.75rem; min-width: 0; padding: 0; }
 .trips .small { display: block; margin: 0; }
 .icon-btn.plain { flex: none; border-color: transparent; background: none; box-shadow: none; opacity: .7; }
 .progress-row { display: grid; grid-template-columns: 1fr auto; gap: .25rem .5rem; margin: .7rem 0; font-weight: 700; font-size: .95rem; }

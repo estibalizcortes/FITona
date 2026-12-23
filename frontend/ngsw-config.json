@@ -26,6 +26,14 @@
       "resources": {
         "files": ["/favicon.ico", "/icon.svg", "/icons/**", "/apple-touch-icon.png"]
       }
+    },
+    {
+      "name": "spain",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/spain/*.json"]
+      }
     }
   ],
   "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**", "!/q/**"]

@@ -66,5 +66,6 @@ Pruebas: backend 32+77 (Oracle) · front 46 · e2e journey 26/26, modules 36/36,
 
 ## Mundo 3D, Viajes, Agenda, Conexiones, comparación de meses y película de Fiona (23-dic-2026)
 Implementado: `/mundo`, `/viajes`, `/agenda`, `/conexiones`, pestaña Comparar en Economía, película de Fiona al abrir por primera vez; API `/travel` y `/habits` (migración **V024**).
+Viajes por España: provincias y los 8.131 municipios (`tools/make-spain-map.mjs`, `public/spain/`), fechas «no me acuerdo / un día / varios días», descripción y edición; migración **V025**, que hay que aplicar en Neon **antes** de publicar. Probado en PostgreSQL 16 y Chromium; V025 no se ha probado en Oracle.
 **Antes de publicar en Render hay que aplicar V024 en Neon** (`.\scripts\dev\db-migrate-neon.ps1`): sin ella fallan Viajes, Agenda y «Descargar mis datos».
 Probado en PostgreSQL 16 y Chromium: backend 32+85 · front 62 · todos los e2e, con `atlas.mjs` nuevo y `vuelo.mjs` reescrito para la película. **No probado:** V024 en Oracle, iPhone/WebKit, Neon y Render reales. La película muestra seis islas: Viajes aún no tiene la suya.
