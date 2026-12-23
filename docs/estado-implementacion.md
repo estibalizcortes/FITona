@@ -164,3 +164,4 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 ## Vídeo de Fiona mientras despierta el servidor (23-dic-2026)
 - `database/neon-v027.sql` vale ahora desde la 024: aplica 025, 026 y 027 y las anota con su suma de Flyway.
 - `intro/wake-video.ts` muestra `public/video/fiona.mp4` (copia comprimida a 47 MB del original de 169 MB: mismo tamaño de imagen, duración y fotogramas): al abrir o volver tras 15 minutos sin contacto con el servidor, al entrar si aún no ha contestado, y con dos toques en el logo. Se puede saltar; si el vídeo falla, la app se abre igual. La película 3D (`fiona-film/`) ya no se usa y queda en el repositorio.
+- En el móvil en vertical el vídeo sale girado para verlo a lo ancho al tumbarlo (la app instalada no gira sola); ocupa todo el ancho sin deformarse.

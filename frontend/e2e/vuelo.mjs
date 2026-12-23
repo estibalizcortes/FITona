@@ -11,7 +11,11 @@ await run('vuelo', async ({ browser, mail, check }) => {
   };
   const v = (p) => p.locator('app-wake-video'); const hace = (min) => String(Date.now() - min * 60_000);
   let p = await abre({ espera: 3500 }); await p.locator('app-wake-video dialog[open]').waitFor(); check('sale al abrir la primera vez y dice que espera al servidor', /despertando/.test(await v(p).innerText()));
-  check('se ve entero, sin recortar', (await p.locator('video').evaluate((e) => getComputedStyle(e).objectFit)) === 'contain'); if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/vuelo-video.png` });
+  // Móvil en vertical: el vídeo sale girado, con su ancho a lo largo de toda la pantalla y sin deformar.
+  const caja = () => p.evaluate(() => { const v = document.querySelector('app-wake-video video'), r = v.getBoundingClientRect(), b = document.querySelector('app-wake-video button').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), bx: b.x, by: b.y, vw: innerWidth, vh: innerHeight, forma: v.offsetWidth / v.offsetHeight }; });
+  let k = await caja(); check('móvil en vertical: girado y a todo lo largo', k.h === k.vh && Math.abs(k.forma - 16 / 9) < .01, JSON.stringify(k)); check('móvil en vertical: el botón queda abajo a la derecha al tumbarlo', k.bx < k.vw / 3 && k.by > k.vh / 2);
+  if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/vuelo-video.png` });
+  await p.setViewportSize({ width: 844, height: 390 }); k = await caja(); check('móvil en horizontal: a todo el ancho y botón abajo', k.w === k.vw && Math.abs(k.forma - 16 / 9) < .01 && k.by > k.vh / 2, JSON.stringify(k));
   await p.waitForTimeout(2600); check('si acaba y el servidor no está, vuelve a empezar', (await v(p).count()) === 1);
   await v(p).waitFor({ state: 'detached' }); check('con el servidor listo se cierra solo al acabar', true); await p.context().close();
   p = await abre({ last: hace(5) }); await p.waitForTimeout(700); check('no sale si se usó hace 5 minutos', (await v(p).count()) === 0);
