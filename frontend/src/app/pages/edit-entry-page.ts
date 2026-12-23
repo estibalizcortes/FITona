@@ -1,51 +1,42 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
-import { SLOT_NAMES, parseQty } from '../core/format';
-import { Editable, ItemRequest } from '../core/models';
+import { SLOT_NAMES, parseQty, unitLabel } from '../core/format';
+import { ICONS } from '../core/icons';
+import { Ui } from '../core/ui';
+import { Icon } from '../shared/icon';
+import { Editable, ItemRequest, Unit } from '../core/models';
 
 /** Corregir una comida ya guardada: cambiar fecha, franja o cantidades, o quitar elementos. El servidor recalcula los nutrientes. */
 @Component({
   selector: 'app-edit-entry-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   template: `
     <section>
-      <h1>Editar comida</h1>
+      <div class="between head"><h1>Editar comida</h1></div>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (meal(); as m) {
-        <div class="row">
-          <label class="field"><span>Comida</span>
-            <select aria-label="Comida" (change)="slot.set($any($event.target).value)">
-              @for (s of slots; track s[0]) { <option [value]="s[0]" [selected]="s[0] === slot()">{{ s[1] }}</option> }
-            </select></label>
-          <label class="field"><span>Fecha</span>
-            <input type="date" [value]="date()" (change)="date.set($any($event.target).value)" /></label>
-        </div>
-        <ul class="items">
+        <div class="chips scroll" role="group" aria-label="Comida">@for (s of slots; track s[0]) { <button type="button" class="chip" [attr.aria-pressed]="s[0] === slot()" (click)="slot.set(s[0])">{{ s[1] }}</button> }</div>
+        <label class="field"><span>Fecha</span><input type="date" [value]="date()" (change)="date.set($any($event.target).value)" /></label>
+        <ul class="group">
           @for (it of m.items; track $index) {
             @if (!removed().has($index)) {
-              <li class="between">
-                <div>
-                  <strong>{{ it.name }}</strong>
-                  @if (it.kind === 'FOOD') {
-                    <label class="field"><span>Cantidad ({{ it.unitCode }})</span>
-                      <input type="text" inputmode="decimal" [attr.aria-label]="'Cantidad de ' + it.name" [value]="qty()[$index]" (input)="setQty($index, $any($event.target).value)" /></label>
-                  } @else if (it.kind === 'RECIPE') {
-                    <label class="field"><span>Raciones</span>
-                      <input type="text" inputmode="decimal" [attr.aria-label]="'Raciones de ' + it.name" [value]="qty()[$index]" (input)="setQty($index, $any($event.target).value)" /></label>
-                  } @else { <span class="muted small"> · sin cifras</span> }
-                </div>
-                <button type="button" class="link danger" (click)="remove($index)" [attr.aria-label]="'Quitar ' + it.name">Quitar</button>
+              <li>
+                <div class="open"><span>{{ it.name }}</span>@if (it.kind === 'FREE_TEXT') { <small>Sin cifras</small> }</div>
+                @if (it.kind === 'FOOD') {
+                  <label class="grams"><input type="text" inputmode="decimal" [attr.aria-label]="'Cantidad de ' + it.name" [value]="qty()[$index]" (input)="setQty($index, $any($event.target).value)" /><span>{{ unit(it.unitCode, qty()[$index]) }}</span></label>
+                } @else if (it.kind === 'RECIPE') {
+                  <label class="grams"><input type="text" inputmode="decimal" [attr.aria-label]="'Raciones de ' + it.name" [value]="qty()[$index]" (input)="setQty($index, $any($event.target).value)" /><span>raciones</span></label>
+                }
+                <button type="button" class="round" (click)="remove($index)" [attr.aria-label]="'Quitar ' + it.name"><app-icon [d]="icons.close" /></button>
               </li>
             }
           }
         </ul>
-        <div class="actions">
-          <button type="button" class="btn primary big" [disabled]="saving()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button>
-          <a class="btn" routerLink="/hoy" [queryParams]="{ date: m.date }">Cancelar</a>
-        </div>
-      } @else if (!error()) { <p class="muted">Cargando…</p> }
+        <button type="button" class="btn primary big" [disabled]="saving()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button>
+        <div class="actions"><a class="link" routerLink="/hoy" [queryParams]="{ date: m.date }">Cancelar</a></div>
+      } @else if (!error()) { <div class="skeleton skel-card" aria-label="Cargando"></div> }
     </section>
   `,
 })
@@ -53,6 +44,9 @@ export class EditEntryPage implements OnInit {
   readonly id = input.required<string>();
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly ui = inject(Ui);
+  protected readonly icons = ICONS;
+  private readonly units = signal<Unit[]>([]);
   protected readonly slots = Object.entries(SLOT_NAMES);
   protected readonly meal = signal<Editable | null>(null);
   protected readonly slot = signal('');
@@ -62,7 +56,10 @@ export class EditEntryPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly error = signal('');
 
+  protected unit(code: string | null | undefined, q: string): string { return code === 'G' ? 'g' : unitLabel(this.units(), code ?? null, parseQty(q)); }
+
   async ngOnInit(): Promise<void> {
+    this.api.reference().then((r) => this.units.set(r.units), () => undefined); // sin nombres de unidad se ve el código
     try {
       const m = await this.api.editableMeal(this.id());
       this.slot.set(m.mealSlot); this.date.set(m.date);
@@ -86,11 +83,12 @@ export class EditEntryPage implements OnInit {
       if (!Number.isFinite(q) || q <= 0) { this.error.set(`Indica una cantidad mayor que 0 para «${it.name}» o quítalo.`); return; }
       items.push(it.kind === 'FOOD' ? { variantId: it.variantId!, quantity: q, unitCode: it.unitCode! } : { recipeId: it.recipeId!, servings: q });
     }
-    if (items.length === 0) { this.error.set('No queda nada en esta comida: para borrarla usa «Borrar» en Hoy.'); return; }
+    if (items.length === 0) { this.error.set('No queda nada en esta comida: para borrarla tócala en Hoy y elige «Borrar».'); return; }
     this.saving.set(true); this.error.set('');
     try {
       await this.api.replaceMeal(m.id, { date: this.date(), mealSlot: this.slot(), items });
       await this.router.navigate(['/hoy'], { queryParams: { date: this.date() } });
+      this.ui.ok('Comida actualizada.');
     } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
   }
 }

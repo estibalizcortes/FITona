@@ -69,3 +69,6 @@ Implementado: `/mundo`, `/viajes`, `/agenda`, `/conexiones`, pestaña Comparar e
 Viajes por España: provincias y los 8.131 municipios (`tools/make-spain-map.mjs`, `public/spain/`), fechas «no me acuerdo / un día / varios días», descripción y edición; migración **V025**, que hay que aplicar en Neon **antes** de publicar. Probado en PostgreSQL 16 y Chromium; V025 no se ha probado en Oracle.
 **Antes de publicar en Render hay que aplicar V024 en Neon** (`.\scripts\dev\db-migrate-neon.ps1`): sin ella fallan Viajes, Agenda y «Descargar mis datos».
 Probado en PostgreSQL 16 y Chromium: backend 32+85 · front 62 · todos los e2e, con `atlas.mjs` nuevo y `vuelo.mjs` reescrito para la película. **No probado:** V024 en Oracle, iPhone/WebKit, Neon y Render reales. La película muestra seis islas: Viajes aún no tiene la suya.
+
+## Rediseño integral y lectura de fotos (23-dic-2026)
+Detalle en `docs/estado-implementacion.md`. Migración nueva **V026**: aplicar `database/neon-v026.sql` en Neon antes de publicar. Los recorridos antiguos (journey, modules, novedades, comida2, fase8, atlas, visual) se sustituyen por comida, general, trabajo, viajes, fotos y pantallas, sobre `e2e/lib.mjs`.

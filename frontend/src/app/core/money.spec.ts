@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetState, parseMoney, pctUsed, shiftMonth } from './money';
+import { monthlyToGoal, parseMoney, shiftMonth } from './money';
 
 describe('money', () => {
   it('entiende importes españoles y con punto decimal', () => {
@@ -14,10 +14,9 @@ describe('money', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01');
     expect(shiftMonth('2026-01', -1)).toBe('2025-12');
   });
-  it('estados de presupuesto con texto además de color', () => {
-    expect(pctUsed(50, 0)).toBe(0);
-    expect(budgetState(50, 100)).toBe('ok');
-    expect(budgetState(85, 100)).toBe('near');
-    expect(budgetState(101, 100)).toBe('over');
+  it('reparte lo que falta de un objetivo entre los meses que quedan', () => {
+    expect(monthlyToGoal({ remaining: 580, dueDate: '2027-04-22' }, '2026-12-23')).toBe(116);
+    expect(monthlyToGoal({ remaining: 100, dueDate: null }, '2026-12-23')).toBeNull();
+    expect(monthlyToGoal({ remaining: 100, dueDate: '2026-12-01' }, '2026-12-23')).toBeNull();
   });
 });

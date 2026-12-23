@@ -21,7 +21,7 @@ describe('atlas', () => {
     expect(s.regions).toEqual([{ name: 'Andalucía', total: 785, visited: 2 }]);
     expect([visitTitle(at('41091', 'Sevilla')), visitTitle(at('41024', 'Carmona')), visitTitle(at(null, 'Ronda'))]).toEqual(['Sevilla', 'Carmona, Sevilla', 'Ronda, España']);
     expect(visitDates(at('41', 'x'))).toBe('Sin fecha');
-    expect(visitDates(at('41', 'x', { date: '2025-08-04', endDate: '2025-08-12' }))).toBe('4 ago – 12 ago 2025 · 9 días');
+    expect(visitDates(at('41', 'x', { date: '2025-08-04', endDate: '2025-08-12' }))).toBe('4 ago – 12 ago 2025, 9 días');
   });
   it('cada silueta del mapa cae donde está su país', () => {
     for (const c of COUNTRIES.filter((x) => SHAPES[x.code])) {

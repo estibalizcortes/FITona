@@ -3,7 +3,7 @@ import { isoOf } from './format';
 export type SType = 'RUN' | 'STRENGTH' | 'BACHATA' | 'WALK' | 'CUSTOM';
 export type SStatus = 'PLANNED' | 'DONE' | 'CANCELLED' | 'REST';
 export interface SSet { exercise: string; setNo: number; reps: number | null; weightKg: number | null; durationSec: number | null }
-export interface SSession { id: string; date: string; status: SStatus; type: SType; label: string | null; subtype: string | null; durationMin: number | null; distanceKm: number | null; paceSecPerKm: number | null; avgHr: number | null; rpe: number | null; feeling: string | null; techniques: string | null; note: string | null; routineId: string | null; routineName: string | null; sets: SSet[] | null }
+export interface SSession { id: string; date: string; status: SStatus; type: SType; label: string | null; subtype: string | null; durationMin: number | null; distanceKm: number | null; paceSecPerKm: number | null; avgHr: number | null; rpe: number | null; feeling: string | null; techniques: string | null; note: string | null; routineId: string | null; routineName: string | null; sets: SSet[] | null; maxHr: number | null; kcal: number | null; elevationM: number | null }
 export interface SItem { name: string; sets: number | null; reps: number | null; weightKg: number | null; durationSec: number | null; distanceKm: number | null; restSec: number | null; note: string | null }
 export interface SRoutine { id: string; name: string; kind: 'STRENGTH' | 'RUN'; note: string | null; items: SItem[] }
 export interface SRunPoint { date: string; distanceKm: number | null; durationMin: number; paceSecPerKm: number | null }
@@ -59,4 +59,12 @@ export function parseTrack(xml: string): TrackSummary | null {
   }
   if (durationMin < 1 || km <= 0) return null;
   return { date: isoOf(new Date(first)), durationMin, distanceKm: Math.round(km * 100) / 100, format };
+}
+
+/** Cómo se llama un entrenamiento en las listas: lo más concreto que se sepa de él. */
+export function sessionTitle(s: Pick<SSession, 'label' | 'type' | 'subtype' | 'routineName'>): string { return s.label ?? s.routineName ?? s.subtype ?? TYPE_NAMES[s.type]; }
+/** Cuerpo de alta/cambio con todos los campos de una sesión guardada (para moverla de día o darla por hecha sin perder nada). */
+export function sessionBody(s: SSession, over: Partial<SSession> = {}): Record<string, unknown> {
+  const { id: _id, paceSecPerKm: _pace, routineName: _name, ...rest } = { ...s, ...over };
+  return { ...rest, sets: rest.sets ?? [] };
 }

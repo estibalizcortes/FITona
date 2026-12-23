@@ -9,15 +9,12 @@ import { WorkEntry } from '../core/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <ul class="results">
+    <ul class="notes">
       @for (e of entries(); track e.id) {
-        <li>
-          <a class="result" [routerLink]="['/trabajo/registrar']" [queryParams]="{ id: e.id }">
-            <span class="between"><strong>{{ title(e) }}</strong><span class="chip-static">{{ kinds[e.kind] }}</span></span>
-            @if (showDate()) { <span class="muted small">{{ date(e.date) }}</span> }
-            <span class="muted preview">{{ e.body }}@if (e.truncated) { … }</span>
-          </a>
-        </li>
+        <li><a class="note" [routerLink]="['/trabajo/registrar']" [queryParams]="{ id: e.id }">
+          <strong>{{ title(e) }}</strong>
+          <span class="muted">{{ kinds[e.kind] }}@if (showDate()) {, {{ date(e.date) }} }</span>
+          <span class="muted preview">{{ e.body }}@if (e.truncated) { … }</span></a></li>
       }
     </ul>
   `,

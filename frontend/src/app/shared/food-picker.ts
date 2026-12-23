@@ -31,23 +31,12 @@ import { Prefs } from '../core/prefs';
         <a routerLink="/alimentos/nuevo">Crear alimento propio</a>
       </p>
     }
-    <ul class="results" aria-live="polite">
+    <ul class="group picker" aria-live="polite">
       @for (f of results(); track f.variantId) {
         <li>
-          <button type="button" class="result with-icon" (click)="picked.emit(f)">
-            <span class="icon" aria-hidden="true">{{ f.icon || '🍽️' }}</span>
-            <span class="grow">
-              <strong>{{ f.displayName }}</strong>
-              <span class="muted small block">
-                @if (!f.hasNutrients) { Sin datos nutricionales }
-                @else {
-                  @if (prefs.mode() !== 'SIMPLE') { {{ kcal(f) }} por 100 g · }
-                  <span [title]="rel(f).label"><span aria-hidden="true">{{ rel(f).symbol }}</span> {{ rel(f).label }}</span>
-                }
-                @if (f.overridesCatalog) { · tus valores }
-              </span>
-            </span>
-          </button>
+          <span class="blob" aria-hidden="true">{{ f.icon || '🍽️' }}</span>
+          <button type="button" class="open" (click)="picked.emit(f)"><span>{{ f.displayName }}</span>
+            <small>{{ !f.hasNutrients ? 'Sin datos nutricionales' : (prefs.mode() !== 'SIMPLE' ? kcal(f) + ' por 100 g. ' : '') + (f.overridesCatalog ? 'Tus valores' : rel(f).label) }}</small></button>
         </li>
       }
     </ul>

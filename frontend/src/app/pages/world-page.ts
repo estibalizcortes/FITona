@@ -17,7 +17,7 @@ type Spot = Place & { route: string; hint: string };
   imports: [RouterLink],
   template: `
     <section>
-      <h1>El mundo de Fiona</h1>
+      <div class="between head"><h1>El mundo de Fiona</h1></div>
       @if (failed()) { <p class="error" role="alert">No se pudo cargar el mundo. Puedes entrar desde Inicio.</p> }
       <div class="stage">
         <canvas #view tabindex="0" aria-label="Ciudad de FITona. Arrastra para mover a Fiona o usa las flechas. Toca un edificio para volar hasta él."></canvas>
@@ -34,10 +34,10 @@ type Spot = Place & { route: string; hint: string };
             <a class="btn primary" [routerLink]="p.route">Entrar</a>
           </div>
         } @else {
-          <p class="hint">Arrastra para volar · toca un edificio, la fuente o a Fiona</p>
+          <p class="hint">Arrastra para volar o toca un edificio</p>
         }
       </div>
-      <nav class="chips" aria-label="Volar hasta un edificio">
+      <nav class="chips scroll" aria-label="Volar hasta un edificio">
         @for (p of places; track p.id) { <button type="button" class="chip" (click)="go(p.id)">{{ p.emoji }} {{ p.name }}</button> }
       </nav>
     </section>

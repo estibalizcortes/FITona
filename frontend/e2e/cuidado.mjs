@@ -1,52 +1,17 @@
-// Cuidado personal en navegador real: productos, rutina de mañana, registro de mañana/noche independientes, calendario e historial.
-// Uso: BASE_URL=http://localhost:4200 node e2e/cuidado.mjs (requiere backend + BD con V020)
-import { chromium } from 'playwright';
-const BASE = process.env.BASE_URL ?? 'http://localhost:4200';
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES' })).newPage();
-let bad = 0;
-const check = (n, ok, d = '') => { console.log(`${ok ? 'OK  ' : 'FALLO'} ${n}${d ? ' — ' + d : ''}`); if (!ok) bad = 1; };
-const text = async () => (await p.locator('main').innerText()).replace(/\s+/g, ' ');
-const tab = (n) => p.getByRole('tab', { name: n }).click();
-try {
-  await p.goto(BASE); await p.getByRole('button', { name: 'Crear una cuenta' }).click();
-  await p.getByLabel('Correo electrónico').fill(`k${Date.now()}@example.com`); await p.getByLabel('Contraseña').fill('una-frase-larga-segura');
-  await p.getByLabel('Soy mayor de edad').check(); await p.getByLabel(/Acepto que FITona guarde/).check();
-  await p.getByRole('button', { name: 'Crear cuenta' }).click(); await p.waitForSelector('a.module');
-  await p.goto(BASE + '/cuidado'); await p.waitForSelector('text=Mañana');
-  check('sin productos se explica qué hacer (sin datos inventados)', /Añade productos en la pestaña Productos/.test(await text()));
-  await tab('Productos');
-  for (const [name, cat] of [['Limpiador suave', 'Limpiador facial'], ['Vitamina C', 'Sérum']]) {
-    await p.getByLabel('Nombre del producto').fill(name); await p.getByLabel('Categoría del producto').fill(cat);
-    await p.getByRole('button', { name: 'Añadir producto' }).click(); await p.waitForSelector(`text=${name}`);
-  }
-  check('los productos se añaden a mano (sin catálogo externo)', /Limpiador suave/.test(await text()) && /Vitamina C/.test(await text()));
-  await tab('Rutinas'); await p.getByLabel('Nombre de la rutina').fill('Mañana');
-  await p.getByLabel('Añadir producto a la rutina').selectOption({ label: 'Limpiador suave' }); await p.getByLabel('Añadir producto a la rutina').selectOption({ label: 'Vitamina C' });
-  await p.getByRole('button', { name: 'Subir Vitamina C' }).click();
-  await p.getByRole('button', { name: 'Guardar rutina' }).click(); await p.waitForSelector('text=Rutina guardada');
-  check('la rutina guarda el orden de los pasos', /1\. Vitamina C/.test(await p.locator('ol').first().innerText().then((t) => '1. ' + t.split('\n')[0])) || /Vitamina C\s+Limpiador suave/.test(await text()));
-  await tab('Hoy');
-  await p.getByLabel('Rutina de mañana').selectOption({ label: 'Mañana' });
-  await p.getByLabel('Mañana: Limpiador suave').check(); await p.getByLabel('Mañana: Vitamina C').check();
-  await p.getByRole('button', { name: 'Guardar mañana' }).click(); await p.waitForSelector('text=✓ Completa');
-  check('mañana completa (todos los pasos de la rutina)', true);
-  check('la noche sigue sin registrar (no es incumplimiento)', /Noche · Sin registrar/.test(await text()));
-  await p.getByRole('button', { name: 'Hoy no he realizado la rutina' }).last().click(); await p.waitForSelector('text=✕ No realizada');
-  check('la noche se anota como no realizada sin tocar la mañana', /Mañana ✓ Completa/.test(await text()) && /Noche ✕ No realizada/.test(await text()));
-  await p.getByLabel('Mañana: Vitamina C').uncheck(); await p.getByRole('button', { name: 'Guardar mañana' }).click(); await p.waitForSelector('text=◐ Parcial');
-  check('corregir la mañana la deja parcial', true);
-  await tab('Productos'); await p.getByRole('button', { name: 'Editar' }).first().click();
-  await p.getByLabel('Estado del producto').selectOption('RETIRED'); await p.getByLabel('Motivo de la retirada').fill('Me irritaba');
-  await p.getByRole('button', { name: 'Guardar cambios' }).click(); await p.waitForSelector('text=Producto guardado');
-  await tab('Hoy'); await p.waitForSelector('text=Hoy no he realizado la rutina'); await p.waitForSelector('text=◐ Parcial'); const tx1 = await text(); check('retirar un producto no cambia lo registrado', /◐ Parcial/.test(tx1), tx1.slice(0, 260));
-  await tab('Calendario'); await p.waitForSelector('.cal-day');
-  const t = new Date().getDate();
-  check('el calendario marca el día con mañana parcial y noche no realizada', (await p.locator(`.cal-day:has(b:text-is("${String(t).padStart(2, '0')}"))`).innerText()).replace(/\s+/g, ' ').includes('◐') );
-  await p.reload(); await p.waitForSelector('[role=tab][aria-selected=true]:not(:has-text("Hoy"))'); check('al recargar se conserva la pestaña abierta', true);
-  await tab('Hoy'); await p.waitForSelector('text=◐ Parcial'); check('los datos persisten tras recargar', /◐ Parcial/.test(await text()));
-  for (const n of ['Rutinas', 'Productos', 'Calendario', 'Reponer', 'Hoy']) { await tab(n); await p.waitForTimeout(250);
-    if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check(`sin desbordamiento horizontal en ${n}`, false); }
-  check('sin desbordamiento horizontal en las cinco pestañas', true);
-} catch (e) { check('el recorrido se completa sin excepciones', false, String(e).slice(0, 220)); }
-await b.close(); process.exit(bad);
+// Cuidado: producto con lo mínimo, rutina, marcarla entera, corregir, saltar la noche, piel, reponer y calendario.
+import { run } from './lib.mjs';
+await run('cuidado', async ({ p, check, text, go, btn, nav, sheet, closed, yes, fits }) => {
+  await go('/cuidado', 'app-hero'); await btn('Fotografiar un producto').waitFor(); check('sin productos se explica qué hacer', true); await fits('vacio');
+  await nav('Producto'); await sheet().getByText('Escribirlo', { exact: true }).click(); await p.getByLabel('Nombre del producto').fill('Limpiador suave'); await fits('producto'); await btn('Guardar producto').click(); await closed(); check('un producto se guarda solo con el nombre', true);
+  await nav('Producto'); await sheet().getByText('Escribirlo', { exact: true }).click(); await p.getByLabel('Nombre del producto').fill('Vitamina C'); await sheet().getByRole('button', { name: 'Sérum' }).click(); await btn('Guardar producto').click(); await closed(); await p.waitForSelector('main >> text=Vitamina C'); await fits('productos');
+  await nav('Rutinas'); await btn(/Crear la de mañana|^Nueva$/).first().click(); await btn('Añadir Limpiador suave').click(); await btn('Añadir Vitamina C').click(); await btn('Subir Vitamina C').click(); await fits('rutina'); await btn('Guardar rutina').click(); await closed();
+  await p.waitForSelector('main >> text=Vitamina C'); check('la rutina conserva el orden elegido', (await text()).indexOf('Vitamina C') < (await text()).indexOf('Limpiador suave'), await text());
+  await nav('Hoy'); await btn('Marcar toda la rutina de mañana').click(); await p.waitForFunction(() => document.querySelectorAll('.tick[aria-checked="true"]').length === 2); await p.waitForTimeout(500); check('la mañana se marca entera de un toque', /Completa|Hecha/.test(await text()), await text());
+  await p.getByLabel('Mañana: Vitamina C').click(); await p.waitForFunction(() => document.querySelectorAll('.tick[aria-checked="true"]').length === 1); await p.getByText('Productos y nota', { exact: true }).click(); await btn('No he hecho la rutina de noche').click(); await p.waitForTimeout(500);
+  await p.reload(); await p.waitForSelector('.tick'); check('mañana parcial y noche sin hacer se conservan', (await p.locator('.tick[aria-checked="true"]').count()) === 1 && /No hecha|Saltada|No la|Hoy no|Sin hacer|no hecha/i.test(await text()), await text()); await fits('hoy');
+  await p.getByText('¿Cómo está tu piel?').click(); const skin = p.getByRole('button', { name: /: 4 de 5/ }).first(); await skin.click(); await p.waitForTimeout(400); check('la piel se anota con un toque', (await skin.getAttribute('aria-pressed')) === 'true');
+  await nav('Productos'); await p.getByText('Vitamina C').first().click(); await p.getByLabel('Necesito reponerlo').check(); await btn('Guardar cambios').click(); await closed(); await p.waitForSelector('text=Por reponer'); check('lo que hay que reponer sale arriba', true);
+  await btn(/Ya tengo Vitamina C/).click(); await p.waitForFunction(() => !document.body.innerText.includes('Por reponer')); check('y desaparece al comprarlo', true);
+  await nav('Calendario'); await p.waitForSelector('app-month'); await fits('calendario'); await btn('Abrir', true).click(); await p.waitForSelector('.tick');
+  await nav('Rutinas'); await btn(/^Editar /).first().click(); await btn('Borrar rutina').click(); await yes(); await closed().catch(() => {}); await nav('Hoy'); await p.waitForTimeout(500); check('borrar la rutina no borra lo registrado', /arcial|Limpiador/.test(await text()), await text());
+});

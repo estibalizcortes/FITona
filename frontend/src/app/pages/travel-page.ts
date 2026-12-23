@@ -1,8 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
+import { Ui } from '../core/ui';
 import { COUNTRIES, ProvinceMap, Visit, countryName, mapPoint, provinceMap, provinceName, spainStats, travelStats, visitDates, visitTitle } from '../core/atlas';
 import { PROVINCES } from '../core/spain-map';
 import { OTHER_LAND, SHAPES } from '../core/world-map';
+import { ICONS } from '../core/icons';
+import { Hero } from '../shared/hero';
+import { Icon } from '../shared/icon';
 import { SpainMapView } from '../shared/spain-map-view';
 
 /** Encuadres del mapa: oeste, norte, este y sur. */
@@ -20,24 +24,23 @@ const WHEN: { id: When; name: string }[] = [{ id: 'none', name: 'No me acuerdo' 
 @Component({
   selector: 'app-travel-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpainMapView],
+  imports: [Hero, Icon, SpainMapView],
   template: `
+    <app-hero heading="Tus viajes" pose="celebrating">
+      <ul class="nums">
+        @for (n of spain() ? [[es().provinces, 'provincia', 'provincias'], [es().towns, 'pueblo', 'pueblos'], [es().wishes, 'pendiente', 'pendientes']] : [[stats().visited.size, 'país', 'países'], [stats().cities, 'ciudad', 'ciudades'], [stats().wished.size, 'pendiente', 'pendientes']]; track $index) { <li><strong>{{ n[0] }}</strong> {{ n[0] === 1 ? n[1] : n[2] }}</li> }
+      </ul>
+    </app-hero>
     <section>
-      <h1>Viajes</h1>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      <div class="chips two" role="group" aria-label="Qué mapa ver">
-        <button type="button" class="chip" [attr.aria-pressed]="!spain()" (click)="show(false)">🌍 Mundo</button>
-        <button type="button" class="chip" [attr.aria-pressed]="spain()" (click)="show(true)">🏘️ España</button>
+      <div class="seg" role="group" aria-label="Qué mapa ver">
+        <button type="button" [attr.aria-pressed]="!spain()" (click)="show(false)">🌍 Mundo</button>
+        <button type="button" [attr.aria-pressed]="spain()" (click)="show(true)">🏘️ España</button>
       </div>
       @if (spain()) {
-        <div class="stats three">
-          <article class="card stat"><span aria-hidden="true">🗺️</span><strong>{{ es().provinces }}</strong><span class="muted small">{{ es().provinces === 1 ? 'provincia' : 'provincias' }}</span></article>
-          <article class="card stat"><span aria-hidden="true">🏘️</span><strong>{{ es().towns }}</strong><span class="muted small">{{ es().towns === 1 ? 'pueblo o ciudad' : 'pueblos y ciudades' }}</span></article>
-          <article class="card stat"><span aria-hidden="true">⭐</span><strong>{{ es().wishes }}</strong><span class="muted small">quiero ir</span></article>
-        </div>
         <article class="card map-card">
           <div class="map-head">
-            @if (prov()) { <button type="button" class="btn small" (click)="pickProvince('')">‹ Toda España</button> }
+            @if (prov()) { <button type="button" class="btn small" (click)="pickProvince('')">Toda España</button> }
             <h2>{{ prov() ? provinceName(prov()) : 'Toca una provincia' }}</h2>
           </div>
           <app-spain-map-view [map]="prov() ? towns() : null" [stats]="es()" [selected]="prov() ? place() : ''" (pick)="prov() ? pickTown($event) : pickProvince($event)" />
@@ -48,15 +51,10 @@ const WHEN: { id: When; name: string }[] = [{ id: 'none', name: 'No me acuerdo' 
               @for (t of topTowns(); track t.id) { <button type="button" class="chip" [attr.aria-pressed]="place() === t.id" (click)="pickTown(t.id)">{{ t.name }}</button> }
             </div>
           }
-          @if (!prov() && unplaced()) { <p class="muted small map-note">{{ unplaced() === 1 ? 'Un viaje no tiene' : unplaced() + ' viajes no tienen' }} provincia: pulsa ✏️ en la lista para que salga en el mapa.</p> }
-          <p class="muted credit">Límites © Instituto Geográfico Nacional · Población: GeoNames (CC BY 4.0)</p>
+          @if (!prov() && unplaced()) { <p class="muted small map-note">{{ unplaced() === 1 ? 'Un viaje no tiene' : unplaced() + ' viajes no tienen' }} provincia: edítalo en la lista para que salga en el mapa.</p> }
+          <p class="muted credit">Límites © Instituto Geográfico Nacional. Población: GeoNames (CC BY 4.0)</p>
         </article>
       } @else {
-      <div class="stats three">
-        <article class="card stat"><span aria-hidden="true">🌍</span><strong>{{ stats().visited.size }}</strong><span class="muted small">{{ stats().visited.size === 1 ? 'país' : 'países' }}</span></article>
-        <article class="card stat"><span aria-hidden="true">🏙️</span><strong>{{ stats().cities }}</strong><span class="muted small">{{ stats().cities === 1 ? 'ciudad' : 'ciudades' }}</span></article>
-        <article class="card stat"><span aria-hidden="true">⭐</span><strong>{{ stats().wished.size }}</strong><span class="muted small">quiero ir</span></article>
-      </div>
       <article class="card map-card">
         <svg class="worldmap" [attr.viewBox]="view()" role="img" aria-label="Mapa de tus viajes. Toca un país o elígelo en la lista.">
           <path class="land" [attr.d]="otherLand" />
@@ -126,8 +124,8 @@ const WHEN: { id: When; name: string }[] = [{ id: 'none', name: 'No me acuerdo' 
                 <span class="grow"><strong>{{ title(v) }}</strong>
                   @if (dates(v)) { <span class="muted small">{{ dates(v) }}</span> }
                   @if (v.note) { <span class="small note">{{ v.note }}</span> }</span>
-                <button type="button" class="icon-btn plain" (click)="edit(v)" [attr.aria-label]="'Editar ' + title(v)">✏️</button>
-                <button type="button" class="icon-btn plain" (click)="remove(v)" [attr.aria-label]="'Borrar ' + title(v)">🗑</button>
+                <button type="button" class="round" (click)="edit(v)" [attr.aria-label]="'Editar ' + title(v)"><app-icon [d]="icons.pen" /></button>
+                <button type="button" class="round" (click)="remove(v)" [attr.aria-label]="'Borrar ' + title(v)"><app-icon [d]="icons.trash" /></button>
               </li>
             }
           </ul>
@@ -155,7 +153,8 @@ const WHEN: { id: When; name: string }[] = [{ id: 'none', name: 'No me acuerdo' 
 })
 export class TravelPage {
   private readonly api = inject(Api);
-  protected readonly countries = COUNTRIES;
+  private readonly ui = inject(Ui);
+  protected readonly countries = COUNTRIES; protected readonly icons = ICONS;
   protected readonly regions = REGIONS;
   protected readonly shapes = COUNTRIES.filter((c) => SHAPES[c.code]).map((c) => ({ ...c, d: SHAPES[c.code] }));
   protected readonly otherLand = OTHER_LAND;
@@ -230,7 +229,7 @@ export class TravelPage {
     });
   }
   protected async remove(v: Visit): Promise<void> {
-    if (!confirm(`¿Borrar ${visitTitle(v)} de tus viajes?`)) return;
+    if (!await this.ui.confirm(`¿Borrar ${visitTitle(v)} de tus viajes?`)) return;
     await this.run(async () => { await this.api.raw('DELETE', `/travel/${v.id}`); if (this.editing() === v.id) this.clear(); await this.load(); });
   }
   private async openProvince(code: string): Promise<void> {

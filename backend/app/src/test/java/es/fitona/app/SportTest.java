@@ -33,6 +33,9 @@ class SportTest {
         as(me).body("{\"date\":\"" + LocalDate.now().plusDays(2) + "\",\"status\":\"PLANNED\",\"type\":\"RUN\",\"durationMin\":40}").post("/api/v1/sport/sessions").then().statusCode(201);
         as(me).get("/api/v1/sport/stats").then().body("weekMinutes", equalTo(80)).body("weekSessions", equalTo(2)).body("longestRun.distanceKm", equalTo(10)).body("fastestRun.paceSecPerKm", equalTo(300))
                 .body("nextPlanned", equalTo(LocalDate.now().plusDays(2).toString()));
+        as(me).body("{\"date\":\"" + today.toString().replaceAll("^\\d{4}", "2020") + "\",\"status\":\"DONE\",\"type\":\"WALK\",\"durationMin\":90,\"maxHr\":151,\"kcal\":420,\"elevationM\":310}").post("/api/v1/sport/sessions")
+                .then().statusCode(201).body("maxHr", equalTo(151)).body("kcal", equalTo(420)).body("elevationM", equalTo(310)).body("avgHr", nullValue());
+        as(me).body("{\"date\":\"" + today + "\",\"status\":\"DONE\",\"type\":\"WALK\",\"durationMin\":90,\"kcal\":0}").post("/api/v1/sport/sessions").then().statusCode(400);
         as(me).get("/api/v1/sport/sessions?status=PLANNED").then().body("$", hasSize(1));
     }
 

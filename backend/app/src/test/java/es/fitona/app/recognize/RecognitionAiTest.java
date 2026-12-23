@@ -46,6 +46,11 @@ class RecognitionAiTest {
             if ("falla".equals(text)) throw new AiException(424, "La IA no ha podido interpretarlo ahora. Prueba de nuevo o escríbelo.");
             return List.of(new MealGuesser.Guess("Guisantes", new BigDecimal("150")), new MealGuesser.Guess("Jamón serrano", null));
         }
+
+        @Override
+        public PhotoReader.Reading read(PhotoKind kind, List<PhotoReader.Image> images) {
+            return new PhotoReader.Reading(List.of(new PhotoReader.Item(java.util.Map.of("title", kind + " " + images.size()), List.of())), false);
+        }
     }
 
     private static RequestSpecification as(UUID u) {
@@ -87,5 +92,31 @@ class RecognitionAiTest {
         as(me).post("/api/v1/diary/recognize/consent");
         for (int i = 0; i < 20; i++) as(me).body(PHOTO).post("/api/v1/diary/recognize").then().statusCode(200);
         as(me).body(PHOTO).post("/api/v1/diary/recognize").then().statusCode(429);
+    }
+
+    private static final String TWO = "{\"images\":[{\"data\":\"/9j/4AAQSkZJRgAB\",\"mimeType\":\"image/jpeg\"},{\"data\":\"JVBERi0xLjcKJcfs\",\"mimeType\":\"application/pdf\"}]}";
+
+    /** Cada categoría de datos tiene su permiso: autorizar los tiques no autoriza los informes médicos. */
+    @Test
+    void everyKindOfPhotoNeedsItsOwnConsent() {
+        UUID me = UUID.randomUUID();
+        as(me).body(TWO).post("/api/v1/photos/money").then().statusCode(403);
+        as(me).post("/api/v1/photos/money/consent").then().body("consent", equalTo(true));
+        as(me).body(TWO).post("/api/v1/photos/money").then().statusCode(200).body("items[0].fields.title", equalTo("MONEY 2"));
+        for (String k : List.of("health", "medicine", "work", "care", "sport", "label")) as(me).body(TWO).post("/api/v1/photos/" + k).then().statusCode(403);
+        as(UUID.randomUUID()).get("/api/v1/photos/money/status").then().body("consent", equalTo(false));
+        as(me).delete("/api/v1/photos/money/consent").then().body("consent", equalTo(false));
+        as(me).body(TWO).post("/api/v1/photos/money").then().statusCode(403);
+    }
+
+    @Test
+    void onlyRealImagesOfAllowedTypesAreAccepted() {
+        UUID me = UUID.randomUUID();
+        as(me).post("/api/v1/photos/work/consent");
+        for (String bad : List.of("{\"images\":[]}", "{}", TWO.replace("application/pdf", "text/html"), TWO.replace("application/pdf", "image/png"), TWO.replace("JVBERi0xLjcKJcfs", "@@@"),
+                "{\"images\":[" + "{\"data\":\"/9j/4AAQSkZJRgAB\",\"mimeType\":\"image/jpeg\"},".repeat(4) + "{\"data\":\"/9j/4AAQSkZJRgAB\",\"mimeType\":\"image/jpeg\"}]}")) {
+            as(me).body(bad).post("/api/v1/photos/work").then().statusCode(400);
+        }
+        as(me).get("/api/v1/photos/otracosa/status").then().statusCode(404);
     }
 }

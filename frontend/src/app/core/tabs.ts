@@ -1,4 +1,4 @@
-import { Signal, WritableSignal, effect, inject, linkedSignal } from '@angular/core';
+import { Signal, WritableSignal, effect, inject, linkedSignal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 /**
@@ -15,4 +15,18 @@ export function urlTab<T extends string>(param: Signal<string | undefined>, tabs
     if (t !== fromUrl()) void router.navigate([], { relativeTo: route, queryParams: { tab: t === tabs[0][0] ? null : t }, queryParamsHandling: 'merge', replaceUrl: true });
   });
   return tab;
+}
+
+/**
+ * Hoja que se puede abrir desde un enlace (`?nuevo=…`: botón ＋ del menú, registro rápido). Al cerrarla se limpia la dirección,
+ * así que volver a pulsar el mismo enlace la abre otra vez.
+ */
+export function urlSheet<T extends string = string>(param: Signal<string | undefined>): WritableSignal<T | null> {
+  const router = inject(Router);
+  const route = inject(ActivatedRoute);
+  const sheet = linkedSignal<T | null>(() => (param() as T | undefined) ?? null);
+  effect(() => {
+    if (sheet() === null && untracked(param)) void router.navigate([], { relativeTo: route, queryParams: { nuevo: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  });
+  return sheet;
 }

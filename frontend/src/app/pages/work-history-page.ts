@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { WorkEntry } from '../core/models';
 import { KIND_NAMES } from '../core/work';
@@ -9,22 +10,18 @@ const PAGE = 30;
 @Component({
   selector: 'app-work-history-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [WorkEntryList],
+  imports: [RouterLink, WorkEntryList],
   template: `
     <section>
-      <h1>Historial</h1>
-      <div class="row">
-        <label class="field grow"><span class="sr-only">Buscar</span>
-          <input type="search" aria-label="Buscar en el historial" placeholder="Buscar en títulos y textos…" [value]="q()" (input)="onQuery($any($event.target).value)" /></label>
-        <label class="field"><span class="sr-only">Tipo</span>
-          <select aria-label="Filtrar por tipo" [value]="kind()" (change)="onKind($any($event.target).value)">
-            <option value="" [selected]="kind() === ''">Todos</option>
-            @for (k of kinds; track k[0]) { <option [value]="k[0]" [selected]="kind() === k[0]">{{ k[1] }}</option> }
-          </select></label>
-      </div>
+      <div class="between head"><h1>Cuaderno</h1><a class="btn" routerLink="/trabajo/registrar">Escribir</a></div>
+      <label class="field"><span class="sr-only">Buscar</span>
+        <input type="search" enterkeyhint="search" aria-label="Buscar en el historial" placeholder="Buscar en tus notas" [value]="q()" (input)="onQuery($any($event.target).value)" /></label>
+      <div class="chips scroll" role="group" aria-label="Filtrar por tipo"><button type="button" class="chip" [attr.aria-pressed]="!kind()" (click)="onKind('')">Todo</button>
+        @for (k of kinds; track k[0]) { <button type="button" class="chip" [attr.aria-pressed]="kind() === k[0]" (click)="onKind(k[0])">{{ k[1] }}</button> }</div>
+      @if (!loaded() && !error()) { <div class="skeleton" aria-label="Cargando"></div> }
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (loaded() && entries().length === 0) {
-        <div class="empty"><p>{{ q() || kind() ? 'Ningún registro coincide con la búsqueda.' : 'Aún no hay registros.' }}</p></div>
+        <div class="empty"><p>{{ q() || kind() ? 'Ningún registro coincide con la búsqueda.' : 'Aquí se guardan tus notas, resúmenes y textos. Escribe la primera cuando quieras.' }}</p></div>
       }
       <app-work-entry-list [entries]="entries()" [showDate]="true" />
       @if (more()) { <button type="button" class="btn" (click)="loadMore()" [disabled]="busy()">Cargar más</button> }

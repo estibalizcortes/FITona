@@ -1,50 +1,19 @@
-// Salud en navegador real: día, síntomas, medicación y tomas, sueño, mediciones, citas, informe.
-// Uso: BASE_URL=http://localhost:4200 node e2e/salud.mjs (requiere backend + BD con V021)
-import { chromium } from 'playwright';
-const BASE = process.env.BASE_URL ?? 'http://localhost:4200';
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES' })).newPage();
-let bad = 0;
-const check = (n, ok, d = '') => { console.log(`${ok ? 'OK  ' : 'FALLO'} ${n}${d ? ' — ' + d : ''}`); if (!ok) bad = 1; };
-const text = async () => (await p.locator('main').innerText()).replace(/\s+/g, ' ');
-const tab = (n) => p.getByRole('tab', { name: n }).click();
-try {
-  await p.goto(BASE); await p.getByRole('button', { name: 'Crear una cuenta' }).click();
-  await p.getByLabel('Correo electrónico').fill(`s${Date.now()}@example.com`); await p.getByLabel('Contraseña').fill('una-frase-larga-segura');
-  await p.getByLabel('Soy mayor de edad').check(); await p.getByLabel(/Acepto que FITona guarde/).check();
-  await p.getByRole('button', { name: 'Crear cuenta' }).click(); await p.waitForSelector('a.module');
-  await p.goto(BASE + '/salud'); await p.waitForSelector('text=¿Cómo me encuentro?');
-  check('aviso de que no diagnostica ni recomienda tratamientos', /no diagnostica ni recomienda tratamientos/.test(await text()));
-  await p.getByRole('button', { name: 'Bien', exact: true }).first().click();
-  await p.getByRole('button', { name: 'Guardar el día' }).click(); await p.waitForSelector('text=Día guardado');
-  // sueño que cruza la medianoche
-  await p.getByLabel('Hora de acostarse').fill('23:30'); await p.getByLabel('Hora de levantarse').fill('05:00');
-  check('el sueño se calcula cruzando la medianoche (5 h 30 min)', /Duración: 5 h 30 min/.test(await text()));
-  await p.getByRole('button', { name: 'Guardar sueño' }).click(); await p.waitForSelector('text=Sueño guardado');
-  // medicación con horario escrito por la persona
-  await tab('Medicación'); await p.getByLabel('Nombre del medicamento').fill('Medicamento de prueba'); await p.getByLabel('Dosis', { exact: true }).fill('1 comprimido');
-  await p.getByLabel('Horarios').fill('08:00,20:00'); await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForSelector('text=Medicación añadida');
-  await p.waitForSelector('text=08:00 · Medicamento de prueba');
-  await p.getByRole('button', { name: 'Tomada' }).first().click(); await p.waitForSelector('text=✓ Realizada');
-  await p.getByRole('button', { name: 'No tomada' }).last().click(); await p.waitForSelector('text=✕ No realizada');
-  check('las tomas se marcan como realizada / no realizada', /✓ Realizada/.test(await text()) && /✕ No realizada/.test(await text()));
-  // síntoma
-  await tab('Síntomas'); await p.getByRole('button', { name: 'Dolor de cabeza' }).click(); await p.getByRole('button', { name: 'Anotar', exact: true }).click(); await p.waitForSelector('text=Síntoma guardado');
-  check('el síntoma queda en el historial y en el resumen de 30 días', /Dolor de cabeza/.test(await text()) && /Últimos 30 días/.test(await text()));
-  // medición de peso
-  await tab('Mediciones'); await p.getByLabel('Valor', { exact: true }).fill('64,5'); await p.getByRole('button', { name: 'Guardar medición' }).click(); await p.waitForSelector('text=Medición guardada');
-  check('el peso queda guardado con su unidad', /64.5 kg/.test(await text()));
-  // cita
-  await tab('Citas'); await p.getByLabel('Especialidad').fill('Dermatología'); await p.getByLabel('Preguntas').fill('¿Revisión anual?'); await p.getByRole('button', { name: 'Añadir cita' }).click(); await p.waitForSelector('text=(pendiente)');
-  await p.getByLabel('Resultado de Dermatología').fill('Todo bien'); await p.getByRole('button', { name: 'Marcar como realizada' }).click(); await p.waitForSelector('text=(realizada)');
-  check('las citas pasan de pendiente a realizada con su resultado', /Resultado: Todo bien/.test(await text()));
-  // informe
-  await tab('Informe'); await p.getByRole('button', { name: 'Generar informe' }).click(); await p.waitForSelector('pre.report');
-  const rep = await p.locator('pre.report').innerText();
-  check('el informe resume lo anotado sin conclusiones médicas', /no son mediciones clínicas/.test(rep) && /Dolor de cabeza/.test(rep) && /solo una coincidencia/.test(rep), rep.slice(0, 60));
-  await p.reload(); await p.waitForSelector('[role=tab]'); await tab('Síntomas'); await p.waitForSelector('li:has-text("Dolor de cabeza")'); check('los datos persisten tras recargar', /Dolor de cabeza/.test(await text()));
-  for (const n of ['Hoy', 'Síntomas', 'Medicación', 'Mediciones', 'Citas', 'Informe']) { await tab(n); await p.waitForTimeout(250);
-    if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check(`sin desbordamiento horizontal en ${n}`, false); }
-  check('sin desbordamiento horizontal en las seis pestañas', true);
-} catch (e) { check('el recorrido se completa sin excepciones', false, String(e).slice(0, 220)); }
-await b.close(); process.exit(bad);
+// Salud: cómo estás, sueño, medicación y tomas, síntomas, medidas, citas, ciclo opcional e informe.
+import { day, run } from './lib.mjs';
+await run('salud', async ({ p, check, text, go, btn, nav, sheet, closed, api, fits }) => {
+  const nuevo = async (que) => { await nav('Anotar'); await sheet().getByText(que, { exact: true }).click(); };
+  await go('/salud', 'text=¿Cómo te encuentras?'); await p.getByRole('group', { name: '¿Cómo te encuentras?' }).getByRole('button').nth(3).click(); await p.waitForTimeout(600);
+  await p.reload(); await p.waitForSelector('text=¿Cómo te encuentras?'); check('cómo estás se guarda con un toque', (await p.getByRole('group', { name: '¿Cómo te encuentras?' }).getByRole('button').nth(3).getAttribute('aria-pressed')) === 'true'); await fits('hoy');
+  await nuevo('Sueño'); await p.getByLabel('Hora de acostarse').fill('23:30'); await p.getByLabel('Hora de levantarse').fill('05:00'); check('el sueño cruza la medianoche (5 h 30 min)', /5 h 30 min/.test(await text('dialog.sheet[open]'))); await fits('sueno'); await btn('Guardar sueño').click(); await closed(); await p.waitForSelector('main >> text=5 h 30 min');
+  await nav('Medicación'); await btn('Añadir', true).first().click(); await p.getByLabel('Nombre del medicamento').fill('Vitamina D'); await p.getByLabel('Dosis', { exact: true }).fill('1 cápsula'); await p.getByLabel('Nueva hora').fill('08:00'); await btn('Añadir hora').click(); await p.getByLabel('Nueva hora').fill('20:00'); await btn('Añadir hora').click(); await fits('medicamento'); await btn('Guardar medicamento').click(); await closed();
+  await p.getByLabel('Vitamina D de las 08:00, tomada', { exact: true }).click(); await p.getByLabel('Vitamina D de las 20:00, no tomada').click(); await p.waitForTimeout(500); await p.reload(); await p.getByLabel('Vitamina D de las 08:00, tomada', { exact: true }).waitFor();
+  check('las tomas se marcan y se conservan', (await p.getByLabel('Vitamina D de las 08:00, tomada', { exact: true }).getAttribute('aria-checked')) === 'true' && (await p.getByLabel('Vitamina D de las 20:00, no tomada').getAttribute('aria-pressed')) === 'true'); await fits('medicacion');
+  await nuevo('Síntoma'); await sheet().getByRole('button', { name: 'Dolor de cabeza' }).click(); await btn('Guardar síntoma').click(); await closed();
+  await nuevo('Medida'); await p.getByLabel('Valor', { exact: true }).fill('64,5'); await fits('medida'); await btn('Guardar medida').click(); await closed(); await nav('Medidas'); await p.waitForSelector('main'); await btn(/^Medidas|^Cuerpo|^Peso/).first().click().catch(() => {}); await p.waitForSelector('text=/64,5/'); check('el peso se guarda con su unidad', /64,5 kg/.test(await text())); await fits('medidas');
+  await nuevo('Medida'); await sheet().getByRole('button', { name: 'Tensión' }).click(); await p.getByLabel('Valor sistólica').fill('118'); await p.getByLabel('Valor diastólica').fill('76'); await btn('Guardar medida').click(); await closed(); await p.waitForSelector('text=/118.76/'); check('la tensión guarda las dos cifras', true);
+  await nuevo('Cita'); await p.getByLabel('Especialidad').fill('Dermatología'); await p.getByLabel('Fecha de la cita').fill(day(3)); await p.getByLabel('Preguntas').fill('¿Revisión anual?'); await btn('Guardar cita').click(); await closed(); await go('/salud?tab=citas', 'text=Dermatología');
+  await btn('Abrir cita Dermatología').click(); await p.getByLabel('Resultado de la consulta').fill('Todo bien'); await p.getByLabel('Ya he ido').check(); await btn('Guardar cita').click(); await closed(); await p.waitForSelector('text=Todo bien'); check('una cita se completa con lo que te dijeron', true); await fits('citas');
+  await nav('Más'); await p.waitForSelector('main .group'); await fits('mas'); await go('/salud?tab=sintomas', 'main >> text=Dolor de cabeza'); check('el síntoma queda en el historial', /30 días/.test(await text()));
+  await go('/salud?tab=ciclo', 'text=opcional'); check('el ciclo empieza desactivado', true); await btn('Activar el seguimiento').click(); await p.waitForSelector('text=Anotar periodo'); check('avisa de que no es anticonceptivo', /anticonceptiv/.test(await text()));
+  await go('/salud?tab=informe', 'text=Para llevar a la consulta'); await btn('Generar informe').click(); await p.waitForSelector('pre.report'); const rep = await text('pre.report'); check('el informe solo resume lo anotado', /Dolor de cabeza/.test(rep) && /no son mediciones clínicas/.test(rep), rep); await fits('informe');
+});

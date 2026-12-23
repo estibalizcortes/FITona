@@ -2,23 +2,21 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { Session } from '../core/session';
-import { Fiona } from '../shared/fiona';
+import { Hero } from '../shared/hero';
 
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Fiona],
-  styles: ['.login-head { display: flex; align-items: center; gap: .8rem; } .login-head h1 { margin: 0; }'],
+  imports: [RouterLink, Hero],
   template: `
+    <app-hero [heading]="creating() ? 'Crea tu cuenta' : 'Hola de nuevo'" [pose]="busy() ? 'waiting' : 'greeting'" [size]="132"><p>{{ creating() ? 'Y no pierdas nada si cambias de móvil.' : 'Fiona te estaba esperando.' }}</p></app-hero>
     <section>
-      <div class="login-head"><app-fiona [pose]="busy() ? 'waiting' : 'greeting'" [size]="96" label="Fiona" /><h1>{{ creating() ? 'Crear cuenta' : 'Entrar' }}</h1></div>
-      <p class="muted">Tu cuenta guarda tus alimentos, recetas y registros para que no los pierdas si cambias de móvil.</p>
       @if (busy()) { <p class="muted small" role="status">Comprobando tu contraseña de forma segura: en este servidor gratuito puede tardar hasta 20 segundos.</p> }
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       <form (submit)="submit($event)">
         <label class="field">
           <span>Correo electrónico</span>
-          <input type="email" required autocomplete="email" maxlength="254" [value]="email()" (input)="email.set($any($event.target).value)" />
+          <input type="email" required autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" [value]="email()" (input)="email.set($any($event.target).value)" />
         </label>
         <label class="field">
           <span>Contraseña</span>
@@ -31,13 +29,13 @@ import { Fiona } from '../shared/fiona';
           }
         </label>
         @if (creating()) {
-          <label class="check"><input type="checkbox" [checked]="adult()" (change)="adult.set($any($event.target).checked)" /> Soy mayor de edad.</label>
+          <label class="check"><input type="checkbox" [checked]="adult()" (change)="adult.set($any($event.target).checked)" /> <span>Soy mayor de edad.</span></label>
           <label class="check"><input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" />
-            Acepto que FITona guarde mis datos de alimentación (son datos de salud) para ofrecerme la app. Puedo descargarlos o borrarlos cuando quiera. <a routerLink="/privacidad">Ver política de privacidad</a>.</label>
+            <span>Acepto que FITona guarde mis datos de alimentación (son datos de salud) para ofrecerme la app. Puedo descargarlos o borrarlos cuando quiera. <a routerLink="/privacidad">Ver política de privacidad</a>.</span></label>
         }
         <div class="actions">
           <button type="submit" class="btn primary big" [disabled]="busy()">{{ busy() ? 'Un momento…' : (creating() ? 'Crear cuenta' : 'Entrar') }}</button>
-          <button type="button" class="btn" (click)="creating.set(!creating()); error.set('')">{{ creating() ? 'Ya tengo cuenta' : 'Crear una cuenta' }}</button>
+          <button type="button" class="link" (click)="creating.set(!creating()); error.set('')">{{ creating() ? 'Ya tengo cuenta' : 'Crear una cuenta' }}</button>
         </div>
       </form>
       <p class="muted small">Si olvidas la contraseña, pide a quien administra FITona que te ponga una nueva. Descarga tus datos desde «Yo» de vez en cuando.</p>

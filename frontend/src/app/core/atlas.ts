@@ -78,12 +78,12 @@ export function visitTitle(v: Visit): string {
   const area = provinceName(v.place) || countryName(v.country);
   return !v.city || v.city === area ? area : `${v.city}, ${area}`;
 }
-/** «4 ago – 12 ago 2025 · 9 días». Sin fecha, los viajes hechos lo dicen con naturalidad. */
+/** «4 ago – 12 ago 2025, 9 días». Sin fecha, los viajes hechos lo dicen con naturalidad. */
 export function visitDates(v: Visit): string {
   if (!v.date) return v.wish ? '' : 'Sin fecha';
   if (!v.endDate || v.endDate === v.date) return shortDate(v.date);
   const from = v.date.slice(0, 4) === v.endDate.slice(0, 4) ? shortDate(v.date).replace(/ \d{4}$/, '') : shortDate(v.date);
-  return `${from} – ${shortDate(v.endDate)} · ${Math.round((Date.parse(v.endDate) - Date.parse(v.date)) / 864e5) + 1} días`;
+  return `${from} – ${shortDate(v.endDate)}, ${Math.round((Date.parse(v.endDate) - Date.parse(v.date)) / 864e5) + 1} días`;
 }
 
 // ---------- Agenda ----------

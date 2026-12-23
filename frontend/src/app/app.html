@@ -5,9 +5,9 @@
 <div class="chrome">
 @if (session.token()) {
 <header class="topbar">
-  <a routerLink="/inicio" class="brand" aria-label="FITona, volver a todos los módulos">@if (module()) { <span aria-hidden="true">‹</span> }<img src="icons/icon-48.png" alt="" width="28" height="28" /><span [class.sr-only]="!!module()">FITona</span></a>
   @if (module(); as m) {
-    <span class="pill"><app-icon [d]="m.icon" /><span class="pill-name">{{ m.name }}</span></span>
+    <a routerLink="/inicio" class="round back" aria-label="Volver a todos los módulos"><app-icon [d]="icons.back" /></a>
+    <a class="pill" [routerLink]="m.home"><app-icon [d]="m.icon" /><span class="pill-name">{{ m.name }}</span></a>
     <span class="grow"></span>
     @if (m.id === 'food') {
     <label class="mode">
@@ -19,12 +19,10 @@
       </select>
     </label>
     }
-    <a class="search-link" routerLink="/buscar" aria-label="Abrir búsqueda global y calendario">🔍</a>
-    <a class="me-link" [routerLink]="m.me" aria-label="Yo: perfil, datos y preferencias">👤</a>
+    <a class="round" routerLink="/buscar" aria-label="Abrir búsqueda global y calendario"><app-icon [d]="icons.search" /></a>
+    <a class="round" [routerLink]="m.me" aria-label="Yo: perfil, datos y preferencias"><app-icon [d]="icons.person" /></a>
   } @else {
-    <span class="grow"></span>
-    <a class="search-link" routerLink="/buscar" aria-label="Abrir búsqueda global y calendario">🔍</a>
-    <a class="me-link" routerLink="/ajustes" aria-label="Yo: perfil, datos y preferencias">👤</a>
+    <a routerLink="/inicio" class="brand" aria-label="FITona, volver a todos los módulos"><img src="icons/icon-48.png" alt="" width="34" height="34" /><span>FITona</span></a>
   }
 </header>
 }
@@ -35,16 +33,11 @@
 </div>
 
 @if (session.token()) {
-@if (hasAdd()) {
-<button type="button" class="fab mini" (click)="openQuick()" aria-haspopup="dialog" aria-label="Registro rápido en cualquier módulo"><span aria-hidden="true">⚡</span></button>
-} @else {
-<button type="button" class="fab" (click)="openQuick()" aria-haspopup="dialog" [class.low]="!module()?.nav?.length">＋<span class="fab-text"> Registrar</span></button>
-}
 <dialog #sheet id="quick-sheet" class="quick-sheet" aria-labelledby="quick-title" (click)="closeQuick($event)">
-  <div class="between"><strong id="quick-title">¿Qué quieres registrar?</strong><button type="button" class="icon-btn" (click)="sheet.close()" aria-label="Cerrar">✕</button></div>
+  <div class="between"><strong id="quick-title">¿Qué quieres registrar?</strong><button type="button" class="round" (click)="sheet.close()" aria-label="Cerrar"><app-icon [d]="icons.close" /></button></div>
   <div class="quick-grid">
   @for (q of quickItems; track q.path) {
-    <a class="quick m-{{ q.module }}" [routerLink]="q.path" [queryParams]="q.tab ? { tab: q.tab } : null" (click)="sheet.close()"><span aria-hidden="true">{{ q.icon }}</span>{{ q.label }}</a>
+    <a class="quick m-{{ q.module }}" [routerLink]="q.path" [queryParams]="params(q)" (click)="sheet.close()"><span aria-hidden="true">{{ q.icon }}</span>{{ q.label }}</a>
   }
   </div>
 </dialog>
@@ -53,12 +46,15 @@
   <router-outlet />
 </main>
 
-@if (module(); as m) {
-@if (m.nav.length) {
-<nav class="tabbar" [attr.aria-label]="'Menú de ' + m.name">
-  @for (n of m.nav; track n.path) {
-    <a [routerLink]="n.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!n.exact }" [class.add]="n.add" [attr.aria-label]="n.aria ?? null"><span aria-hidden="true">{{ n.icon }}</span>@if (n.add) { <b>{{ n.label }}</b> } @else { {{ n.label }} }</a>
+@if (session.token()) {
+<nav class="tabbar" [attr.aria-label]="module()?.nav?.length ? 'Menú de ' + module()!.name : 'Menú general'">
+  @for (n of nav(); track n.label) {
+    @if (n.path) {
+      <a [routerLink]="n.path" [queryParams]="params(n)" [class.active]="active(n)" [attr.aria-current]="active(n) ? 'page' : null" [class.add]="n.add" [attr.aria-label]="n.aria ?? null"><span><app-icon [d]="n.icon" /></span><b>{{ n.label }}</b></a>
+    } @else {
+      <button type="button" class="add" (click)="openQuick()" aria-haspopup="dialog" [attr.aria-label]="n.aria"><span><app-icon [d]="n.icon" /></span><b>{{ n.label }}</b></button>
+    }
   }
 </nav>
 }
-}
+<app-ui-host />

@@ -1,48 +1,25 @@
-// Economía en navegador real: cuentas, movimientos, objetivo de ahorro, gráficas y exportación.
-// Uso: BASE_URL=http://localhost:4200 node e2e/economia.mjs (requiere backend + Oracle)
-import { chromium } from 'playwright';
-const BASE = process.env.BASE_URL ?? 'http://localhost:4200';
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES' })).newPage();
-let bad = 0;
-const check = (n, ok, d = '') => { console.log(`${ok ? 'OK  ' : 'FALLO'} ${n}${d ? ' — ' + d : ''}`); if (!ok) bad = 1; };
-const text = async () => (await p.locator('main').innerText()).replace(/\s+/g, ' ');
-const tab = (n) => p.getByRole('tab', { name: n }).click();
-try {
-  await p.goto(BASE); await p.getByRole('button', { name: 'Crear una cuenta' }).click();
-  await p.getByLabel('Correo electrónico').fill(`m${Date.now()}@example.com`); await p.getByLabel('Contraseña').fill('una-frase-larga-segura');
-  await p.getByLabel('Soy mayor de edad').check(); await p.getByLabel(/Acepto que FITona guarde/).check();
-  await p.getByRole('button', { name: 'Crear cuenta' }).click(); await p.waitForSelector('a.module');
-  await p.goto(BASE + '/economia'); await p.waitForSelector('text=Gastos por categoría');
-  check('el resumen vacío se muestra sin datos inventados', /Sin gastos este mes/.test(await text()));
-  // cuenta con saldo inicial
-  await p.getByLabel('Nombre de la cuenta').fill('Banco'); await p.getByLabel('Saldo inicial').fill('1.000,50'); await p.getByRole('button', { name: 'Añadir cuenta' }).click();
-  await p.waitForSelector('text=Cuenta añadida'); check('la cuenta con saldo inicial aparece', /Banco.*1\.?000,50/.test(await text()));
-  // ingreso y gastos
-  await tab('Movimientos');
-  const add = async (kind, amount, title, cat, fixed) => {
-    await p.getByRole('button', { name: kind, exact: true }).click(); await p.getByLabel('Importe', { exact: true }).fill(amount); await p.getByLabel('Concepto').fill(title);
-    if (cat) await p.getByLabel('Categoría', { exact: true }).fill(cat);
-    if (fixed) await p.getByLabel(/Gasto fijo/).check();
-    await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForSelector(`text=${title}`);
-  };
-  await add('Ingreso', '1500', 'Nómina', 'Nómina');
-  await add('Gasto', '400', 'Alquiler', 'Vivienda', true);
-  await add('Gasto', '60,25', 'Súper', 'Alimentación');
-  check('los movimientos se listan con su importe', /Nómina/.test(await text()) && /Súper/.test(await text()));
-  await tab('Resumen'); await p.waitForSelector('text=Balance del mes');
-  const r = await text();
-  check('ingresos, gastos y balance calculados por el servidor', /Ingresos 1\.?500,00/.test(r) && /Gastos 460,25/.test(r) && /Balance del mes 1\.?039,75/.test(r), r.slice(0, 160));
-  check('saldo disponible = saldo inicial + ingresos − gastos', /Saldo disponible 2\.?040,25/.test(r));
-  check('gráfica de anillo con la categoría Vivienda', (await p.locator('svg.donut circle').count()) >= 3 && /Vivienda/.test(r));
-  // objetivo de ahorro
-  await p.getByLabel('Nombre del objetivo').fill('Viaje'); await p.getByLabel('Importe objetivo').fill('500'); await p.getByRole('button', { name: 'Crear objetivo' }).click();
-  await p.waitForSelector('main >> text=Viaje'); await p.getByLabel('Aportación a Viaje').fill('125'); await p.getByRole('button', { name: 'Registrar aportación' }).click();
-  await p.waitForSelector('text=25 %'); check('una aportación a un objetivo no cuenta como gasto', /Gastos 460,25/.test(await text()));
-  // persistencia y sin desbordes
-  await p.reload(); await p.waitForSelector('text=Balance del mes'); check('los datos persisten tras recargar', /Gastos 460,25/.test(await text()));
-  for (const t of ['Movimientos', 'Resumen']) { await tab(t); await p.waitForTimeout(300);
-    if ((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 0) check(`sin desbordamiento horizontal en ${t}`, false); }
-  check('sin desbordamiento horizontal en las dos pestañas', true);
-} catch (e) { check('el recorrido se completa sin excepciones', false, String(e).slice(0, 220)); }
-await b.close(); process.exit(bad);
+// Economía: cuentas, gasto, ingreso, traspaso (no cuenta), búsqueda, ahorro, comparación, repetir, deshacer y fallo de red.
+import { day, run } from './lib.mjs';
+await run('economia', async ({ p, check, text, go, btn, nav, sheet, closed, yes, api, fits }) => {
+  const nuevo = async (que) => { await nav('Añadir'); await sheet().getByText(que, { exact: true }).click(); await p.getByLabel('Importe', { exact: true }).waitFor(); };
+  const guarda = async () => { await btn('Guardar', true).click(); await closed(); };
+  await go('/economia', 'app-hero'); await p.waitForTimeout(500); check('un mes vacío no inventa nada', !/NaN|undefined/.test(await text())); await fits('vacio');
+  await nav('Ahorro'); for (const [n, s] of [['Banco', '1.000,50'], ['Efectivo', '0']]) { await btn('Nueva', true).click(); await p.getByLabel('Nombre de la cuenta').fill(n); await p.getByLabel('Saldo inicial').fill(s); await btn('Guardar cuenta').click(); await closed(); await p.waitForSelector(`main >> text=${n}`); }
+  check('las cuentas guardan su saldo inicial', /1\.?000,50/.test(await text()));
+  await nuevo('Ingreso'); await p.getByLabel('Importe', { exact: true }).fill('1500'); await p.getByLabel('Concepto').fill('Nómina'); await p.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banco' }); await guarda();
+  await nuevo('Gasto'); await p.getByLabel('Importe', { exact: true }).fill('400'); await p.getByLabel('Concepto').fill('Alquiler'); await sheet().getByRole('button', { name: 'Vivienda' }).click(); await p.getByLabel(/Gasto fijo/).check(); await p.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banco' }); await fits('formulario'); await guarda();
+  await nuevo('Gasto'); await p.getByLabel('Importe', { exact: true }).fill('60,25'); await p.getByLabel('Concepto').fill('Mercadona'); await guarda();
+  await nuevo('Traspaso'); await p.getByLabel('Importe', { exact: true }).fill('100'); await p.getByLabel('Cuenta', { exact: true }).selectOption({ label: 'Banco' }); await p.getByLabel('Cuenta destino').selectOption({ label: 'Efectivo' }); await guarda();
+  const s = await api('GET', '/money/summary?month=' + day().slice(0, 7)); check('el traspaso no cuenta como gasto ni ingreso', s.expense === 460.25 && s.income === 1500, JSON.stringify(s).slice(0, 200));
+  await nav('Resumen'); await p.waitForSelector('text=En qué se ha ido'); check('el resumen enseña lo mismo que el servidor', /460,25/.test(await text()) && /1\.?500/.test(await text())); await fits('resumen');
+  await nav('Movimientos'); await p.waitForSelector('text=Alquiler'); check('los movimientos salen por días, con el traspaso aparte', /Banco.*Efectivo/.test(await text())); await fits('movimientos');
+  await p.getByLabel('Buscar movimientos').fill('merca'); await p.waitForFunction(() => !document.querySelector('main').innerText.includes('Alquiler')); check('buscar filtra', /Mercadona/.test(await text())); await p.getByLabel('Buscar movimientos').fill('');
+  await p.getByText('Mercadona').first().click(); await p.getByLabel('Importe', { exact: true }).fill('70'); await btn('Guardar cambios').click(); await closed(); await p.waitForSelector('main >> text=/70,00/'); check('editar un movimiento cambia el total', true);
+  await p.getByText('Mercadona').first().click(); await btn('Borrar', true).click(); await p.waitForTimeout(300); if (await p.locator('dialog.ask[open]').count()) await yes(); await p.waitForFunction(() => !document.querySelector('main').innerText.includes('Mercadona')); check('borrar un movimiento', true);
+  await nav('Ahorro'); await btn('Nuevo', true).click(); await p.getByLabel('Nombre del objetivo').fill('Viaje'); await p.getByLabel('Importe objetivo').fill('500'); await btn('Crear objetivo').click(); await closed(); await btn('Aportar a Viaje').click(); await p.getByLabel('Aportación a Viaje').fill('125'); await btn('Aportar', true).last().click(); await closed(); await p.waitForSelector('text=25 %');
+  check('aportar a un objetivo no es un gasto', (await api('GET', '/money/summary?month=' + day().slice(0, 7))).expense === 400); await fits('ahorro');
+  await api('POST', '/money/tx', { date: day(-31).slice(0, 8) + '05', kind: 'EXPENSE', amount: 12.5, category: 'Vivienda', title: 'Bombilla', fixed: false });
+  await go('/economia?tab=comparar', 'text=/12,50/'); check('comparar meses resta bien', /387,50/.test(await text()), await text()); await fits('comparar');
+  await nuevo('Gasto'); await p.getByLabel('Concepto').fill('Sin perder'); await p.getByLabel('Importe', { exact: true }).fill('5'); await p.route('**/api/v1/money/**', (r) => r.abort()); await btn('Guardar', true).click(); await sheet().getByRole('alert').waitFor();
+  check('si falla la red se avisa y no se pierde lo escrito', (await p.getByLabel('Concepto').inputValue()) === 'Sin perder'); await p.unroute('**/api/v1/money/**'); await guarda(); check('y se puede volver a guardar', true);
+});

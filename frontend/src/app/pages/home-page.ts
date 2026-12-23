@@ -6,6 +6,10 @@ import { eur } from '../core/money';
 import { Api, errorMessage } from '../core/api';
 import { HomePrefs } from '../core/home-prefs';
 import { count, shiftDate, todayIso } from '../core/format';
+import { ICONS } from '../core/icons';
+import { Hero } from '../shared/hero';
+import { Icon } from '../shared/icon';
+import { Sheet } from '../shared/sheet';
 import { Agenda } from '../shared/agenda';
 import { Fiona, FionaPose } from '../shared/fiona';
 
@@ -13,73 +17,58 @@ import { Fiona, FionaPose } from '../shared/fiona';
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Fiona, Agenda],
+  imports: [RouterLink, Fiona, Agenda, Hero, Icon, Sheet],
   template: `
+    <app-hero [heading]="greeting()" [pose]="pose()" [size]="128">
+      <p>{{ today() }}.</p>
+      @if (dayCount()) { <button type="button" class="btn" (click)="showDay()">Tienes {{ count(dayCount(), 'cosa prevista', 'cosas previstas') }}</button> }
+      @else { <p>¿Qué hacemos hoy?</p> }
+    </app-hero>
     <section class="home">
-      <header class="hello">
-        <app-fiona [pose]="pose()" [size]="112" label="Fiona saluda" />
-        <div class="bubble">
-          <h1>{{ greeting() }}</h1>
-          <p class="muted">{{ today() }} · ¿Qué hacemos hoy?</p>
-          @if (dayCount()) { <button type="button" class="hint" (click)="showDay()">Tienes {{ count(dayCount(), 'cosa prevista', 'cosas previstas') }} ↓</button> }
-        </div>
-      </header>
-
       <nav class="modules" aria-label="Módulos">
         @for (m of prefs.visible(); track m.id) {
           <a class="module m-{{ m.id }}" [routerLink]="m.home">
-            <span class="art"><app-fiona [pose]="m.pose" [size]="84" /></span>
             <strong>{{ m.name }}</strong>
-            <span class="desc">{{ m.description }}</span>
-            @if (prefs.indicators()) {
-              @if (stats()[m.id]) { <span class="stat">{{ stats()[m.id] }}</span> }
-              @else if (loading() && (m.id === 'food' || m.id === 'work')) { <span class="stat-skel skeleton" aria-hidden="true"></span> }
-            }
+            @if (prefs.indicators() && stats()[m.id]) { <span class="stat">{{ stats()[m.id] }}</span> }
+            @else if (prefs.indicators() && loading() && (m.id === 'food' || m.id === 'work')) { <span class="stat-skel skeleton" aria-hidden="true"></span> }
+            @else { <span class="desc">{{ m.description }}</span> }
+            <span class="art"><app-fiona [pose]="m.pose" [size]="92" /></span>
           </a>
         }
         @for (m of prefs.soon(); track m.id) {
-          <div class="module soon m-{{ m.id }}" aria-label="{{ m.name }}, próximamente">
-            <span class="ribbon">Próximamente</span>
-            <span class="art"><app-fiona [pose]="m.pose" [size]="84" /></span>
-            <strong>{{ m.name }}</strong>
-            <span class="desc">{{ m.description }}</span>
-          </div>
+          <div class="module soon m-{{ m.id }}" aria-label="{{ m.name }}, próximamente"><strong>{{ m.name }}</strong><span class="desc">Próximamente</span><span class="art"><app-fiona [pose]="m.pose" [size]="92" /></span></div>
         }
       </nav>
 
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (prefs.indicators()) { <app-agenda [items]="items()" [slots]="slots()" [busy]="busy()" (taken)="taken($event)" /> }
 
-      <nav class="explore" aria-label="Explorar">
-        <a class="card" routerLink="/mundo"><span aria-hidden="true">🌍</span>Mundo 3D</a>
-        <a class="card" routerLink="/agenda"><span aria-hidden="true">🗓️</span>Agenda</a>
-        <a class="card" routerLink="/conexiones"><span aria-hidden="true">🕸️</span>Conexiones</a>
+      <h2>Para mirar con calma</h2>
+      <nav class="quick-grid" aria-label="Explorar">
+        <a class="quick" routerLink="/semana"><span aria-hidden="true">📖</span><span>Tu semana</span></a>
+        <a class="quick" routerLink="/agenda"><span aria-hidden="true">🗓️</span><span>Agenda</span></a>
+        <a class="quick" routerLink="/mundo"><span aria-hidden="true">🌍</span><span>Mundo 3D</span></a>
+        <a class="quick" routerLink="/conexiones"><span aria-hidden="true">🕸️</span><span>Conexiones</span></a>
       </nav>
-
-      <div class="actions">
-        <a class="btn" routerLink="/semana">🗓️ Tu semana</a>
-        <button type="button" class="btn" [attr.aria-expanded]="editing()" (click)="editing.set(!editing())">{{ editing() ? 'Listo' : 'Personalizar' }}</button>
-      </div>
-
-      @if (editing()) {
-        <article class="card customize" aria-label="Personalizar la pantalla principal">
-          <h2>Orden y módulos visibles</h2>
-          <ul class="items">
-            @for (m of prefs.all(); track m.id; let first = $first; let last = $last) {
-              <li>
-                <span class="name" [class.off]="prefs.isHidden(m.id)">{{ m.name }}</span>
-                <button type="button" class="icon-btn" [disabled]="first" (click)="prefs.move(m.id, -1)" [attr.aria-label]="'Subir ' + m.name">↑</button>
-                <button type="button" class="icon-btn" [disabled]="last" (click)="prefs.move(m.id, 1)" [attr.aria-label]="'Bajar ' + m.name">↓</button>
-                <button type="button" class="btn" (click)="prefs.toggle(m.id)" [attr.aria-pressed]="!prefs.isHidden(m.id)">{{ prefs.isHidden(m.id) ? 'Mostrar' : 'Ocultar' }}</button>
-              </li>
-            }
-          </ul>
-          <label class="check"><input type="checkbox" [checked]="prefs.indicators()" (change)="prefs.setIndicators($any($event.target).checked)" />
-            <span>Mostrar los datos de hoy en las tarjetas y «Tu día» (solo si hay algo que contar).</span></label>
-          <p class="muted small">Estas preferencias se guardan en tu cuenta: serán las mismas en tu iPhone y en el ordenador.</p>
-        </article>
-      }
+      <div class="actions"><button type="button" class="link" (click)="editing.set(true)">Personalizar</button></div>
     </section>
+
+    @if (editing()) {
+      <app-sheet heading="Tu pantalla de inicio" (closed)="editing.set(false)">
+        <ul class="group flat">
+          @for (m of prefs.all(); track m.id; let first = $first; let last = $last) {
+            <li>
+              <button type="button" class="tick" role="checkbox" [attr.aria-checked]="!prefs.isHidden(m.id)" (click)="prefs.toggle(m.id)" [attr.aria-label]="'Mostrar ' + m.name"><app-icon [d]="icons.check" /></button>
+              <span class="open">{{ m.name }}</span>
+              <button type="button" class="round" [disabled]="first" (click)="prefs.move(m.id, -1)" [attr.aria-label]="'Subir ' + m.name">↑</button>
+              <button type="button" class="round" [disabled]="last" (click)="prefs.move(m.id, 1)" [attr.aria-label]="'Bajar ' + m.name">↓</button>
+            </li>
+          }
+        </ul>
+        <label class="check"><input type="checkbox" [checked]="prefs.indicators()" (change)="prefs.setIndicators($any($event.target).checked)" /> <span>Mostrar los datos de hoy en las tarjetas y «Tu día».</span></label>
+        <p class="muted small">Se guarda en tu cuenta: lo verás igual en el móvil y en el ordenador.</p>
+      </app-sheet>
+    }
   `,
 })
 export class HomePage {
@@ -92,7 +81,7 @@ export class HomePage {
   protected readonly slots = signal<HSlot[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly count = count;
+  protected readonly count = count; protected readonly icons = ICONS;
   protected readonly dayCount = computed(() => (this.prefs.indicators() ? agendaOf(this.items(), this.slots(), todayIso()).today.length : 0));
 
   constructor() {

@@ -13,7 +13,7 @@ export interface MGoal { id: string; name: string; target: number; dueDate: stri
 export const EXPENSE_CATEGORIES = ['Alimentación', 'Restaurantes', 'Transporte', 'Combustible', 'Vivienda', 'Facturas', 'Telefonía e Internet', 'Suscripciones', 'Ropa', 'Salud',
   'Deporte', 'Cuidado personal', 'Ocio', 'Viajes', 'Regalos', 'Trabajo', 'Caprichos', 'Otros'];
 export const INCOME_CATEGORIES = ['Nómina', 'Ingresos adicionales', 'Devoluciones', 'Suscripciones', 'Regalos', 'Otros'];
-export const PALETTE = ['#58cc02', '#1cb0f6', '#ff9600', '#ce82ff', '#ff4b4b', '#ffc800', '#2bd9c4', '#ff86d0', '#7ac70c', '#6e8cff'];
+export const PALETTE = ['#9b6ae0', '#ffb347', '#4dbdf2', '#ff8fb4', '#4fd3b3', '#ffcf3d', '#6f7fe0', '#ff9c57', '#8dd64c', '#b9b2c9'];
 const EUR = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
 export const eur = (n: number | null | undefined): string => (n === null || n === undefined ? '—' : EUR.format(n));
@@ -35,16 +35,20 @@ export function parseMoney(t: string): number {
   const n = /,/.test(s) ? Number(s.replace(/\./g, '').replace(',', '.')) : Number(s);
   return Math.round(n * 100) / 100;
 }
-/** Porcentaje 0-100+ de lo gastado sobre el presupuesto (sin dividir por 0). */
-export function pctUsed(spent: number, budget: number): number { return budget > 0 ? Math.round((spent / budget) * 100) : 0; }
-export function budgetState(spent: number, budget: number): 'ok' | 'near' | 'over' {
-  const p = pctUsed(spent, budget);
-  return p > 100 ? 'over' : p >= 80 ? 'near' : 'ok';
-}
 /** Gasto por categoría de dos meses, ordenado por la diferencia (mayor primero). */
 export function compareCategories(now: { category: string; amount: number }[], before: { category: string; amount: number }[]) {
   const of = (l: typeof now, c: string) => l.find((x) => x.category === c)?.amount ?? 0;
   return [...new Set([...now, ...before].map((x) => x.category))]
     .map((category) => ({ category, now: of(now, category), before: of(before, category), diff: Math.round((of(now, category) - of(before, category)) * 100) / 100 }))
     .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+}
+
+const EMOJI: Record<string, string> = { Alimentación: '🛒', Restaurantes: '🍽️', Transporte: '🚌', Combustible: '⛽', Vivienda: '🏠', Facturas: '💡', 'Telefonía e Internet': '📶', Suscripciones: '🔁', Ropa: '👕', Salud: '💊',
+  Deporte: '🏃', 'Cuidado personal': '🧴', Ocio: '🎟️', Viajes: '✈️', Regalos: '🎁', Trabajo: '💼', Caprichos: '🍩', Nómina: '💶', 'Ingresos adicionales': '➕', Devoluciones: '↩️', Traspaso: '🔀' };
+export function moneyIcon(category: string): string { return EMOJI[category] ?? '🏷️'; }
+/** Lo que habría que apartar cada mes para llegar a la fecha (el mes en curso cuenta); null sin fecha o si ya ha pasado. */
+export function monthlyToGoal(g: Pick<MGoal, 'remaining' | 'dueDate'>, today: string): number | null {
+  if (!g.dueDate || g.dueDate < today || g.remaining <= 0) return null;
+  const [y, m] = today.split('-').map(Number); const [y2, m2] = g.dueDate.split('-').map(Number);
+  return Math.ceil((g.remaining / ((y2 - y) * 12 + m2 - m + 1)) * 100) / 100;
 }

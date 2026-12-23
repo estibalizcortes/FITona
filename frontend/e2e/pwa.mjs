@@ -19,8 +19,8 @@ function check(name, ok, detail = '') {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Tras entrar se ve el selector de módulos: se abre Comida. «Alimentos» se alcanza desde Yo -> Mis alimentos.
 async function enterFood(page) {
-  await page.locator('a.module', { hasText: 'Comida' }).click({ timeout: 120000 });
-  await page.waitForSelector('text=Aún no hay nada registrado');
+  await page.locator('a.module', { hasText: 'Comida' }).click({ timeout: 30000 });
+  await page.waitForSelector('main >> text=Desayuno');
 }
 async function goFoods(page) {
   await page.locator('nav.tabbar a', { hasText: 'Alimentos' }).click();
@@ -29,7 +29,7 @@ async function goFoods(page) {
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, locale: 'es-ES', serviceWorkers: 'allow' });
-const page = await ctx.newPage();
+const page = await ctx.newPage(); page.setDefaultTimeout(12000);
 const consoleErrors = [];
 const wakePings = [];
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
@@ -63,11 +63,11 @@ try {
 
   // 3) Arranque bajo CSP + service worker
   await page.goto(`${BASE}/`);
-  await page.waitForSelector('h1:has-text("Entrar")');
+  await page.waitForSelector('text=Hola de nuevo');
   const csp = (await (await ctx.request.get(`${BASE}/`)).headers())['content-security-policy'] ?? '';
   check('cabecera CSP estricta (scripts solo propios) y la app arranca sin violaciones', /script-src 'self'/.test(csp) && !/script-src[^;]*unsafe/.test(csp) && !consoleErrors.some((e) => /Content Security Policy/i.test(e)), consoleErrors.filter((e) => /Content Security/i.test(e)).join(' | ').slice(0, 120));
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.reload(); await page.waitForSelector('h1:has-text("Entrar")');
+  await page.reload(); await page.waitForSelector('text=Hola de nuevo');
   await sleep(1500);
   const swState = await page.evaluate(async () => ({ controlled: !!navigator.serviceWorker.controller, active: (await navigator.serviceWorker.getRegistration())?.active?.state }));
   check('service worker activo y controlando la página', swState.controlled && swState.active === 'activated', JSON.stringify(swState));
@@ -87,11 +87,11 @@ try {
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await enterFood(page);
   check('crear cuenta y entrar bajo CSP + service worker (con el backend de otro dominio)', true);
-  await page.reload(); await page.waitForSelector('text=Aún no hay nada registrado');
+  await page.reload(); await page.waitForSelector('main >> text=Desayuno');
   const sess = await page.evaluate(() => JSON.parse(localStorage.getItem('fitona.session') ?? 'null'));
   check('la sesión sobrevive a cerrar y reabrir (token guardado en el dispositivo)', !!sess?.token && sess.email === mail);
   await page.evaluate(() => localStorage.setItem('fitona.session', '{"token":"basura <script>","email":1}'));
-  await page.reload(); await page.waitForSelector('h1:has-text("Entrar")');
+  await page.reload(); await page.waitForSelector('text=Hola de nuevo');
   check('un valor de sesión corrupto o manipulado se descarta y se pide entrar de nuevo', (await page.evaluate(() => localStorage.getItem('fitona.session'))) === null);
   await page.getByLabel('Correo electrónico').fill(mail);
   await page.getByLabel('Contraseña').fill('una-frase-larga-segura');
@@ -101,7 +101,7 @@ try {
 
   // 5) Auditoría de cachés: nada privado
   await goFoods(page);
-  await page.getByLabel('Buscar').fill('manzana'); await page.waitForSelector('.result');
+  await page.getByLabel('Buscar').fill('manzana'); await page.waitForSelector('main .group a.open');
   await page.locator('nav.tabbar a', { hasText: 'Recetas' }).click(); await sleep(800);
   const audit = await page.evaluate(async (tok) => {
     const out = { caches: 0, entries: 0, apiUrls: [], leaks: [] };
@@ -131,7 +131,7 @@ try {
   await page.getByLabel('Buscar').fill('pera');
   await page.waitForSelector('.conn[data-notice="waking"]', { timeout: 9000 });
   check('si el servidor tarda, aviso real con Fiona «despertando al servidor» (no bloquea la app)', (await page.locator('nav.tabbar').count()) === 1);
-  await page.waitForSelector('.result', { timeout: 20000 });
+  await page.waitForSelector('main .group a.open', { timeout: 20000 });
   await page.waitForFunction(() => !document.querySelector('.conn'), null, { timeout: 15000 });
   check('el aviso desaparece cuando el servidor responde', true);
   await ctx.unroute('**/api/v1/status'); await ctx.unroute('**/api/v1/foods?**');
@@ -166,18 +166,19 @@ try {
   }
 
   // 9) Cierre de sesión
-  await page.locator('a.me-link').click();
+  await page.getByRole('link', { name: /^Yo: perfil/ }).click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
-  await page.waitForSelector('h1:has-text("Entrar")');
+  await page.waitForTimeout(400); if (await page.locator('dialog.ask[open]').count()) await page.locator('dialog.ask[open] .ask-actions button').last().click();
+  await page.waitForSelector('text=Hola de nuevo');
   check('cerrar sesión borra el token del dispositivo', (await page.evaluate(() => localStorage.getItem('fitona.session'))) === null);
 
   // 10) iPhone: tarjeta de instalación y captura
   const iphone = await browser.newContext({ ...devices['iPhone 15'], locale: 'es-ES' });
   const ip = await iphone.newPage();
-  await ip.goto(`${BASE}/entrar`); await ip.waitForSelector('h1:has-text("Entrar")');
+  await ip.goto(`${BASE}/entrar`); await ip.waitForSelector('text=Hola de nuevo');
   await ip.getByLabel('Correo electrónico').fill(mail); await ip.getByLabel('Contraseña').fill('una-frase-larga-segura');
-  await ip.getByRole('button', { name: 'Entrar', exact: true }).click(); await ip.locator('a.module', { hasText: 'Comida' }).click({ timeout: 120000 }); await ip.waitForSelector('nav.tabbar');
-  await ip.locator('a.me-link').click();
+  await ip.getByRole('button', { name: 'Entrar', exact: true }).click(); await ip.locator('a.module', { hasText: 'Comida' }).click({ timeout: 30000 }); await ip.waitForSelector('nav.tabbar');
+  await ip.getByRole('link', { name: /^Yo: perfil/ }).click();
   await ip.waitForSelector('text=Añadir a pantalla de inicio');
   check('en iPhone se explican los pasos «Compartir → Añadir a pantalla de inicio»', true);
   await ip.screenshot({ path: `${SHOTS}/pwa-iphone-yo.png` });
@@ -186,7 +187,7 @@ try {
   const real = consoleErrors.filter((e) => !/status of (400|401)|ERR_INTERNET_DISCONNECTED|Failed to load resource|net::ERR/.test(e));
   check('sin errores inesperados en la consola', real.length === 0, real.join(' | ').slice(0, 200));
 } catch (e) {
-  check('el recorrido se completa sin excepciones', false, String(e).split('\n')[0]);
+  check('el recorrido se completa sin excepciones', false, String(e).split('\n').slice(0, 9).join(' ') + (e.stack?.match(/pwa\.mjs:\d+/)?.[0] ?? ''));
   await page.screenshot({ path: `${SHOTS}/pwa-error.png` }).catch(() => {});
 } finally {
   await browser.close();

@@ -5,7 +5,7 @@ const RUNS = Number(process.env.RUNS ?? 5);
 const br = await chromium.launch();
 const ctx0 = await br.newContext({ viewport: { width: 393, height: 852 }, locale: 'es-ES' });
 const p0 = await ctx0.newPage();
-await p0.goto(BASE); await p0.waitForSelector('h1:has-text("Entrar")');
+await p0.goto(BASE); await p0.waitForSelector('text=Hola de nuevo');
 await p0.getByRole('button', { name: 'Crear una cuenta' }).click();
 await p0.getByLabel('Correo electrónico').fill(`perf${Date.now()}@example.com`);
 await p0.getByLabel('Contraseña').fill('una-frase-larga-segura');
@@ -26,7 +26,7 @@ for (let i = 0; i < RUNS; i++) {
   await p.waitForSelector('a.module'); const ui = Date.now() - t0;
   await p.waitForLoadState('networkidle'); const idle = Date.now() - t0;
   const t1 = Date.now();
-  await p.locator('a.module', { hasText: 'Comida' }).click(); await p.waitForSelector('text=Aún no hay nada registrado'); const hoy = Date.now() - t1;
+  await p.locator('a.module', { hasText: 'Comida' }).click(); await p.waitForSelector('main >> text=Desayuno'); const hoy = Date.now() - t1;
   rows.push({ ui, idle, hoy, api, stat, kb: Math.round(bytes / 1024) });
   await ctx.close();
 }

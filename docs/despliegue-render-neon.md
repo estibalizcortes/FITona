@@ -48,7 +48,7 @@ Tamaño: ~14 MB (límite gratuito 0,5 GB). Neon se «duerme» tras unos minutos 
 | `FITONA_REGISTRATION_OPEN` | `true` | pon `false` cuando hayas creado tus cuentas: nadie más podrá registrarse |
 | `FITONA_CORS_ENABLED` | `true` | |
 | `FITONA_CORS_ORIGINS` | `https://TU-FRONTEND.onrender.com` | URL exacta del sitio estático, sin `/` final |
-| `GEMINI_API_KEY` | *(opcional)* clave de https://aistudio.google.com/apikey | activa «¿Qué has comido?» con foto. Sin ella el texto se interpreta en el servidor y las fotos no se aceptan. Nivel gratuito de Google: puede usar los datos para mejorar sus productos (cada persona lo acepta antes de usarlo) |
+| `GEMINI_API_KEY` | *(opcional)* clave de https://aistudio.google.com/apikey | activa la lectura de fotos en todos los módulos. Sin ella el texto se interpreta en el servidor y las fotos no se aceptan. Nivel gratuito de Google: puede usar los datos para mejorar sus productos (cada persona lo acepta antes de usarlo) |
 | `GEMINI_MODEL` | *(opcional)* `gemini-2.5-flash-lite` | cámbialo si Google retira ese modelo; se comprueba en https://ai.google.dev/gemini-api/docs/pricing |
 | `JAVA_OPTS` | `-Xms32m -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError` | memoria |
 | **No definir** `FITONA_AUTH_DEV_ENABLED` | | (= false; si no, cualquiera entraría con una cabecera) |

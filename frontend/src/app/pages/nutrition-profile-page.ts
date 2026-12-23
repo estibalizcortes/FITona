@@ -5,7 +5,7 @@ import { EnergyTargetResult, NutritionProfile } from '../core/models';
 
 /** Mensajes (sin culpa) para los avisos que devuelve el motor de cálculo. */
 const NOTES: Record<string, string> = {
-  FLOOR_APPLIED: 'Para no quedarte corta/o de energía, el objetivo no baja del mínimo de seguridad (1.200 kcal en mujeres, 1.500 en hombres).',
+  FLOOR_APPLIED: 'Para no que no te falte energía, el objetivo no baja del mínimo de seguridad (1.200 kcal en mujeres, 1.500 en hombres).',
   LOW_BMI_NO_DEFICIT: 'Con tu peso y altura actuales no se recomienda un déficit: el objetivo es de mantenimiento. Si te preocupa tu peso, habla con un profesional sanitario.',
   TARGET_NOT_BELOW: 'Tu peso objetivo no es menor que el actual, así que no se aplica déficit.',
   TARGET_BELOW_HEALTHY_BMI: 'Tu peso objetivo queda por debajo de un rango saludable (IMC < 18,5). Conviene hablarlo con un profesional sanitario.',
@@ -17,7 +17,7 @@ const NOTES: Record<string, string> = {
   imports: [RouterLink],
   template: `
     <section>
-      <h1>Perfil nutricional</h1>
+      <div class="between head"><h1>Perfil nutricional</h1></div>
       <p class="muted">Con estos datos FITona estima cuántas calorías te orientan cada día. Es una referencia, no una obligación.</p>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       <form (submit)="save($event)" [attr.inert]="loading() ? '' : null" [attr.aria-busy]="loading()">
@@ -45,7 +45,7 @@ const NOTES: Record<string, string> = {
           </select></label>
         <label class="field"><span>Tipo de trabajo</span>
           <select aria-label="Tipo de trabajo" [value]="p().jobType" (change)="set('jobType', $any($event.target).value)">
-            <option value="DESK" [selected]="p().jobType === 'DESK'">De escritorio (sentada/o)</option>
+            <option value="DESK" [selected]="p().jobType === 'DESK'">De escritorio (casi siempre en una silla)</option>
             <option value="ON_FEET" [selected]="p().jobType === 'ON_FEET'">De pie o con movimiento ligero</option>
             <option value="PHYSICAL" [selected]="p().jobType === 'PHYSICAL'">Físico (esfuerzo)</option>
           </select></label>
@@ -62,12 +62,12 @@ const NOTES: Record<string, string> = {
       @if (result(); as r) {
         <article class="card" aria-live="polite">
           <h2>Tu objetivo orientativo</h2>
-          <p class="big-number"><strong>≈ {{ r.target }} kcal</strong> al día</p>
-          <ul class="items">
-            <li class="between"><span>Metabolismo basal</span><span>≈ {{ r.bmr }} kcal</span></li>
-            <li class="between"><span>Mantenimiento (con tu actividad)</span><span>≈ {{ r.maintenance }} kcal</span></li>
-            @if (r.deficit > 0) { <li class="between"><span>Déficit aplicado</span><span>≈ {{ r.deficit }} kcal</span></li> }
-            <li class="between"><span>IMC actual</span><span>{{ r.bmi }}</span></li>
+          <p><strong class="huge">≈ {{ r.target }} kcal</strong> al día</p>
+          <ul class="cats">
+            <li><span>Metabolismo basal</span><span>≈ {{ r.bmr }} kcal</span></li>
+            <li><span>Mantenimiento (con tu actividad)</span><span>≈ {{ r.maintenance }} kcal</span></li>
+            @if (r.deficit > 0) { <li><span>Déficit aplicado</span><span>≈ {{ r.deficit }} kcal</span></li> }
+            <li><span>IMC actual</span><span>{{ r.bmi }}</span></li>
           </ul>
           @for (n of r.notes; track n) { <p class="warn" role="note">{{ noteText(n) }}</p> }
           <p class="muted small">Estimación con la fórmula de Mifflin-St Jeor y tu actividad, el trabajo y el deporte como promedio semanal (no se «compensa» día a día). No es consejo médico ni dietético.</p>
@@ -78,7 +78,7 @@ const NOTES: Record<string, string> = {
         <h2>Mis objetivos diarios</h2>
         @if (tg(); as t) {
           <ul class="small">@for (x of t.explanation; track $index) { <li>{{ x }}</li> }</ul>
-          <p>Ahora uso: <strong>{{ t.effective.kcal ?? '—' }} kcal · P {{ t.effective.proteinG ?? '—' }} g · H {{ t.effective.carbsG ?? '—' }} g · G {{ t.effective.fatG ?? '—' }} g</strong></p>
+          <p>Ahora uso: <strong>{{ t.effective.kcal ?? '—' }} kcal, proteínas {{ t.effective.proteinG ?? '—' }} g, hidratos {{ t.effective.carbsG ?? '—' }} g, grasas {{ t.effective.fatG ?? '—' }} g</strong></p>
           <p class="muted small">Si cambias algo a mano, queda fijado hasta que pulses «Volver al cálculo automático». No se sobrescribe solo.</p>
           <div class="row">
             <label class="field"><span>Energía (kcal)</span><input type="text" inputmode="numeric" aria-label="Objetivo de energía" [value]="gK()" (input)="gK.set($any($event.target).value)" /></label>
@@ -124,13 +124,15 @@ export class NutritionProfilePage implements OnInit {
   protected async save(ev: Event): Promise<void> {
     ev.preventDefault();
     this.saving.set(true); this.error.set('');
-    try { this.result.set((await this.api.saveNutritionProfile(this.p())).target); void this.loadTargets(); } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
+    try { this.result.set((await this.api.saveNutritionProfile(this.p())).target); await this.loadTargets(false); } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
   }
 
-  private async loadTargets(): Promise<void> {
+  /** Guardar el perfil no cambia lo fijado a mano: entonces no se tocan los campos, que pueden estar a medio escribir. */
+  private async loadTargets(fields = true): Promise<void> {
     try {
       const t = await this.api.raw<NonNullable<ReturnType<typeof this.tg>>>('GET', '/nutrition/targets');
       this.tg.set(t);
+      if (!fields) return;
       const m = t.manual; this.gK.set(m.kcal?.toString() ?? ''); this.gP.set(m.proteinG?.toString() ?? ''); this.gC.set(m.carbsG?.toString() ?? ''); this.gF.set(m.fatG?.toString() ?? '');
     } catch { /* sin objetivos: la pantalla sigue con el perfil */ }
   }

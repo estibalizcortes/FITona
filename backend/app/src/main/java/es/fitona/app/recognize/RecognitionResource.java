@@ -4,8 +4,6 @@ import es.fitona.app.api.FoodDto;
 import es.fitona.app.api.PortionDto;
 import es.fitona.app.api.ProblemMapper;
 import es.fitona.app.catalog.FoodService;
-import es.fitona.app.infra.Db;
-import es.fitona.app.infra.Ids;
 import es.fitona.app.security.CurrentUser;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -20,13 +18,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.math.BigDecimal;
-import java.util.ArrayDeque;
-import java.util.Base64;
-import java.util.Deque;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * «¿Qué has comido?»: interpreta un texto o una foto y PROPONE alimentos del catálogo con cantidades. No guarda nada:
@@ -40,10 +32,6 @@ public class RecognitionResource {
 
     private static final String CONSENT_CODE = "AI_SHARE_PHOTOS";
     private static final String CONSENT_VERSION = "photo-1";
-    private static final int MAX_IMAGE_BYTES = 1_400_000;
-    private static final int MAX_AI_CALLS_PER_HOUR = 20;
-    // shortcut: contador en memoria de esta instancia (se pierde al reiniciar); pasar a tabla si hay varias instancias.
-    private static final Map<UUID, Deque<Long>> AI_CALLS = new ConcurrentHashMap<>();
 
     public record Request(
             @Size(max = 500) String text,
@@ -68,7 +56,7 @@ public class RecognitionResource {
     FoodService foods;
 
     @Inject
-    Db db;
+    AiGate gate;
 
     @Inject
     CurrentUser user;
@@ -76,20 +64,20 @@ public class RecognitionResource {
     @GET
     @Path("/status")
     public Status status() {
-        return new Status(gemini.enabled(), consent());
+        return new Status(gemini.enabled(), gate.consent(CONSENT_CODE));
     }
 
     @POST
     @Path("/consent")
     public Status grant() {
-        if (!consent()) setConsent("TRUE");
+        gate.setConsent(CONSENT_CODE, CONSENT_VERSION, true);
         return status();
     }
 
     @DELETE
     @Path("/consent")
     public Status withdraw() {
-        if (consent()) setConsent("FALSE");
+        gate.setConsent(CONSENT_CODE, CONSENT_VERSION, false);
         return status();
     }
 
@@ -101,17 +89,10 @@ public class RecognitionResource {
 
         byte[] image = null;
         if (hasImage) {
-            if (req.mimeType() == null) throw new IllegalArgumentException("Falta el tipo de imagen.");
-            try {
-                image = Base64.getDecoder().decode(req.image());
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("La imagen no es válida.");
-            }
-            if (image.length > MAX_IMAGE_BYTES) throw new IllegalArgumentException("La foto es demasiado grande.");
-            if (!matchesMime(image, req.mimeType())) throw new IllegalArgumentException("La imagen no es válida.");
+            image = AiGate.decode(req.image(), req.mimeType());
         }
 
-        boolean ai = gemini.enabled() && consent();
+        boolean ai = gemini.enabled() && gate.consent(CONSENT_CODE);
         if (image != null && !ai) {
             return gemini.enabled()
                     ? ProblemMapper.problem(403, "Falta tu permiso", "Para interpretar fotos acepta antes que se envíen a Google (Gemini).")
@@ -121,7 +102,7 @@ public class RecognitionResource {
         List<MealGuesser.Guess> guesses = null;
         String source = "AI";
         if (ai) {
-            if (!allowAiCall(user.id())) {
+            if (!gate.allowCall()) {
                 return ProblemMapper.problem(429, "Demasiadas consultas", "Has llegado al límite de consultas de IA por hora. Escribe lo que has comido o inténtalo más tarde.");
             }
             try {
@@ -166,17 +147,6 @@ public class RecognitionResource {
         return food.portions().stream().filter(p -> unitCode.equals(p.unitCode())).findFirst().orElse(null);
     }
 
-    /** La cabecera real del archivo debe corresponder al tipo declarado (no se acepta cualquier cosa como «imagen»). */
-    private static boolean matchesMime(byte[] b, String mime) {
-        if (b.length < 12) return false;
-        return switch (mime) {
-            case "image/jpeg" -> (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF;
-            case "image/png" -> (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
-            case "image/webp" -> b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P';
-            default -> false;
-        };
-    }
-
     /** Hasta 3 alimentos del catálogo con datos nutricionales: primero el nombre entero y, si no hay, sus palabras largas. */
     private List<FoodDto> candidates(String name) {
         for (String q : MealGuesser.searchQueries(name)) {
@@ -187,28 +157,4 @@ public class RecognitionResource {
         return List.of();
     }
 
-    private static boolean allowAiCall(UUID u) {
-        Deque<Long> calls = AI_CALLS.computeIfAbsent(u, k -> new ArrayDeque<>());
-        long now = System.currentTimeMillis();
-        synchronized (calls) {
-            while (!calls.isEmpty() && now - calls.peekFirst() > 3_600_000L) calls.pollFirst();
-            if (calls.size() >= MAX_AI_CALLS_PER_HOUR) return false;
-            calls.addLast(now);
-            return true;
-        }
-    }
-
-    /** Estado vigente = última decisión (las retiradas son filas nuevas con GRANTED = FALSE). */
-    private boolean consent() {
-        Boolean granted = db.queryOne("SELECT GRANTED FROM USER_CONSENTS WHERE USER_ID = ? AND CONSENT_CODE = '" + CONSENT_CODE
-                + "' ORDER BY DECIDED_AT DESC, ID DESC FETCH FIRST 1 ROWS ONLY",
-                ps -> ps.setBytes(1, Ids.toRaw(user.id())), rs -> rs.getBoolean(1));
-        return Boolean.TRUE.equals(granted);
-    }
-
-    private void setConsent(String granted) {
-        db.update("INSERT INTO USER_CONSENTS (USER_ID, CONSENT_CODE, POLICY_VERSION, GRANTED, DECISION_SOURCE) VALUES (?, '"
-                + CONSENT_CODE + "', '" + CONSENT_VERSION + "', " + granted + ", 'FEATURE_PROMPT')",
-                ps -> ps.setBytes(1, Ids.toRaw(user.id())));
-    }
 }

@@ -1,125 +1,101 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
+import { Ui } from '../core/ui';
 import { Food, FoodCategory, FoodRequest, NutrientKey, Portion, Reference } from '../core/models';
 import { per100, reliability } from '../core/format';
+import { ICONS } from '../core/icons';
+import { Values, numOf } from '../core/photo';
+import { Icon } from '../shared/icon';
+import { PhotoSheet } from '../shared/photo-sheet';
 
-const FIELDS: { key: NutrientKey; label: string; unit: string; hint?: string }[] = [
-  { key: 'energyKcal', label: 'Energía', unit: 'kcal', hint: 'Si lo dejas vacío se calcula con los factores de la UE a partir de los macros.' },
-  { key: 'proteinG', label: 'Proteínas', unit: 'g' },
-  { key: 'carbsG', label: 'Hidratos de carbono', unit: 'g', hint: 'Disponibles (sin fibra), como en la etiqueta.' },
-  { key: 'sugarsG', label: 'de los cuales azúcares', unit: 'g' },
-  { key: 'fatG', label: 'Grasas', unit: 'g' },
-  { key: 'satFatG', label: 'de las cuales saturadas', unit: 'g' },
-  { key: 'fiberG', label: 'Fibra', unit: 'g' },
-  { key: 'saltG', label: 'Sal', unit: 'g' },
-  { key: 'alcoholG', label: 'Alcohol', unit: 'g' },
+const comma = (n: number): string => String(n).replace('.', ',');
+const FIELDS: { key: NutrientKey; label: string; unit: string; sub?: boolean }[] = [
+  { key: 'energyKcal', label: 'Energía', unit: 'kcal' }, { key: 'fatG', label: 'Grasas', unit: 'g' }, { key: 'satFatG', label: 'de las cuales saturadas', unit: 'g', sub: true },
+  { key: 'carbsG', label: 'Hidratos de carbono', unit: 'g' }, { key: 'sugarsG', label: 'de los cuales azúcares', unit: 'g', sub: true }, { key: 'fiberG', label: 'Fibra', unit: 'g' },
+  { key: 'proteinG', label: 'Proteínas', unit: 'g' }, { key: 'saltG', label: 'Sal', unit: 'g' }, { key: 'alcoholG', label: 'Alcohol', unit: 'g' },
 ];
+/** Qué campo de la etiqueta fotografiada va a cada nutriente. */
+const FROM_LABEL: [string, NutrientKey][] = [['kcal', 'energyKcal'], ['protein', 'proteinG'], ['carbs', 'carbsG'], ['sugars', 'sugarsG'], ['fat', 'fatG'], ['satFat', 'satFatG'], ['fiber', 'fiberG'], ['salt', 'saltG']];
 
 @Component({
   selector: 'app-food-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [Icon, PhotoSheet, RouterLink],
   template: `
     <section>
-      <h1>{{ catalog() ? (catalog()!.icon || '🍽️') + ' ' + catalog()!.displayName : (editing() ? 'Editar alimento' : (basedOnFood() ? 'Tus valores para ' + basedOnFood()!.name : 'Crear alimento')) }}</h1>
+      <div class="between head"><h1>{{ catalog() ? (catalog()!.icon || '🍽️') + ' ' + catalog()!.displayName : (editing() ? 'Editar alimento' : (basedOnFood() ? 'Tus valores para ' + basedOnFood()!.name : 'Crear alimento')) }}</h1></div>
 
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @for (w of warnings(); track w) { <p class="warn" role="status">{{ w }}</p> }
-      @if (saved()) {
-        <div class="ok" role="status">
-          Alimento guardado. <a routerLink="/registrar">Registrarlo en una comida</a> ·
-          <a routerLink="/alimentos">Ver alimentos</a>
-        </div>
-      }
+      @if (saved()) { <div class="tip" role="status"><div><strong>Alimento guardado.</strong></div><a class="btn" routerLink="/registrar" [queryParams]="{ food: savedId() }">Registrarlo</a></div> }
 
       @if (catalog(); as c) {
-        <article class="card">
-          <p class="muted">Alimento del catálogo{{ c.categoryName ? ' · ' + c.categoryName : '' }}. No se puede editar, pero puedes poner <strong>tus propios valores</strong> (los del producto que compras) y se usarán en tu lugar.</p>
-          @if (c.hasNutrients) {
-            <p class="warn">Valores aproximados, sin verificar ({{ reliabilityLabel(c) }}).</p>
-            <ul class="items">
-              @for (f of fields; track f.key) { <li class="between"><span>{{ f.label }}</span><strong>{{ value100(c, f.key) }} {{ c.per100[f.key] === null || c.per100[f.key] === undefined ? '' : f.unit }}</strong></li> }
-            </ul>
-          } @else {
-            <p class="warn">Este alimento aún no tiene datos nutricionales. Puedes ponerle los tuyos o apuntarlo sin cifras.</p>
-          }
-          <div class="actions">
-            <a class="btn primary" routerLink="/registrar" [queryParams]="{ food: c.variantId }">Registrar en el diario</a>
-            <a class="btn" routerLink="/alimentos/nuevo" [queryParams]="{ basedOn: c.variantId }">Poner mis valores</a>
-            <a class="btn" routerLink="/alimentos">Volver</a>
-          </div>
-        </article>
+        @if (c.hasNutrients) {
+          <article class="card label-card">
+            <div class="between"><h2>Por 100 g</h2><strong class="huge">{{ value100(c, 'energyKcal') }} kcal</strong></div>
+            <ul class="cats">@for (f of fields.slice(1); track f.key) { <li><span [class.sub]="f.sub">{{ f.label }}</span><strong>{{ value100(c, f.key) }} {{ c.per100[f.key] === null || c.per100[f.key] === undefined ? '' : f.unit }}</strong></li> }</ul>
+          </article>
+          <p class="muted">Valores aproximados, sin verificar ({{ reliabilityLabel(c) }}). Si el que compras es distinto, pon los suyos: se usarán solo para ti.</p>
+        } @else { <p class="warn">Este alimento aún no tiene datos nutricionales. Puedes ponerle los tuyos o apuntarlo sin cifras.</p> }
+        <a class="btn primary big" routerLink="/registrar" [queryParams]="{ food: c.variantId }">Registrar en el diario</a>
+        <div class="actions"><a class="btn" routerLink="/alimentos/nuevo" [queryParams]="{ basedOn: c.variantId }">Poner mis valores</a><a class="link" routerLink="/alimentos">Volver</a></div>
       } @else {
-      @if (editing() && id()) { <p><a class="btn primary" routerLink="/registrar" [queryParams]="{ food: id() }">Registrar en el diario</a></p> }
+      @if (editing() && id() && !saved()) { <a class="btn" routerLink="/registrar" [queryParams]="{ food: id() }">Registrar en el diario</a> }
       @if (basedOnFood()) { <p class="muted">Se usará <strong>en lugar del alimento del catálogo</strong>, solo para ti. Si luego borras el tuyo, vuelve el del catálogo.</p> }
-      <p class="muted">Valores <strong>por 100 g</strong>. Deja vacío lo que no sepas: «sin dato» no es lo mismo que 0.</p>
+      <button type="button" class="quick wide solo" (click)="photo.set(true)"><span aria-hidden="true">📸</span><span>Fotografiar la etiqueta<small>Relleno los valores y tú los revisas</small></span></button>
       <form (submit)="submit($event)" [attr.inert]="loading() ? '' : null" [attr.aria-busy]="loading()">
-        <label class="field">
-          <span>Nombre</span>
-          <input type="text" required maxlength="150" [value]="name()" (input)="name.set($any($event.target).value)" />
-        </label>
-
-        <label class="field">
-          <span>Categoría</span>
+        <label class="field"><span>Nombre</span><input type="text" required maxlength="150" [value]="name()" (input)="name.set($any($event.target).value)" /></label>
+        <label class="field"><span>Categoría</span>
           <select aria-label="Categoría" [value]="category()" (change)="category.set($any($event.target).value)">
             <option value="">Sin categoría</option>
             @for (c of categories(); track c.code) { <option [value]="c.code" [selected]="c.code === category()">{{ c.icon }} {{ c.name }}</option> }
-          </select>
-        </label>
+          </select></label>
 
-        <fieldset>
-          <legend>Nutrientes por 100 g</legend>
+        <article class="card label-card">
+          <h2>Por 100 g</h2>
+          <p class="muted small">Deja vacío lo que no sepas: «sin dato» no es lo mismo que 0. Sin calorías, las calculo con los macros.</p>
           @for (f of fields; track f.key) {
-            <label class="field">
-              <span>{{ f.label }} ({{ f.unit }})</span>
-              <input type="number" inputmode="decimal" min="0" step="any" [value]="values()[f.key] ?? ''"
-                     (input)="setValue(f.key, $any($event.target).value)" />
-              @if (f.hint) { <small class="muted">{{ f.hint }}</small> }
-            </label>
+            <label class="label-row"><span [class.sub]="f.sub">{{ f.label }}</span>
+              <input type="text" inputmode="decimal" [attr.aria-label]="f.label + ' (' + f.unit + ')'" placeholder="—" [value]="values()[f.key] ?? ''" (input)="setValue(f.key, $any($event.target).value)" /><span>{{ f.unit }}</span></label>
           }
-        </fieldset>
+        </article>
 
-        <label class="field">
-          <span>Densidad (g/ml), solo para líquidos</span>
-          <input type="number" inputmode="decimal" min="0.1" max="3" step="any" [value]="density()" (input)="density.set($any($event.target).value)" />
-          <small class="muted">Permite usar mililitros y litros. Si no la sabes, déjala vacía.</small>
-        </label>
-
-        <fieldset>
-          <legend>Medidas caseras (opcional)</legend>
+        <details class="card" [open]="portions().length > 0 || !!density()">
+          <summary>Medidas caseras y líquidos</summary>
           @for (p of portions(); track $index) {
-            <div class="row">
-              <label class="field">
-                <span>Unidad</span>
-                <select aria-label="Unidad de la medida" [value]="p.unitCode" (change)="setPortion($index, 'unitCode', $any($event.target).value)">
-                  @for (u of householdUnits(); track u.code) { <option [value]="u.code" [selected]="u.code === p.unitCode">{{ u.singular }}</option> }
-                </select>
-              </label>
-              <label class="field">
-                <span>Gramos de 1 unidad</span>
-                <input type="number" min="0" step="any" [value]="p.grams" (input)="setPortion($index, 'grams', $any($event.target).value)" />
-              </label>
-              <button type="button" class="link danger" (click)="removePortion($index)">Quitar</button>
+            <div class="portion">
+              <span>1</span>
+              <select aria-label="Unidad de la medida" [value]="p.unitCode" (change)="setPortion($index, 'unitCode', $any($event.target).value)">
+                @for (u of householdUnits(); track u.code) { <option [value]="u.code" [selected]="u.code === p.unitCode">{{ u.singular }}</option> }
+              </select>
+              <label class="grams"><input type="text" inputmode="decimal" aria-label="Gramos de 1 unidad" [value]="p.grams" (input)="setPortion($index, 'grams', $any($event.target).value)" /><span>g</span></label>
+              <button type="button" class="icon-btn" (click)="removePortion($index)" aria-label="Quitar medida"><app-icon [d]="icons.close" /></button>
             </div>
           }
-          <button type="button" class="btn" (click)="addPortion()">Añadir medida (1 huevo = 60 g…)</button>
-        </fieldset>
+          <button type="button" class="btn" (click)="addPortion()">Añadir medida</button>
+          <label class="field"><span>Densidad (g/ml), solo para líquidos</span><input type="text" inputmode="decimal" [value]="density()" (input)="density.set($any($event.target).value)" />
+            <small class="muted">Permite apuntarlo en mililitros. Si no la sabes, déjala vacía.</small></label>
+        </details>
 
-        <div class="actions">
-          <button type="submit" class="btn primary big" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar alimento' }}</button>
-          @if (editing()) { <button type="button" class="btn danger" (click)="remove()">{{ overridesCatalog() ? 'Quitar mis valores (volver al catálogo)' : 'Borrar alimento' }}</button> }
-        </div>
+        <button type="submit" class="btn primary big" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar alimento' }}</button>
+        @if (editing()) { <div class="actions"><button type="button" class="link danger" (click)="remove()">{{ overridesCatalog() ? 'Quitar mis valores (volver al catálogo)' : 'Borrar alimento' }}</button></div> }
       </form>
       }
     </section>
+    @if (photo()) { <app-photo-sheet kind="LABEL" [save]="useLabel" (closed)="photo.set(false)" /> }
   `,
 })
 export class FoodFormPage implements OnInit {
   readonly id = input<string | undefined>();
   /** Variante del catálogo para la que se ponen valores propios (query param ?basedOn=). */
   readonly basedOn = input<string | undefined>();
+  /** ?foto=1: entra directamente a fotografiar la etiqueta. */
+  readonly foto = input<string | undefined>();
+  protected readonly photo = linkedSignal(() => !!this.foto());
+  protected readonly icons = ICONS;
   private readonly api = inject(Api);
+  private readonly ui = inject(Ui);
   private readonly router = inject(Router);
 
   protected readonly fields = FIELDS;
@@ -177,10 +153,10 @@ export class FoodFormPage implements OnInit {
 
   private fillValues(f: Food): void {
     const v: Partial<Record<NutrientKey, string>> = {};
-    for (const k of FIELDS) { const x = f.per100[k.key]; if (x !== null && x !== undefined) v[k.key] = String(x); }
+    for (const k of FIELDS) { const x = f.per100[k.key]; if (x !== null && x !== undefined) v[k.key] = comma(x); }
     this.values.set(v);
-    this.density.set(f.densityGPerMl ? String(f.densityGPerMl) : '');
-    this.portions.set(f.portions.map((p: Portion) => ({ unitCode: p.unitCode, grams: String(p.grams) })));
+    this.density.set(f.densityGPerMl ? comma(f.densityGPerMl) : '');
+    this.portions.set(f.portions.map((p: Portion) => ({ unitCode: p.unitCode, grams: comma(p.grams) })));
   }
 
   protected setValue(key: NutrientKey, raw: string): void { this.values.update((v) => ({ ...v, [key]: raw })); }
@@ -194,28 +170,33 @@ export class FoodFormPage implements OnInit {
     this.portions.update((p) => p.map((x, idx) => (idx === i ? { ...x, [field]: raw } : x)));
   }
 
-  private num(s: string | undefined): number | null {
-    if (s === undefined || s.trim() === '') return null;
-    const n = Number(s);
-    return Number.isFinite(n) ? n : null;
-  }
+  protected savedId(): number | null { return this.variantId; }
+  /** Pasa lo revisado de la foto al formulario. Lo que la etiqueta no traía no pisa lo que ya hubiera escrito. */
+  protected readonly useLabel = async (l: Values): Promise<void> => {
+    const read = Object.fromEntries(FROM_LABEL.filter(([k]) => l[k]?.trim()).map(([k, n]) => [n, l[k].trim()]));
+    this.values.update((v) => ({ ...v, ...read }));
+    if (!this.name() && l['name']?.trim()) this.name.set([l['name'].trim(), l['brand']?.trim()].filter(Boolean).join(', '));
+    if (l['servingG']?.trim() && !this.portions().length) this.portions.set([{ unitCode: 'SERVING', grams: l['servingG'].trim() }]);
+  };
 
   private request(): FoodRequest {
     const per100: FoodRequest['per100'] = {};
-    for (const f of FIELDS) per100[f.key] = this.num(this.values()[f.key]);
+    for (const f of FIELDS) per100[f.key] = numOf(this.values()[f.key]);
     return {
       name: this.name().trim(),
       per100,
       categoryCode: this.category() || null,
       basedOnVariantId: this.variantId ? null : (this.basedOnFood()?.variantId ?? null),
-      densityGPerMl: this.num(this.density()),
-      portions: this.portions().filter((p) => this.num(p.grams) !== null)
-        .map((p) => ({ unitCode: p.unitCode, grams: this.num(p.grams)!, precision: 'APPROXIMATE' })),
+      densityGPerMl: numOf(this.density()),
+      portions: this.portions().filter((p) => numOf(p.grams) !== null)
+        .map((p) => ({ unitCode: p.unitCode, grams: numOf(p.grams)!, precision: 'APPROXIMATE' })),
     };
   }
 
   protected async submit(ev: Event): Promise<void> {
     ev.preventDefault();
+    const bad = [...FIELDS.filter((f) => Number.isNaN(numOf(this.values()[f.key]))).map((f) => f.label), ...(Number.isNaN(numOf(this.density())) ? ['Densidad'] : []), ...(this.portions().some((p) => Number.isNaN(numOf(p.grams))) ? ['Medidas caseras'] : [])];
+    if (bad.length) { this.error.set(`Escribe solo números en: ${bad.join(', ').toLowerCase()}.`); window.scrollTo({ top: 0 }); return; }
     this.saving.set(true); this.error.set(''); this.warnings.set([]); this.saved.set(false);
     try {
       const r = this.variantId ? await this.api.updateFood(this.variantId, this.request()) : await this.api.createFood(this.request());
@@ -224,11 +205,11 @@ export class FoodFormPage implements OnInit {
       this.warnings.set(r.warnings);
       this.saved.set(true);
       this.fill(r.food);
-    } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); }
+    } catch (e) { this.error.set(errorMessage(e)); } finally { this.saving.set(false); window.scrollTo({ top: 0 }); }
   }
 
   protected async remove(): Promise<void> {
-    if (!this.variantId || !confirm('¿Borrar este alimento? Los registros del diario ya guardados no cambian.')) return;
+    if (!this.variantId || !await this.ui.confirm('¿Borrar este alimento? Los registros del diario ya guardados no cambian.')) return;
     try { await this.api.deleteFood(this.variantId); await this.router.navigate(['/alimentos']); }
     catch (e) { this.error.set(errorMessage(e)); }
   }

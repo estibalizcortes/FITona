@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoursText, sleepMinutes } from './health';
+import { hoursText, nightBar, parseTimes, sleepMinutes, usualTime } from './health';
 
 describe('health', () => {
   it('calcula el sueño cruzando la medianoche', () => {
@@ -11,5 +11,19 @@ describe('health', () => {
   it('muestra horas legibles y sin dato cuando falta', () => {
     expect(hoursText(450)).toBe('7 h 30 min');
     expect(hoursText(null)).toBe('—');
+  });
+  it('propone la hora habitual solo con tres noches y entiende la madrugada', () => {
+    expect(usualTime(['23:30', '00:30'])).toBeNull();
+    expect(usualTime(['23:30', '00:30', '00:00'])).toBe('00:00');
+  });
+  it('dibuja la noche entre las 20:00 y las 12:00 y deja fuera una siesta', () => {
+    expect(nightBar('20:00', '12:00')).toEqual({ top: 0, height: 100 });
+    expect(nightBar('00:00', '08:00')).toEqual({ top: 25, height: 50 });
+    expect(nightBar('16:00', '17:00')).toBeNull();
+  });
+  it('lee horas escritas de varias formas y rechaza las que no lo son', () => {
+    expect(parseTimes('21:00, 9:00 21:00')).toEqual(['09:00', '21:00']);
+    expect(parseTimes('')).toEqual([]);
+    expect(parseTimes('cada 8 horas')).toBeNull();
   });
 });

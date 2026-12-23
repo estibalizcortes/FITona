@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
+import { Ui } from '../core/ui';
 import { todayIso } from '../core/format';
 import { WorkKind } from '../core/models';
 import { KIND_NAMES, MAX_BODY } from '../core/work';
@@ -12,9 +13,15 @@ import { KIND_NAMES, MAX_BODY } from '../core/work';
   imports: [RouterLink],
   template: `
     <section>
-      <h1>{{ id() ? 'Editar registro' : 'Registrar' }}</h1>
+      <h1>{{ id() ? 'Editar nota' : 'Nueva nota' }}</h1>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       <form (submit)="save($event)" [attr.inert]="id() && !loaded() ? '' : null">
+        <label class="field"><span class="sr-only">Título</span>
+          <input type="text" maxlength="200" aria-label="Título" placeholder="Título (opcional)" [value]="title()" (input)="title.set($any($event.target).value)" /></label>
+        <label class="field"><span class="sr-only">Texto</span>
+          <textarea class="paper" required maxlength="20000" aria-label="Texto" [value]="body()" (input)="body.set($any($event.target).value)"
+            placeholder="Escribe una nota o pega aquí un texto"></textarea>
+          @if (body().length > max * .9) { <small class="muted">Quedan {{ max - body().length }} caracteres</small> }</label>
         <div class="row">
           <label class="field"><span>Fecha</span>
             <input type="date" required aria-label="Fecha" [value]="date()" (input)="date.set($any($event.target).value)" (change)="date.set($any($event.target).value)" /></label>
@@ -23,17 +30,11 @@ import { KIND_NAMES, MAX_BODY } from '../core/work';
               @for (k of kinds; track k[0]) { <option [value]="k[0]" [selected]="k[0] === kind()">{{ k[1] }}</option> }
             </select></label>
         </div>
-        <label class="field"><span>Título (opcional)</span>
-          <input type="text" maxlength="200" aria-label="Título" [value]="title()" (input)="title.set($any($event.target).value)" /></label>
-        <label class="field"><span>Texto</span>
-          <textarea rows="12" required maxlength="20000" aria-label="Texto" [value]="body()" (input)="body.set($any($event.target).value)"
-            placeholder="Escribe una nota, un resumen o pega aquí un texto o un prompt…"></textarea>
-          <small class="muted">{{ body().length }} / {{ max }} caracteres</small></label>
+        <button type="submit" class="btn primary big" [disabled]="saving() || !body().trim() || (!!id() && !loaded())">{{ saving() ? 'Guardando…' : (!!id() && !loaded()) ? 'Cargando…' : 'Guardar' }}</button>
         <div class="actions">
-          <button type="submit" class="btn primary big" [disabled]="saving() || !body().trim() || (!!id() && !loaded())">{{ saving() ? 'Guardando…' : (!!id() && !loaded()) ? 'Cargando…' : 'Guardar' }}</button>
-          @if (body().trim()) { <button type="button" class="btn" (click)="copy()">{{ copied() ? 'Copiado ✓' : 'Copiar texto' }}</button> }
-          @if (id()) { <button type="button" class="btn danger" (click)="remove()">Borrar</button> }
+          @if (body().trim()) { <button type="button" class="btn" (click)="copy()">{{ copied() ? 'Copiado' : 'Copiar texto' }}</button> }
           <a class="btn" routerLink="/trabajo">Cancelar</a>
+          @if (id()) { <button type="button" class="link danger" (click)="remove()">Borrar</button> }
         </div>
       </form>
     </section>
@@ -43,6 +44,7 @@ export class WorkAddPage implements OnInit {
   readonly id = input<string | undefined>();
   readonly dateParam = input<string | undefined>(undefined, { alias: 'date' });
   private readonly api = inject(Api);
+  private readonly ui = inject(Ui);
   private readonly router = inject(Router);
   protected readonly kinds = Object.entries(KIND_NAMES);
   protected readonly max = MAX_BODY;
@@ -77,7 +79,7 @@ export class WorkAddPage implements OnInit {
   }
 
   protected async remove(): Promise<void> {
-    if (!confirm('¿Borrar este registro? No se puede deshacer.')) return;
+    if (!await this.ui.confirm('¿Borrar esta nota? No se puede deshacer.')) return;
     try { await this.api.deleteWorkEntry(this.id()!); await this.router.navigate(['/trabajo']); } catch (e) { this.error.set(errorMessage(e)); }
   }
 

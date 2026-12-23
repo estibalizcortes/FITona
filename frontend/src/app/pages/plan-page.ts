@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { newUuid } from '../core/identity';
-import { count, todayIso } from '../core/format';
+import { dec, shiftDate, shortDate, showQty, todayIso } from '../core/format';
+import { ICONS } from '../core/icons';
+import { Hero } from '../shared/hero';
+import { Icon } from '../shared/icon';
 import { NutritionProfileResponse, PlanCandidate, PlanChosen, PlanOption, PlanSlot } from '../core/models';
 
 interface SlotState { option: PlanOption | null; origin: 'FIXED' | 'CHOSEN' | 'SUGGESTED' | null; alternatives: PlanOption[]; logged: boolean; logId: string }
@@ -17,74 +20,63 @@ const fresh = (): Record<PlanSlot, SlotState> => ({ BREAKFAST: empty(), LUNCH: e
 @Component({
   selector: 'app-plan-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [Hero, Icon, RouterLink],
   template: `
-    <section>
-      <h1>Plan del día</h1>
-      <p class="muted">Elige las comidas que ya tienes claras y FITona sugiere el resto para acercarte a tu objetivo. Es solo una propuesta: nada se registra hasta que pulses «Añadir al diario».</p>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    <app-hero heading="Plan del día" pose="cooking" [size]="104">
+      @if (target()) { <strong class="huge">≈ {{ dec(total()) }} kcal</strong><p>de unas {{ dec(target()) }} de referencia</p> }
+      @else { <p>Elige lo que tengas claro y te sugiero el resto.</p> }
+    </app-hero>
+    <div class="datebar">
+      <button type="button" class="ghost" (click)="changeDate(shift(date(), -1))" aria-label="Día anterior"><app-icon [d]="icons.back" /></button>
+      <div class="date"><strong>{{ day() }}</strong><input type="date" aria-label="Fecha del plan" [value]="date()" (change)="changeDate($any($event.target).value)" /></div>
+      <button type="button" class="ghost" (click)="changeDate(shift(date(), 1))" aria-label="Día siguiente"><app-icon [d]="icons.next" /></button>
+    </div>
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (loaded() && !profile()) {
+      <article class="card">
+        <label class="field"><span>¿Cuántas kcal quieres como referencia?</span><input type="text" inputmode="numeric" maxlength="4" placeholder="Entre 800 y 6000" aria-label="Kcal del día" [value]="manual()" (input)="manual.set($any($event.target).value)" /></label>
+        <p class="muted small">O <a routerLink="/yo/perfil">calcúlalas con tu perfil</a>.</p>
+      </article>
+    }
 
-      <label class="field"><span>Fecha</span>
-        <input type="date" aria-label="Fecha del plan" [value]="date()" (change)="changeDate($any($event.target).value)" /></label>
-
-      <article class="card goal">
-        @if (profile(); as g) {
-          <h2>Objetivo ≈ {{ g.target.target }} kcal</h2>
-          <p class="muted small">Según tu <a routerLink="/yo/perfil">perfil nutricional</a>.</p>
-        } @else if (loaded()) {
-          <p>Sin perfil nutricional: indica las kcal del día o <a routerLink="/yo/perfil">calcula tu objetivo</a>.</p>
-          <label class="field"><span>Kcal del día</span>
-            <input type="number" inputmode="numeric" min="800" max="6000" aria-label="Kcal del día" [value]="manual()" (input)="manual.set($any($event.target).value)" /></label>
+    @for (slot of order; track slot) {
+      <article class="card slot" [attr.data-slot]="slot">
+        <div class="between"><h2><span aria-hidden="true">{{ icon[slot] }}</span> {{ names[slot] }}</h2>
+          @switch (slots()[slot].origin) { @case ('FIXED') { <span class="muted small">Ya en el diario</span> } @case ('SUGGESTED') { <span class="chip-static">Sugerencia</span> } @case ('CHOSEN') { <span class="muted small">Lo eliges tú</span> } }</div>
+        @if (slots()[slot].option; as o) {
+          <div class="between"><strong>{{ o.kind === 'FIXED' ? 'Registrado' : o.title }}</strong><strong class="kcal">≈ {{ dec(o.kcal) }} kcal</strong></div>
+          @if (slots()[slot].origin !== 'FIXED') {
+            <div class="stepper">
+              <button type="button" class="icon-btn" (click)="servings(slot, -0.25)" [attr.aria-label]="'Menos ración de ' + names[slot]">−</button>
+              <span>{{ qty(o.servings) }} {{ o.servings === 1 ? 'ración' : 'raciones' }}</span>
+              <button type="button" class="icon-btn" (click)="servings(slot, 0.25)" [attr.aria-label]="'Más ración de ' + names[slot]">＋</button>
+              @if (slots()[slot].origin === 'SUGGESTED' && slots()[slot].alternatives.length > 1) { <button type="button" class="link" (click)="another(slot)">Otra opción</button> }
+              @if (slots()[slot].origin === 'CHOSEN') { <button type="button" class="link" (click)="clear(slot)" [attr.aria-label]="'Quitar de ' + names[slot]">Quitar</button> }
+            </div>
+            @if (slots()[slot].logged) { <p class="ok" role="status">Añadido al diario</p> }
+            @else { <button type="button" class="btn" (click)="log(slot)" [disabled]="busy()">Añadir al diario</button> }
+          }
+        }
+        @if (slots()[slot].origin !== 'FIXED') {
+          <label class="field"><span class="sr-only">{{ slots()[slot].option ? 'Cambiar por…' : 'Elegir receta' }}</span>
+            <select [attr.aria-label]="'Elegir para ' + names[slot]" (change)="pick(slot, $any($event.target).value); $any($event.target).value = ''">
+              <option value="" selected>{{ slots()[slot].option ? 'Cambiar por…' : 'Elegir receta…' }}</option>
+              @for (c of candidatesFor(slot); track c.kind + (c.key ?? c.recipeId)) { <option [value]="(c.kind === 'TEMPLATE' ? 'T:' + c.key : 'R:' + c.recipeId)">{{ c.title }} (≈ {{ c.kcalPerServing }} kcal)</option> }
+            </select></label>
         }
       </article>
+    }
 
-      @for (slot of order; track slot) {
-        <article class="card slot" [attr.data-slot]="slot">
-          <header class="card-head"><h2>{{ names[slot] }}</h2>
-            @if (slots()[slot].origin === 'FIXED') { <span class="muted small">ya registrado en el diario</span> }
-            @else if (slots()[slot].origin === 'SUGGESTED') { <span class="muted small">sugerido</span> }
-            @else if (slots()[slot].origin === 'CHOSEN') { <span class="muted small">elegido por ti</span> }
-          </header>
-          @if (slots()[slot].option; as o) {
-            <p><strong>{{ o.title }}</strong><br />
-              <span class="muted">≈ {{ o.kcal }} kcal@if (o.kind !== 'FIXED') { · {{ count(o.servings, 'ración', 'raciones') }} }</span></p>
-            @if (slots()[slot].origin !== 'FIXED') {
-              <div class="actions">
-                <button type="button" class="btn" (click)="servings(slot, -0.25)" [attr.aria-label]="'Menos ración de ' + names[slot]">− ración</button>
-                <button type="button" class="btn" (click)="servings(slot, 0.25)" [attr.aria-label]="'Más ración de ' + names[slot]">+ ración</button>
-                @if (slots()[slot].origin === 'SUGGESTED' && slots()[slot].alternatives.length > 1) {
-                  <button type="button" class="btn" (click)="another(slot)">Otra opción</button>
-                }
-                @if (slots()[slot].origin === 'CHOSEN') { <button type="button" class="btn" (click)="clear(slot)">Quitar</button> }
-                @if (slots()[slot].logged) { <span class="ok" role="status">Añadido al diario ✓</span> }
-                @else { <button type="button" class="btn primary" (click)="log(slot)" [disabled]="busy()">Añadir al diario</button> }
-              </div>
-            }
-          }
-          @if (slots()[slot].origin !== 'FIXED') {
-            <label class="field"><span>{{ slots()[slot].option ? 'Cambiar por…' : 'Elegir receta' }}</span>
-              <select [attr.aria-label]="'Elegir para ' + names[slot]" (change)="pick(slot, $any($event.target).value); $any($event.target).value = ''">
-                <option value="" selected>{{ slots()[slot].option ? 'Cambiar por…' : 'Elegir receta…' }}</option>
-                @for (c of candidatesFor(slot); track c.kind + (c.key ?? c.recipeId)) {
-                  <option [value]="(c.kind === 'TEMPLATE' ? 'T:' + c.key : 'R:' + c.recipeId)">{{ c.title }} (≈ {{ c.kcalPerServing }} kcal)</option>
-                }
-              </select></label>
-          }
-        </article>
-      }
-
-      <div class="actions"><button type="button" class="btn primary big" (click)="suggest()" [disabled]="busy() || !target()">Sugerir el resto</button></div>
-      @if (message()) { <p class="muted" role="status" aria-live="polite">{{ message() }}</p> }
-      @if (target()) {
-        <article class="card day"><div class="between"><span>Plan del día</span><strong>≈ {{ total() }} kcal</strong></div>
-          <div class="between"><span class="muted">Objetivo</span><span class="muted">≈ {{ target() }} kcal</span></div></article>
-      }
-      <p><a routerLink="/hoy" [queryParams]="{ date: date() }">‹ Ver el día en «Hoy»</a></p>
-    </section>
+    <button type="button" class="btn primary big" (click)="suggest()" [disabled]="busy() || !target()">Sugerir el resto</button>
+    @if (!target()) { <p class="muted small">Para sugerir necesito una referencia de calorías.</p> }
+    @if (message()) { <p class="muted" role="status" aria-live="polite">{{ message() }}</p> }
+    <p class="muted small">Es solo una propuesta: nada se registra hasta que pulses «Añadir al diario». <a routerLink="/hoy" [queryParams]="{ date: date() }">Ver el día</a></p>
   `,
 })
 export class PlanPage implements OnInit {
-  protected readonly count = count;
+  protected readonly dec = dec; protected readonly qty = showQty; protected readonly shift = shiftDate; protected readonly icons = ICONS;
+  protected readonly icon: Record<PlanSlot, string> = { BREAKFAST: '☕', LUNCH: '🍲', SNACK: '🥪', DINNER: '🌙' };
+  protected readonly day = computed(() => { const d = shortDate(this.date()); return d.charAt(0).toUpperCase() + d.slice(1); });
   private readonly api = inject(Api);
   protected readonly order = ORDER;
   protected readonly names = SLOT_NAMES;
@@ -98,7 +90,7 @@ export class PlanPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly loaded = signal(false);
 
-  protected readonly target = computed(() => this.profile()?.target.target ?? (Number(this.manual()) >= 800 ? Number(this.manual()) : 0));
+  protected readonly target = computed(() => this.profile()?.target.target ?? (Number(this.manual()) >= 800 && Number(this.manual()) <= 6000 ? Number(this.manual()) : 0));
   protected readonly total = computed(() => ORDER.reduce((s, k) => s + (this.slots()[k].option?.kcal ?? 0), 0));
 
   async ngOnInit(): Promise<void> {

@@ -41,7 +41,7 @@ import { WTask } from '../core/workspace';
       @if (chosen(); as n) {
         <article class="card" role="status">
           <h2>{{ n.label }}</h2>
-          <p class="muted small">{{ n.kind }} · {{ near().size - 1 }} conexiones</p>
+          <p class="muted small">{{ n.kind }} con {{ near().size - 1 }} conexiones</p>
           <a class="btn primary" [routerLink]="n.route">Abrir</a>
         </article>
       }

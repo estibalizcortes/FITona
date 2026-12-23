@@ -9,7 +9,9 @@ import { Prefs } from '../core/prefs';
 import { SSession, durationText } from '../core/sport';
 import { WeekData, average, daysWith, mondayOf, topCategory, total, weekDays } from '../core/week';
 import { WTask } from '../core/workspace';
-import { Fiona } from '../shared/fiona';
+import { ICONS } from '../core/icons';
+import { Hero } from '../shared/hero';
+import { Icon } from '../shared/icon';
 
 const EMPTY: WeekData = { meals: null, sport: null, sleep: null, spending: null, work: null, care: null };
 
@@ -17,19 +19,15 @@ const EMPTY: WeekData = { meals: null, sport: null, sleep: null, spending: null,
 @Component({
   selector: 'app-week-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Fiona],
+  imports: [Hero, Icon, RouterLink],
   template: `
+    <app-hero heading="Tu semana" [pose]="hasData() ? 'celebrating' : 'resting'"><p aria-live="polite">{{ intro() }}</p></app-hero>
     <section>
-      <header class="hello">
-        <app-fiona [pose]="hasData() ? 'celebrating' : 'resting'" [size]="96" />
-        <div class="bubble"><h1>Tu semana</h1><p class="muted" aria-live="polite">{{ intro() }}</p></div>
-      </header>
       <div class="datebar">
-        <button type="button" class="ghost" (click)="go(-7)" aria-label="Semana anterior">‹</button>
+        <button type="button" class="ghost" (click)="go(-7)" aria-label="Semana anterior"><app-icon [d]="icons.back" /></button>
         <div class="date"><strong>{{ range() }}</strong></div>
-        <button type="button" class="ghost" [disabled]="isCurrent()" (click)="go(7)" aria-label="Semana siguiente">›</button>
+        <button type="button" class="ghost" [disabled]="isCurrent()" (click)="go(7)" aria-label="Semana siguiente"><app-icon [d]="icons.next" /></button>
       </div>
-
       <ul class="week-grid">
         @for (d of days(); track d.date; let i = $index) {
           <li [class.today]="d.date === today" [class.future]="d.date > today" [attr.aria-label]="title(d.date) + ': ' + (d.marks.length ? count(d.marks.length, 'módulo con anotaciones', 'módulos con anotaciones') : 'sin anotaciones')">
@@ -65,7 +63,7 @@ const EMPTY: WeekData = { meals: null, sport: null, sleep: null, spending: null,
 export class WeekPage {
   private readonly api = inject(Api);
   protected readonly prefs = inject(Prefs);
-  protected readonly today = todayIso();
+  protected readonly today = todayIso(); protected readonly icons = ICONS;
   protected readonly letters = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   protected readonly count = count; protected readonly eur = eur; protected readonly hours = hoursText; protected readonly title = dayTitle; protected readonly days7 = daysWith;
   private readonly monday = signal(mondayOf(this.today));
@@ -73,7 +71,7 @@ export class WeekPage {
   protected readonly w = signal<WeekData>(EMPTY);
 
   protected readonly isCurrent = computed(() => this.monday() === mondayOf(this.today));
-  protected readonly range = computed(() => { const f = (d: string) => shortDate(d, '0000-01-01').replace(/ \d{4}$/, ''); return `${f(this.monday())} – ${f(shiftDate(this.monday(), 6))}`; });
+  protected readonly range = computed(() => { const f = (d: string) => shortDate(d, '0000-01-01').replace(/ \d{4}$/, ''); return `${f(this.monday())} a ${f(shiftDate(this.monday(), 6))}`; });
   protected readonly days = computed(() => weekDays(this.monday(), this.w()));
   protected readonly hasData = computed(() => Object.values(this.w()).some((x) => x?.length));
   protected readonly failed = computed(() => Object.values(this.w()).some((x) => x === null));
@@ -82,7 +80,7 @@ export class WeekPage {
   protected readonly spent = computed(() => total((this.w().spending ?? []).map((x) => x.amount)));
   protected readonly top = computed(() => topCategory(this.w().spending ?? []));
   protected readonly moved = computed(() => { const m = total((this.w().sport ?? []).map((x) => x.minutes)); return m === null ? 'Sin duración anotada' : durationText(m); });
-  protected readonly km = computed(() => { const k = total((this.w().sport ?? []).map((x) => x.km)); return k === null ? '' : ` · ${dec(k)} km`; });
+  protected readonly km = computed(() => { const k = total((this.w().sport ?? []).map((x) => x.km)); return k === null ? '' : ` y ${dec(k)} km`; });
   protected readonly intro = computed(() => {
     if (this.loading()) return 'Un momento, la estoy juntando…';
     if (!this.hasData()) return this.failed() ? 'Ahora mismo no puedo consultarla.' : 'Aquí no hay nada anotado, y no pasa nada.';

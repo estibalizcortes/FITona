@@ -11,33 +11,36 @@ import { HSlot } from '../core/health';
   imports: [RouterLink],
   template: `
     @if (today().length + next().length) {
-      <article class="card agenda" [attr.aria-label]="heading()">
+      <section class="agenda" [attr.aria-label]="heading()">
         <h2>{{ heading() }}</h2>
         @if (today().length) {
-          <ul class="items">
+          <ul class="group">
             @for (r of today(); track $index) {
               <li>
-                <span class="when">{{ r.time ?? '—' }}</span>
                 @if (r.slot; as s) {
-                  <a routerLink="/salud" [queryParams]="{ tab: 'medicacion' }"><strong>💊 {{ s.name }}</strong>@if (s.dose) { <span class="muted small">{{ s.dose }}</span> }</a>
-                  <button type="button" class="btn" [disabled]="busy()" (click)="taken.emit(s)" [attr.aria-label]="'Marcar como tomada: ' + s.name + ', ' + s.time">Tomada</button>
+                  <span class="blob" aria-hidden="true">💊</span>
+                  <a class="open" routerLink="/salud" [queryParams]="{ tab: 'medicacion' }"><span>{{ s.name }}</span><small>{{ s.time }}{{ s.dose ? ', ' + s.dose : '' }}</small></a>
+                  <button type="button" class="chip" [disabled]="busy()" (click)="taken.emit(s)" [attr.aria-label]="'Marcar como tomada: ' + s.name + ', ' + s.time">Tomada</button>
                 } @else if (r.item; as i) {
-                  <a [routerLink]="link(i)[0]" [queryParams]="link(i)[1]"><strong>{{ icon(i) }} {{ title(i) }}</strong> <span class="muted small">{{ i.kind }}{{ i.date < iso ? ' · era para ' + day(i.date) : '' }}</span></a>
+                  <span class="blob" aria-hidden="true">{{ icon(i) }}</span>
+                  <a class="open" [routerLink]="link(i)[0]" [queryParams]="link(i)[1]"><span>{{ title(i) }}</span><small>{{ i.kind }}{{ i.date < iso ? ', era para ' + day(i.date) : '' }}</small></a>
+                  @if (r.time) { <span class="side">{{ r.time }}</span> }
                 }
               </li>
             }
           </ul>
-        } @else { <p class="muted small">Hoy no hay nada previsto.</p> }
+        } @else { <p class="muted">Hoy no hay nada previsto.</p> }
         @if (next().length) {
           <h3>Próximos días</h3>
-          <ul class="items">
+          <ul class="group">
             @for (i of next(); track $index) {
-              <li><span class="when">{{ day(i.date) }}</span>
-                <a [routerLink]="link(i)[0]" [queryParams]="link(i)[1]"><strong>{{ icon(i) }} {{ title(i) }}</strong> <span class="muted small">{{ i.kind }}{{ i.time ? ' · ' + i.time : '' }}</span></a></li>
+              <li><span class="blob" aria-hidden="true">{{ icon(i) }}</span>
+                <a class="open" [routerLink]="link(i)[0]" [queryParams]="link(i)[1]"><span>{{ title(i) }}</span><small>{{ i.kind }}</small></a>
+                <span class="side per">{{ day(i.date) }}@if (i.time) { <small>{{ i.time }}</small> }</span></li>
             }
           </ul>
         }
-      </article>
+      </section>
     }
   `,
 })

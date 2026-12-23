@@ -9,7 +9,7 @@ import { Fiona, FionaPose } from '../shared/fiona';
   imports: [RouterLink, Fiona],
   template: `
     <section>
-      <h1>Mi Fiona</h1>
+      <div class="between head"><h1>Mi Fiona</h1></div>
       <p class="muted">Fiona es un Pionus senilis: cabeza azul con frente y garganta blancas, cuerpo verde y plumas rojas bajo la cola. Estos son sus gestos en FITona. Pronto podrás personalizarla.</p>
       <div class="poses">
         @for (p of poses; track p.pose) {
@@ -21,7 +21,7 @@ import { Fiona, FionaPose } from '../shared/fiona';
   `,
   styles: [`
     .poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .8rem; margin: 1rem 0; }
-    .pose { margin: 0; text-align: center; background: var(--surface); border: 2px solid var(--border); border-radius: 22px; box-shadow: 0 4px 0 var(--border); padding: .8rem .4rem .6rem; }
+    .pose { margin: 0; text-align: center; background: var(--surface); border-radius: 24px; padding: .8rem .4rem .6rem; }
     figcaption { font-weight: 800; margin-top: .3rem; }
   `],
 })

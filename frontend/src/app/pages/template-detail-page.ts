@@ -2,38 +2,34 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { count, showQty, unitLabel } from '../core/format';
+import { ICONS } from '../core/icons';
+import { Icon } from '../shared/icon';
 import { TemplateDetail, Unit } from '../core/models';
 
 @Component({
   selector: 'app-template-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   template: `
     <section>
+      <a class="link back-link" routerLink="/recetas"><app-icon [d]="icons.back" />Recetas</a>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (t(); as r) {
         <h1>{{ r.title }}</h1>
-        <p class="muted">Receta típica · {{ count(r.servings, 'ración', 'raciones') }}</p>
+        <p class="muted">Receta típica, salen {{ count(r.servings, 'ración', 'raciones') }}.</p>
         @if (r.description) { <p>{{ r.description }}</p> }
         <h2>Ingredientes</h2>
-        <ul class="items">
-          @for (i of r.ingredients; track $index) {
-            <li>{{ i.food }} <span class="muted">· {{ qty(i.quantity) }} {{ unit(i.unit, i.quantity) }}@if (i.note) { · {{ i.note }} }</span></li>
-          }
-        </ul>
+        <ul class="group ingredients">@for (i of r.ingredients; track $index) { <li><div class="open"><span>{{ i.food }}</span>@if (i.note) { <small>{{ i.note }}</small> }</div><span class="side">{{ qty(i.quantity) }} {{ unit(i.unit, i.quantity) }}</span></li> }</ul>
         <h2>Pasos</h2>
-        <ol class="steps">@for (s of r.steps; track $index) { <li>{{ s }}</li> }</ol>
+        <ol class="cook">@for (s of r.steps; track $index) { <li>{{ s }}</li> }</ol>
         <p class="muted small">Los tiempos y temperaturas son orientativos: ajústalos a tu aparato y comprueba siempre que los alimentos estén bien hechos por dentro.</p>
-        <div class="actions">
-          <button type="button" class="btn primary big" (click)="copy()" [disabled]="busy()">Adaptar y guardar en mis recetas</button>
-        </div>
-      }
-      <p><a routerLink="/recetas">‹ Todas las recetas</a></p>
+        <button type="button" class="btn primary big" (click)="copy()" [disabled]="busy()">Adaptarla y guardarla</button>
+      } @else if (!error()) { <div class="skeleton skel-card" aria-label="Cargando"></div> }
     </section>
   `,
 })
 export class TemplateDetailPage implements OnInit {
-  protected readonly count = count;
+  protected readonly count = count; protected readonly icons = ICONS;
   readonly key = input.required<string>();
   private readonly api = inject(Api);
   private readonly router = inject(Router);

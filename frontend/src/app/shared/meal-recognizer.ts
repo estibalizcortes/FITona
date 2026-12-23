@@ -3,6 +3,9 @@ import { Api, errorMessage } from '../core/api';
 import { shrinkImage } from '../core/image';
 import { DraftItem, ProposalRow, measureText, rowsFromProposal, rowsToDraft, withFood, withGrams } from '../core/recognize';
 import { RecognitionStatus } from '../core/models';
+import { ICONS } from '../core/icons';
+import { Fiona } from './fiona';
+import { Icon } from './icon';
 
 /**
  * «¿Qué has comido?»: la persona escribe o hace una foto, la app PROPONE alimentos de su catálogo con cantidades y ella
@@ -11,105 +14,57 @@ import { RecognitionStatus } from '../core/models';
 @Component({
   selector: 'app-meal-recognizer',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Fiona, Icon],
   template: `
-    <article class="card recognizer">
-      <h2><span aria-hidden="true">✨</span> ¿Qué has comido?</h2>
-      <p class="muted small">Cuéntalo o haz una foto del plato: te propongo los alimentos y tú ajustas y confirmas.</p>
-
-      <label class="field">
-        <span>Escríbelo</span>
-        <input type="text" maxlength="500" autocomplete="off" [value]="text()" (input)="text.set($any($event.target).value)"
-               placeholder="p. ej. guisantes con taquitos de jamón" />
-      </label>
-
-      <div class="photo-pick">
-        <label class="btn photo-btn" [class.off]="!canPhoto()">
-          <span aria-hidden="true">📷</span><span>Hacer foto</span>
-          <input type="file" accept="image/*" capture="environment" aria-label="Hacer foto del plato" [disabled]="!canPhoto()" (change)="onFile($event)" />
-        </label>
-        <label class="btn photo-btn" [class.off]="!canPhoto()">
-          <span aria-hidden="true">🖼️</span><span>Elegir de la galería</span>
-          <input type="file" accept="image/*" aria-label="Elegir foto de la galería" [disabled]="!canPhoto()" (change)="onFile($event)" />
-        </label>
-        @if (file()) { <span class="muted small">{{ file()?.name }}</span> <button type="button" class="link" (click)="file.set(null)">Quitar foto</button> }
-      </div>
-      @if (!canPhoto() && status()) {
-        <p class="muted small" role="note">{{ status()?.available ? 'Para usar fotos, da primero tu permiso más abajo.' : 'Fotos desactivadas: falta configurar la clave de IA en el servidor.' }}</p>
-      }
-
-      @if (status(); as s) {
-        @if (!s.available) {
-          <p class="muted small">Las fotos no están activadas en este servidor. El texto se interpreta con tu catálogo, sin inventar calorías.</p>
-        } @else if (!s.consent) {
-          <div class="consent-box">
-            <p class="small"><strong>Permiso para usar IA.</strong> Para interpretar tu texto o tu foto, FITona los envía a Google
-              (Gemini, nivel gratuito), que puede usarlos para mejorar sus productos. FITona no guarda la foto. Puedes retirar el permiso cuando quieras.</p>
-            <button type="button" class="btn" [disabled]="busy()" (click)="setConsent(true)">Doy mi permiso</button>
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (!proposed()) {
+      @if (busy()) { <div class="empty" role="status"><app-fiona pose="thinking" [size]="140" /><p><strong>Pensando…</strong></p></div> }
+      @else {
+        @if (file(); as f) { <div class="tip"><app-icon [d]="icons.image" /><div><strong>Foto lista</strong><br />{{ f.name }}</div><button type="button" class="link" (click)="file.set(null)">Quitar foto</button></div> }
+        @else if (status()?.available) {
+          <div class="photo-pick">
+            <label class="pick"><app-icon [d]="icons.camera" /><span>Hacer foto</span><input type="file" accept="image/*" capture="environment" aria-label="Hacer foto del plato" (change)="onFile($event)" /></label>
+            <label class="pick alt"><app-icon [d]="icons.image" /><span>Galería</span><input type="file" accept="image/*" aria-label="Elegir foto de la galería" (change)="onFile($event)" /></label>
           </div>
-        } @else {
-          <p class="muted small">IA activada para tus fotos y textos.
-            <button type="button" class="link" [disabled]="busy()" (click)="setConsent(false)">Retirar permiso</button></p>
         }
-      }
-
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-
-      <button type="button" class="btn primary big" [disabled]="busy() || !canSend()" (click)="interpret()">
-        {{ busy() ? 'Pensando…' : 'Proponer alimentos' }}
-      </button>
-
-      @if (proposed()) {
-        <h3>Propuesta</h3>
-        @if (source() === 'AI') {
-          <p class="warn small" role="note">Las cantidades las ha estimado la IA a ojo: revísalas, pueden fallar.</p>
-        } @else {
-          <p class="muted small">Interpretado sin IA. Las medidas caseras («2 cucharadas») se convierten con las medidas de tu catálogo; lo que no sé lo dejo en blanco.</p>
-        }
-        <p class="muted small" role="note"><strong>Confirmado</strong> = gramos que has escrito · <strong>Estimado</strong> = aproximado, revísalo · <strong>Desconocido</strong> = falta la cantidad.</p>
-        @if (rows().length === 0) {
-          <p class="muted">No he reconocido ningún alimento. Escríbelo de otra forma o búscalo más abajo.</p>
-        }
-        <ul class="proposal" aria-live="polite">
-          @for (r of rows(); track $index) {
-            <li class="proposal-row">
-              <div class="between">
-                <strong>{{ r.name }}</strong>
-                <span class="badge" [class.estimated]="r.status === 'ESTIMATED'" [class.unknown]="r.status === 'UNKNOWN'">{{ statusLabel(r) }}</span>
-                <button type="button" class="link danger" (click)="remove($index)" [attr.aria-label]="'Quitar ' + r.name">Quitar</button>
-              </div>
-              <div class="row">
-                <label class="field">
-                  <span>Alimento</span>
-                  <select [attr.aria-label]="'Alimento para ' + r.name" (change)="setFood($index, $any($event.target).value)">
-                    @for (c of r.candidates; track c.variantId) {
-                      <option [value]="c.variantId" [selected]="c.variantId === r.variantId">{{ c.icon || '🍽️' }} {{ c.displayName }}</option>
-                    }
-                    <option value="" [selected]="r.variantId === null">Apuntar sin cifras</option>
-                  </select>
-                </label>
-                @if (r.variantId !== null) {
-                  <label class="field">
-                    <span>Gramos{{ r.status === 'ESTIMATED' ? ' (estimados)' : '' }}</span>
-                    <input type="text" inputmode="decimal" [attr.aria-label]="'Gramos de ' + r.name" [value]="r.grams"
-                           (input)="setGrams($index, $any($event.target).value)" />
-                  </label>
-                }
-              </div>
-              @if (r.quantity && r.unitCode) {
-                <p class="muted small">Dicho: {{ measure(r) }}{{ r.status === 'UNKNOWN' ? ' · este alimento no tiene esa medida en el catálogo: pon tú los gramos.' : '' }}</p>
-              }
-              @if (r.candidates.length === 0) {
-                <p class="muted small">No está en tu catálogo: se apuntará sin cifras (también puedes buscarlo o crearlo más abajo).</p>
-              }
-            </li>
+        <label class="field"><span>{{ file() ? 'Añade algún detalle (opcional)' : status()?.available ? 'O escríbelo' : 'Escríbelo como te salga' }}</span>
+          <textarea rows="2" maxlength="500" autocomplete="off" [value]="text()" (input)="text.set($any($event.target).value)" placeholder="Guisantes con jamón y un yogur"></textarea></label>
+        @if (status(); as s) {
+          @if (s.available && !s.consent) {
+            <div class="sends"><strong>Antes de usar la IA</strong><p>Tu texto o tu foto se envían a Google (Gemini) para interpretarlos; en el nivel gratuito puede usarlos para mejorar sus productos. FITona no guarda la foto. Sin permiso, el texto se interpreta aquí con tu catálogo.</p>
+              <button type="button" class="btn" (click)="setConsent(true)">Doy mi permiso</button></div>
           }
-        </ul>
-        <div class="actions">
-          <button type="button" class="btn primary" [disabled]="rows().length === 0 || busy()" (click)="accept()">{{ busy() ? 'Guardando…' : 'Registrar comida' }}</button>
-          <button type="button" class="btn" (click)="discard()">Descartar</button>
-        </div>
+        }
+        <button type="button" class="btn primary big" [disabled]="!canSend()" (click)="interpret()">Proponer alimentos</button>
+        @if (status()?.available && status()?.consent) { <button type="button" class="link" (click)="setConsent(false)">Retirar el permiso de IA</button> }
       }
-    </article>
+    } @else {
+      <h2>¿Es esto?</h2>
+      <p class="muted">{{ source() === 'AI' ? 'Las cantidades las ha calculado la IA a ojo: revísalas.' : 'Lo que no sé lo dejo en blanco.' }}</p>
+      @if (rows().length === 0) { <div class="empty"><p>No he reconocido ningún alimento. Prueba a escribirlo de otra forma.</p></div> }
+      <ul class="proposal" aria-live="polite">
+        @for (r of rows(); track $index) {
+          <li class="proposal-row">
+            <div class="between">
+              <strong>{{ r.name }}</strong>
+              <button type="button" class="round" (click)="remove($index)" [attr.aria-label]="'Quitar ' + r.name"><app-icon [d]="icons.close" /></button>
+            </div>
+            <div class="food-line">
+              <select [attr.aria-label]="'Alimento para ' + r.name" (change)="setFood($index, $any($event.target).value)">
+                @for (c of r.candidates; track c.variantId) { <option [value]="c.variantId" [selected]="c.variantId === r.variantId">{{ c.icon || '🍽️' }} {{ c.displayName }}</option> }
+                <option value="" [selected]="r.variantId === null">Apuntar sin cifras</option>
+              </select>
+              @if (r.variantId !== null) { <label class="grams"><input type="text" inputmode="decimal" [attr.aria-label]="'Gramos de ' + r.name" placeholder="?" [value]="r.grams" (input)="setGrams($index, $any($event.target).value)" /><span>g</span></label> }
+            </div>
+            <p class="small muted"><span class="badge" [class.estimated]="r.status === 'ESTIMATED'" [class.unknown]="r.status === 'UNKNOWN'">{{ statusLabel(r) }}</span>
+              @if (r.quantity && r.unitCode) { Has dicho {{ measure(r) }}. }
+              @if (r.candidates.length === 0) { No está en tu catálogo. } @else if (r.variantId !== null && r.status === 'UNKNOWN') { Pon tú los gramos. }</p>
+          </li>
+        }
+      </ul>
+      <button type="button" class="btn primary big" [disabled]="rows().length === 0 || busy()" (click)="accept()">{{ busy() ? 'Guardando…' : 'Registrar comida' }}</button>
+      <button type="button" class="link" (click)="discard()">Empezar de nuevo</button>
+    }
   `,
 })
 export class MealRecognizer implements OnInit {
@@ -119,6 +74,7 @@ export class MealRecognizer implements OnInit {
   readonly initialText = input('');
 
   private readonly api = inject(Api);
+  protected readonly icons = ICONS;
 
   protected readonly status = signal<RecognitionStatus | null>(null);
   protected readonly text = signal('');
@@ -211,7 +167,7 @@ export class MealRecognizer implements OnInit {
   }
 
   protected statusLabel(r: ProposalRow): string {
-    return r.variantId === null ? 'Sin cifras' : r.status === 'CONFIRMED' ? 'Confirmado' : r.status === 'ESTIMATED' ? 'Estimado' : 'Desconocido';
+    return r.variantId === null ? 'Sin cifras' : r.status === 'CONFIRMED' ? 'Gramos tuyos' : r.status === 'ESTIMATED' ? 'Estimado, revísalo' : 'Falta la cantidad';
   }
 
   protected measure(r: ProposalRow): string {

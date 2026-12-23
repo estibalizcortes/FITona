@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Api, errorMessage } from '../core/api';
+import { Ui } from '../core/ui';
 import { todayIso } from '../core/format';
 import { KindConfig, PERSONAL, PersonalEntry, PersonalModule, PersonalRequest, parseAmount, spentOn, sum } from '../core/personal';
 import { longDate } from '../core/work';
@@ -95,6 +96,7 @@ export class PersonalPage implements OnInit {
   /** Llega de route data. */
   readonly module = input.required<PersonalModule>();
   private readonly api = inject(Api);
+  private readonly ui = inject(Ui);
   protected readonly today = todayIso();
   protected readonly config = computed(() => PERSONAL[this.module()]);
   private readonly selected = signal('');
@@ -188,7 +190,7 @@ export class PersonalPage implements OnInit {
   }
 
   protected async remove(e: PersonalEntry): Promise<void> {
-    if (!confirm(`¿Borrar «${e.title}»? No se puede deshacer.`)) return;
+    if (!await this.ui.confirm(`¿Borrar «${e.title}»? No se puede deshacer.`)) return;
     await this.run(async () => {
       await this.api.deletePersonal(this.module(), e.id);
       if (this.editing()?.id === e.id) this.reset();

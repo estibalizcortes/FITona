@@ -12,12 +12,12 @@ describe('global', () => {
   });
   it('resume solo lo registrado', () => {
     expect(summaryLine('food', { ...empty, food: { kcal: 1200.4, targetKcal: 2000, entries: 2 } }, eur)).toBe('1200 kcal de ≈ 2000');
-    expect(summaryLine('money', { ...empty, money: { expense: 100, income: 0, budget: 300 } }, eur)).toBe('Gastos del mes 100 € · quedan 200 €');
-    expect(summaryLine('care', { ...empty, care: { am: 'DONE', pm: null } }, eur)).toBe('Mañana ✓');
+    expect(summaryLine('money', { ...empty, money: { expense: 100, income: 0, budget: 300 } }, eur)).toBe('Quedan 200 € de tu presupuesto');
+    expect(summaryLine('care', { ...empty, care: { am: 'DONE', pm: null } }, eur)).toBe('Hecha la mañana');
   });
   it('concuerda singular y plural', () => {
-    expect(summaryLine('work', { ...empty, work: { dueTasks: 1, blocked: 0, meetingsToday: 1 } }, eur)).toBe('1 tarea para hoy · 1 reunión');
-    expect(summaryLine('work', { ...empty, work: { dueTasks: 2, blocked: 1, meetingsToday: 0 } }, eur)).toBe('2 tareas para hoy · 1 bloqueada');
+    expect(summaryLine('work', { ...empty, work: { dueTasks: 1, blocked: 0, meetingsToday: 1 } }, eur)).toBe('1 tarea para hoy, 1 reunión');
+    expect(summaryLine('work', { ...empty, work: { dueTasks: 2, blocked: 1, meetingsToday: 0 } }, eur)).toBe('2 tareas para hoy, 1 bloqueada');
   });
   it('la agenda ordena por hora, conserva tareas anteriores abiertas y no arrastra lo demás', () => {
     const it = (kind: string, date: string, time: string | null, title: string): Item => ({ module: 'work', kind, date, time, title, route: '/' });

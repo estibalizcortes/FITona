@@ -30,16 +30,18 @@ export function groupByDate(items: Item[]): [string, Item[]][] {
 export function summaryLine(module: string, o: Overview | null, fmtEur: (n: number) => string): string | null {
   if (!o) return null;
   switch (module) {
-    case 'food': return o.food.entries === 0 ? null : `${Math.round(o.food.kcal ?? 0)} kcal${o.food.targetKcal ? ' de ≈ ' + o.food.targetKcal : ''}${o.food.kcal === null ? ' (sin cifras)' : ''}`;
-    case 'work': return o.work.dueTasks + o.work.blocked + o.work.meetingsToday === 0 ? null : [count(o.work.dueTasks, 'tarea para hoy', 'tareas para hoy'), ...(o.work.blocked ? [count(o.work.blocked, 'bloqueada', 'bloqueadas')] : []), ...(o.work.meetingsToday ? [count(o.work.meetingsToday, 'reunión', 'reuniones')] : [])].join(' · ');
-    case 'health': return o.health.general === null && o.health.mood === null ? (o.health.activeMeds ? count(o.health.activeMeds, 'medicación activa', 'medicaciones activas') : null) : `Hoy: estado ${o.health.general ?? '—'}/5 · ánimo ${o.health.mood ?? '—'}/5`;
-    case 'money': return o.money.expense === 0 && o.money.income === 0 ? null : `Gastos del mes ${fmtEur(o.money.expense)}${o.money.budget ? ' · quedan ' + fmtEur(Math.max(0, o.money.budget - o.money.expense)) : ''}`;
-    case 'sport': return o.sport.weekSessions === 0 && !o.sport.nextPlanned ? null : `${dec(o.sport.weekSessions)} esta semana${o.sport.nextPlanned ? ' · próximo: ' + shortDate(o.sport.nextPlanned) : ''}`;
-    case 'care': return !o.care.am && !o.care.pm ? null : [o.care.am && `Mañana ${sym(o.care.am)}`, o.care.pm && `Noche ${sym(o.care.pm)}`].filter(Boolean).join(' · ');
+    case 'food': return o.food.entries === 0 ? null : o.food.kcal === null ? count(o.food.entries, 'comida sin cifras', 'comidas sin cifras') : `${dec(Math.round(o.food.kcal))} kcal${o.food.targetKcal ? ' de ≈ ' + dec(o.food.targetKcal) : ''}`;
+    case 'work': {
+      const { dueTasks, blocked, meetingsToday } = o.work;
+      return [...(dueTasks ? [count(dueTasks, 'tarea para hoy', 'tareas para hoy')] : []), ...(meetingsToday ? [count(meetingsToday, 'reunión', 'reuniones')] : []), ...(blocked ? [count(blocked, 'bloqueada', 'bloqueadas')] : [])].join(', ') || null;
+    }
+    case 'health': return o.health.general === null && o.health.mood === null ? (o.health.activeMeds ? count(o.health.activeMeds, 'medicación activa', 'medicaciones activas') : null) : 'Hoy ya has anotado cómo estás';
+    case 'money': return o.money.expense === 0 && o.money.income === 0 ? null : o.money.budget ? `Quedan ${fmtEur(Math.max(0, o.money.budget - o.money.expense))} de tu presupuesto` : `${fmtEur(o.money.expense)} gastados este mes`;
+    case 'sport': return o.sport.weekSessions ? `${count(o.sport.weekSessions, 'sesión', 'sesiones')} esta semana` : o.sport.nextPlanned ? `Próxima: ${shortDate(o.sport.nextPlanned)}` : null;
+    case 'care': { const done = [o.care.am === 'DONE' && 'la mañana', o.care.pm === 'DONE' && 'la noche'].filter(Boolean); return done.length ? `Hecha ${done.join(' y ')}` : null; }
     default: return null;
   }
 }
-function sym(s: string | null): string { return s === 'DONE' ? '✓' : s === 'PARTIAL' ? '◐' : s === 'SKIPPED' ? '✕' : '·'; }
 
 /** Dónde vive cada elemento: ruta y pestaña de su módulo (el servidor solo conoce la ruta general). */
 const LINKS: Record<string, [string, string?]> = {

@@ -3,6 +3,10 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { parseQty, showQty } from '../core/format';
 import { Food, Reference, RecipeRequest } from '../core/models';
+import { ICONS } from '../core/icons';
+import { Ui } from '../core/ui';
+import { Icon } from '../shared/icon';
+import { Sheet } from '../shared/sheet';
 import { FoodPicker } from '../shared/food-picker';
 
 interface Row { food: Food | null; freeText: string; qty: string; unit: string; note: string }
@@ -12,10 +16,10 @@ const QUICK = ['¼', '½', '1', '2', '3'];
 @Component({
   selector: 'app-recipe-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FoodPicker, RouterLink],
+  imports: [FoodPicker, Icon, RouterLink, Sheet],
   template: `
     <section>
-      <h1>{{ heading() }}</h1>
+      <div class="between head"><h1>{{ heading() }}</h1></div>
       @if (mode() === 'copy') {
         <p class="muted">Es una copia: cámbiale el nombre y lo que quieras (quitar un ingrediente, otras cantidades…). La receta original no se toca.</p>
       }
@@ -31,45 +35,23 @@ const QUICK = ['¼', '½', '1', '2', '3'];
         </label>
 
         <h2>Ingredientes</h2>
-        <p class="muted small">Usa las medidas que quieras: «2 unidades grandes», «½ unidad», «1 chorrito»… FITona calcula los gramos aproximados (siempre puedes usar gramos).</p>
+        <p class="muted small">Usa las medidas que quieras: «2 unidades grandes», «½ unidad», «1 chorrito»… Los gramos los calculo yo.</p>
         @for (r of rows(); track $index) {
-          <article class="card">
+          <article class="card ingredient">
+            <div class="between"><strong>{{ r.food ? (r.food.icon || '') + ' ' + r.food.displayName : r.freeText }}</strong><button type="button" class="icon-btn" (click)="removeRow($index)" [attr.aria-label]="'Quitar ' + (r.food?.displayName ?? r.freeText)"><app-icon [d]="icons.close" /></button></div>
             @if (r.food) {
-              <strong>{{ r.food.icon || '' }} {{ r.food.displayName }}</strong>
-              <div class="row">
-                <label class="field">
-                  <span>Cantidad</span>
-                  <input type="text" inputmode="decimal" aria-label="Cantidad" [value]="r.qty" (input)="setRow($index, 'qty', $any($event.target).value)" />
-                </label>
-                <label class="field">
-                  <span>Unidad</span>
-                  <select aria-label="Unidad" [value]="r.unit" (change)="setRow($index, 'unit', $any($event.target).value)">
-                    @for (u of unitsFor(r.food); track u.code) { <option [value]="u.code" [selected]="u.code === r.unit">{{ u.label }}</option> }
-                  </select>
-                </label>
+              <div class="food-line">
+                <input class="qty" type="text" inputmode="decimal" aria-label="Cantidad" [value]="r.qty" (input)="setRow($index, 'qty', $any($event.target).value)" />
+                <select aria-label="Unidad" [value]="r.unit" (change)="setRow($index, 'unit', $any($event.target).value)">@for (u of unitsFor(r.food); track u.code) { <option [value]="u.code" [selected]="u.code === r.unit">{{ u.label }}</option> }</select>
               </div>
               @if (r.unit !== 'G' && r.unit !== 'KG' && r.unit !== 'ML' && r.unit !== 'L') {
-                <div class="chips" role="group" aria-label="Fracciones habituales">
-                  @for (q of quick; track q) { <button type="button" class="chip" (click)="setRow($index, 'qty', q)">{{ q }}</button> }
-                </div>
+                <div class="chips" role="group" aria-label="Fracciones habituales">@for (q of quick; track q) { <button type="button" class="chip" [attr.aria-pressed]="r.qty === q" (click)="setRow($index, 'qty', q)">{{ q }}</button> }</div>
               }
               @if (r.note) { <p class="muted small">{{ r.note }}</p> }
-            } @else if (r.freeText) {
-              <strong>{{ r.freeText }}</strong> <span class="muted small">(sin cifras: la nutrición quedará incompleta)</span>
-            }
-            <button type="button" class="link danger" (click)="removeRow($index)">Quitar</button>
+            } @else { <p class="muted small">Sin cifras: la nutrición quedará incompleta.</p> }
           </article>
         }
-
-        <details class="card" [open]="rows().length === 0">
-          <summary>Añadir ingrediente</summary>
-          <app-food-picker (picked)="addFood($event)" />
-          <label class="field">
-            <span>…o texto libre (sin cifras)</span>
-            <input type="text" maxlength="200" [value]="freeText()" (input)="freeText.set($any($event.target).value)" placeholder="p. ej. sal, pimentón" />
-          </label>
-          <button type="button" class="btn" (click)="addFree()" [disabled]="!freeText().trim()">Añadir texto libre</button>
-        </details>
+        <button type="button" class="btn" (click)="adding.set(true)">＋ Añadir ingrediente</button>
 
         <label class="field">
           <span>Pasos (uno por línea, opcional)</span>
@@ -82,12 +64,18 @@ const QUICK = ['¼', '½', '1', '2', '3'];
             {{ saving() ? 'Guardando…' : (mode() === 'edit' ? 'Guardar cambios' : (mode() === 'copy' ? 'Guardar como mi receta' : 'Guardar receta')) }}
           </button>
           @if (mode() === 'edit') {
-            <button type="button" class="btn" (click)="submit($event, true)" [disabled]="saving() || rows().length === 0">Guardar como receta nueva</button>
+            <button type="button" class="btn" (click)="submit($event, true)" [disabled]="saving() || rows().length === 0">Guardar como otra receta</button>
           }
           @if (id()) { <a class="btn" [routerLink]="['/recetas', id()]">Cancelar</a> }
         </div>
       </form>
     </section>
+    @if (adding()) {
+      <app-sheet heading="Añadir ingrediente" (closed)="adding.set(false)">
+        <app-food-picker (picked)="addFood($event)" />
+        <div class="field"><span>O escríbelo, sin cifras</span><div class="add-line"><input type="text" maxlength="200" aria-label="Ingrediente sin cifras" placeholder="Sal, pimentón…" [value]="freeText()" (input)="freeText.set($any($event.target).value)" /><button type="button" class="btn" (click)="addFree()" [disabled]="!freeText().trim()">Añadir</button></div></div>
+      </app-sheet>
+    }
   `,
 })
 export class RecipeFormPage implements OnInit {
@@ -97,7 +85,8 @@ export class RecipeFormPage implements OnInit {
   readonly copiar = input<string | undefined>();
   private readonly api = inject(Api);
   private readonly router = inject(Router);
-  protected readonly quick = QUICK;
+  protected readonly quick = QUICK; protected readonly icons = ICONS; protected readonly adding = signal(false);
+  private readonly ui = inject(Ui);
   protected readonly title = signal('');
   protected readonly servings = signal('4');
   protected readonly rows = signal<Row[]>([]);
@@ -150,16 +139,16 @@ export class RecipeFormPage implements OnInit {
 
   protected addFood(f: Food): void {
     if (!f.hasNutrients) {
-      this.error.set(`«${f.name}» aún no tiene datos nutricionales: ponle tus valores en Alimentos antes de usarlo en una receta, o añádelo como texto libre.`);
+      this.ui.error(`«${f.name}» aún no tiene datos nutricionales: ponle tus valores en Alimentos antes de usarlo en una receta, o añádelo como texto libre.`);
       return;
     }
-    this.error.set('');
+    this.adding.set(false); this.error.set('');
     const first = f.portions[0];
     this.rows.update((r) => [...r, { food: f, freeText: '', qty: first ? '1' : '100', unit: first ? first.unitCode : 'G', note: '' }]);
   }
   protected addFree(): void {
     this.rows.update((r) => [...r, { food: null, freeText: this.freeText().trim(), qty: '', unit: 'G', note: '' }]);
-    this.freeText.set('');
+    this.freeText.set(''); this.adding.set(false);
   }
   protected removeRow(i: number): void { this.rows.update((r) => r.filter((_, idx) => idx !== i)); }
   protected setRow(i: number, f: 'qty' | 'unit', v: string): void {

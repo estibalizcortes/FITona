@@ -9,11 +9,10 @@ export interface CStats { product: CProduct; uses: number; firstUsed: string | n
 
 export const CARE_CATEGORIES = ['Limpiador facial', 'Sérum', 'Hidratante', 'Protector solar', 'Tratamiento', 'Contorno de ojos', 'Cuidado corporal', 'Cuidado capilar', 'Otros'];
 export const STATUS_NAMES: Record<string, string> = { AVAILABLE: 'Disponible', IN_USE: 'En uso', UNOPENED: 'Pendiente de abrir', LOW: 'Agotándose', EMPTY: 'Agotado', RETIRED: 'Retirado' };
-/** Texto (y símbolo) del estado de una rutina: la ausencia de registro NO es incumplimiento. */
+/** Texto del estado de una rutina: la ausencia de registro NO es incumplimiento. */
 export function statusText(s: string | null | undefined): string {
-  return s === 'DONE' ? '✓ Completa' : s === 'PARTIAL' ? '◐ Parcial' : s === 'SKIPPED' ? '✕ No realizada' : '· Sin registrar';
+  return s === 'DONE' ? 'Hecha' : s === 'PARTIAL' ? 'A medias' : s === 'SKIPPED' ? 'No la hiciste' : 'Sin apuntar';
 }
-export function statusSymbol(s: string | null | undefined): string { return s === 'DONE' ? '✓' : s === 'PARTIAL' ? '◐' : s === 'SKIPPED' ? '✕' : '·'; }
 /** Fecha de caducidad estimada por apertura + PAO (solo orientativa, no es una verificación de seguridad). */
 export function paoDate(openedOn: string | null, pao: number | null): string | null {
   if (!openedOn || !pao) return null;
@@ -27,4 +26,16 @@ export function moveStep<T>(items: T[], i: number, delta: -1 | 1): T[] {
   const out = [...items];
   [out[i], out[j]] = [out[j], out[i]];
   return out;
+}
+
+const EMOJI: Record<string, string> = { 'Limpiador facial': '🫧', 'Sérum': '💧', 'Hidratante': '🧴', 'Protector solar': '☀️', 'Tratamiento': '🧪', 'Contorno de ojos': '👁️', 'Cuidado corporal': '🛁', 'Cuidado capilar': '💇' };
+export function careIcon(category: string): string { return EMOJI[category] ?? '🧴'; }
+/** Fecha que manda para un producto: la impresa en el envase o, si no hay, apertura + meses. La que llegue antes. */
+export function endOf(p: Pick<CProduct, 'openedOn' | 'paoMonths' | 'expiresOn'>): string | null {
+  return [p.expiresOn, paoDate(p.openedOn, p.paoMonths)].filter((d): d is string => !!d).sort()[0] ?? null;
+}
+/** Rutina que se propone sin preguntar: la del momento y, si no hay, la que vale para cualquiera. */
+export function defaultRoutine(routines: CRoutine[], p: 'AM' | 'PM'): CRoutine | null {
+  const l = routines.filter((r) => r.active && r.steps.some((s) => s.active));
+  return l.find((r) => r.period === p) ?? l.find((r) => r.period === 'ANY') ?? null;
 }

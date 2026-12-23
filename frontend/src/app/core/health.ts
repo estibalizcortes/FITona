@@ -81,13 +81,6 @@ export interface HRec {
   date: string | null;
 }
 
-export const SCALE_FIELDS: [keyof HDaily, string, string[]][] = [
-  ['general', 'Estado general', ['Mal', 'Regular', 'Normal', 'Bien', 'Muy bien']],
-  ['mood', 'Estado de ánimo', ['Muy bajo', 'Bajo', 'Normal', 'Bueno', 'Muy bueno']],
-  ['energy', 'Energía', ['Muy baja', 'Baja', 'Normal', 'Buena', 'Mucha']],
-  ['stress', 'Estrés', ['Nada', 'Poco', 'Algo', 'Bastante', 'Mucho']],
-  ['sleepQuality', 'Calidad del sueño', ['Mala', 'Regular', 'Normal', 'Buena', 'Muy buena']],
-];
 /** Emoji por valor 1-5 guardado en BD (el orden del emoji es visual; el valor numérico no cambia, así que el histórico no se altera). */
 export const GENERAL_EMOJI: [string, string][] = [
   ['😢', 'Muy mal'],
@@ -98,11 +91,11 @@ export const GENERAL_EMOJI: [string, string][] = [
 ];
 /** stress 1 = nada estresada (guardado así desde el origen) → se pinta como 🧘; 5 = mucho estrés → 😫. No se invierte el valor almacenado. */
 export const STRESS_EMOJI: [string, string][] = [
-  ['🧘', 'Muy tranquila'],
-  ['😌', 'Relajada'],
+  ['🧘', 'Con mucha calma'],
+  ['😌', 'Con calma'],
   ['😐', 'Normal'],
-  ['😟', 'Bastante estresada'],
-  ['😫', 'Muy estresada'],
+  ['😟', 'Bastante estrés'],
+  ['😫', 'Mucho estrés'],
 ];
 export const SLEEP_QUALITY_EMOJI: [string, string][] = [
   ['😩', 'Muy mala'],
@@ -133,15 +126,15 @@ export const SYMPTOM_PRESETS = [
 export const MEASURE_KINDS: [string, string, string][] = [
   ['WEIGHT', 'Peso', 'kg'],
   ['TEMPERATURE', 'Temperatura', '°C'],
-  ['HEART_RATE', 'Frecuencia cardíaca', 'lpm'],
-  ['BLOOD_PRESSURE', 'Tensión arterial', 'mmHg'],
-  ['CUSTOM', 'Otra', ''],
+  ['HEART_RATE', 'Pulso', 'lpm'],
+  ['BLOOD_PRESSURE', 'Tensión', 'mmHg'],
+  ['CUSTOM', 'Otras', ''],
 ];
 export const SLOT_TEXT: Record<string, string> = {
-  TAKEN: '✓ Realizada',
-  MISSED: '✕ No realizada',
-  PENDING: '· Pendiente',
-  NOT_RECORDED: '– No registrada',
+  TAKEN: 'Tomada',
+  MISSED: 'No tomada',
+  PENDING: 'Por tomar',
+  NOT_RECORDED: 'Sin marcar',
 };
 export const REC_KINDS: [string, string][] = [
   ['DIAGNOSIS', 'Diagnóstico comunicado'],
@@ -165,4 +158,25 @@ export function sleepMinutes(bed: string, wake: string): number | null {
   const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
   const d = (((m(wake) - m(bed)) % 1440) + 1440) % 1440;
   return d === 0 ? null : d;
+}
+
+/** Hora habitual (mediana) de las últimas noches anotadas; null con menos de tres. Las horas antes del mediodía cuentan como madrugada. */
+export function usualTime(times: string[]): string | null {
+  if (times.length < 3) return null;
+  const m = times.map((t) => { const x = Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); return x < 720 ? x + 1440 : x; }).sort((a, b) => a - b)[Math.floor(times.length / 2)] % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+/** Minutos medios de sueño; null sin noches anotadas. */
+export function avgSleep(l: Pick<HSleep, 'minutes'>[]): number | null { return l.length ? Math.round(l.reduce((s, x) => s + x.minutes, 0) / l.length) : null; }
+/** Noche dibujada de las 20:00 a las 12:00: comienzo y alto en %, recortados a esa franja; null si queda fuera (una siesta). */
+export function nightBar(bed: string, wake: string): { top: number; height: number } | null {
+  const at = (t: string): number => (Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + 240) % 1440; // 0 = las 20:00
+  const a = at(bed); const min = sleepMinutes(bed, wake);
+  if (min === null || a >= 960) return null;
+  return { top: (a / 960) * 100, height: ((Math.min(a + min, 960) - a) / 960) * 100 };
+}
+/** «9:00, 21:30» → ['09:00', '21:30'] ordenadas y sin repetir; null si alguna no es una hora. */
+export function parseTimes(text: string): string[] | null {
+  const l = text.split(/[,;\s]+/).filter(Boolean).map((t) => t.replace(/^(\d):/, '0$1:'));
+  return l.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) ? [...new Set(l)].sort() : null;
 }

@@ -73,7 +73,7 @@ cd backend; mvn test                                                   # 25 unit
 cd ..\frontend; npm ci; npm test -- --watch=false                      # 6 unitarias
 npx playwright install chromium                                        # una sola vez
 npm start                                                              # en otra consola (con el backend en marcha)
-node e2e/journey.mjs                                                   # recorrido completo en navegador (12 comprobaciones)
+node e2e/comida.mjs                                                    # y general, trabajo, salud, economia, deporte, cuidado, viajes, fotos, pantallas
 ```
 
 ## Correcciones tras el sondeo de fallos (27-nov-2026)
@@ -137,3 +137,11 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - **Probado:** la lógica pura de `MealGuesser` (troceado, petición y lectura de Gemini, consultas al catálogo) con las mismas comprobaciones de `MealGuesserTest`, ejecutadas con JDK + Jackson; la lógica de `core/recognize.ts` (mismas comprobaciones que `recognize.spec.ts`, con Node) y el tipado estricto de `recognize.ts`, `image.ts`, `models.ts` y `format.ts` con `tsc`.
 - **No probado:** compilación del backend (Quarkus) y del frontend (Angular), `RecognitionTest`, `RecognitionAiTest`, `recognize.spec.ts` con Vitest, E2E, Oracle, PostgreSQL, **ninguna llamada real a Gemini** (el identificador del modelo `gemini-2.5-flash-lite` y la cuota gratuita se comprueban en AI Studio), el aspecto en el móvil y la cámara en iPhone/Android.
 - **Limitaciones:** en el nivel gratuito Google puede usar los datos para mejorar sus productos (se avisa en pantalla y en la política de privacidad, que sigue siendo un borrador); las cantidades de la IA son estimaciones a ojo; el emparejamiento con el catálogo usa búsqueda por contiene (sin sinónimos); el límite por hora se pierde al reiniciar el servidor.
+
+## Rediseño integral y lectura de fotos (23-dic-2026)
+- **Implementado:** sistema visual propio por módulo (cabecera, menú inferior con botón central, hojas, avisos con «Deshacer», confirmaciones dentro de la app); Trabajo, Deporte y Cuidado rehechos; Salud reorganizada; repaso de Comida, Economía, Inicio, Agenda, Buscar, Semana, Yo y Viajes. Sugerencias calculadas en el dispositivo (`core/insights.ts`): costumbres de entreno, pagos que faltan, categoría habitual y fecha escrita en la tarea.
+- **Lectura de fotos:** `/api/v1/photos/{sport|money|care|health|medicine|work|label}` (`backend/.../recognize/Photo*.java`) y `shared/photo-sheet.ts`. Permiso por tipo de dato, aviso de lo que se envía, revisión editable y guardado solo al confirmar. FITona no guarda las imágenes. Lo ilegible queda vacío; la medicación exige marcar que se ha comprobado; los traspasos no cuentan como gasto y los movimientos repetidos salen desmarcados.
+- **Migración V026** (permisos por categoría; pulso máximo, calorías y desnivel en Deporte): hay que aplicarla en Neon **antes** de publicar, con `database/neon-v026.sql`.
+- **Probado:** backend 32+91 en PostgreSQL 16, unitarias 80, recorridos `e2e/*.mjs` y PWA 31/31 en Chromium, 38 pantallas en 360, 440 y 1280 px.
+- **No probado:** ninguna lectura real con Gemini, Oracle, Neon, Render, iPhone real ni Safari (teclado real, rebote, vibración).
+- **Pendiente:** confirmar en https://ai.google.dev/gemini-api/terms si el uso desde la UE exige el nivel de pago de Gemini.
