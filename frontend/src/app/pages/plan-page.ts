@@ -35,7 +35,7 @@ const fresh = (): Record<PlanSlot, SlotState> => ({ BREAKFAST: empty(), LUNCH: e
     @if (loaded() && !profile()) {
       <article class="card">
         <label class="field"><span>¿Cuántas kcal quieres como referencia?</span><input type="text" inputmode="numeric" maxlength="4" placeholder="Entre 800 y 6000" aria-label="Kcal del día" [value]="manual()" (input)="manual.set($any($event.target).value)" /></label>
-        <p class="muted small">O <a routerLink="/yo/perfil">calcúlalas con tu perfil</a>.</p>
+        <p class="muted small">O <a routerLink="/nutricion">calcúlalas con tu perfil</a>.</p>
       </article>
     }
 

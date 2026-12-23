@@ -12,7 +12,7 @@ interface Area { id: string; name: string; at: [number, number]; d: string }
     <svg class="worldmap spain" [attr.viewBox]="view().box" role="img" [attr.aria-label]="map() ? 'Mapa de los pueblos de la provincia. Toca uno o escríbelo debajo.' : 'Mapa de España por provincias. Toca una o elígela en la lista.'">
       @if (!map()) { <rect class="inset" x="25" y="1570" width="810" height="420" rx="30" /> }
       @for (a of areas(); track a.id) {
-        <path [attr.d]="a.d" [class.visited]="stats().visited.has(a.id)" [class.wish]="stats().wished.has(a.id)" [class.sel]="a.id === selected()" (click)="pick.emit(a.id)"><title>{{ a.name }}</title></path>
+        <path [attr.d]="a.d" [class.visited]="stats().visited.has(a.id)" [class.near]="inside()" [class.wish]="stats().wished.has(a.id)" [class.sel]="a.id === selected()" (click)="pick.emit(a.id)"><title>{{ a.name }}</title></path>
       }
       @for (a of dots(); track a.id) {
         <circle [attr.cx]="a.at[0]" [attr.cy]="a.at[1]" r="24" [class.visited]="stats().visited.has(a.id)" [class.wish]="stats().wished.has(a.id)" [class.sel]="a.id === selected()" (click)="pick.emit(a.id)"><title>{{ a.name }}</title></circle>
@@ -30,6 +30,8 @@ export class SpainMapView {
 
   private readonly provinces: Area[] = PROVINCES.map((p) => ({ id: p.code, name: p.name, at: [p.x, p.y], d: p.d }));
   protected readonly areas = computed<Area[]>(() => this.map()?.towns ?? this.provinces);
+  /** Provincia abierta en la que ya se ha estado: se tiñe entera, y más fuerte los pueblos marcados. */
+  protected readonly inside = computed(() => { const t = this.map()?.towns[0]; return !!t && this.stats().visited.has(t.id.slice(0, 2)); });
   /** Encima de todo: los vecinos taparían parte del borde. */
   protected readonly chosen = computed(() => this.areas().find((a) => a.id === this.selected()));
   /** Ceuta y Melilla no se verían a esta escala. */

@@ -9,6 +9,7 @@ import { Fiona } from '../shared/fiona';
 import { Icon } from '../shared/icon';
 import { Install } from '../core/install';
 import { Session } from '../core/session';
+import { Intro } from '../intro/state';
 import { ServerStatus } from '../core/server-status';
 
 interface AiPermit { name: string; icon: string; path: string; on: boolean }
@@ -28,12 +29,9 @@ const AI: Omit<AiPermit, 'on'>[] = [
       <div class="tip"><app-fiona pose="greeting" [size]="76" /><div><strong>{{ session.email() }}</strong><br />Tu cuenta de FITona</div></div>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
+      <ul class="group"><li><span class="blob" aria-hidden="true">👤</span><a class="open" routerLink="/yo/perfil"><span>Mi perfil</span><small>Nombre, correo, contraseña, medidas y actividad</small></a><app-icon [d]="icons.next" /></li></ul>
+
       @if (module() !== 'work') {
-        <h2>Comida</h2>
-        <ul class="group">
-          <li><span class="blob" aria-hidden="true">🎯</span><a class="open" routerLink="/yo/perfil"><span>Perfil nutricional</span><small>Altura, peso y actividad, para orientarte</small></a><app-icon [d]="icons.next" /></li>
-          <li><span class="blob" aria-hidden="true">🥕</span><a class="open" routerLink="/alimentos"><span>Alimentos</span></a><app-icon [d]="icons.next" /></li>
-        </ul>
         <h2>Cuántas cifras quieres ver</h2>
         <div class="seg" role="group" aria-label="Modo de uso">@for (m of modes; track m.id) { <button type="button" [attr.aria-pressed]="prefs.mode() === m.id" (click)="prefs.set(m.id)">{{ m.name }}</button> }</div>
         <p class="muted small">{{ modeText() }} Cambiarlo no borra nada.</p>
@@ -54,6 +52,7 @@ const AI: Omit<AiPermit, 'on'>[] = [
       <h2>Tu app</h2>
       <ul class="group">
         <li><span class="blob" aria-hidden="true">🦜</span><a class="open" routerLink="/mi-fiona"><span>Mi Fiona</span></a><app-icon [d]="icons.next" /></li>
+        <li><span class="blob" aria-hidden="true">🎬</span><button type="button" class="open" (click)="intro.visible.set(true)"><span>Ver el vídeo de bienvenida</span><small>También tocando dos veces el nombre FITona, en Inicio</small></button></li>
         @if (!install.standalone()) {
           <li><span class="blob" aria-hidden="true">📲</span>
             <div class="open"><span>Instalar en tu móvil</span><small>
@@ -63,7 +62,7 @@ const AI: Omit<AiPermit, 'on'>[] = [
             @if (install.canPrompt()) { <button type="button" class="chip" (click)="install.prompt()">Instalar</button> }</li>
         }
         <li><span class="blob" aria-hidden="true">📡</span>
-          <div class="open"><span>Servidor</span><small>@if (status.info(); as i) { Responde en {{ i.rttMs }} ms, encendido desde hace {{ uptimeText(i.uptimeSeconds) }}. Base de datos: {{ i.db === 'ok' ? 'bien' : i.db === 'slow' ? 'despertando' : 'no responde' }}. } @else { Sin comprobar en esta sesión. }</small></div>
+          <div class="open"><span>Servidor</span><small>@if (status.info(); as i) { {{ i.upToDate === false ? 'A la base de datos le falta una actualización. ' : '' }}Responde en {{ i.rttMs }} ms, encendido desde hace {{ uptimeText(i.uptimeSeconds) }}. Base de datos: {{ i.db === 'ok' ? 'bien' : i.db === 'slow' ? 'despertando' : 'no responde' }}. } @else { Sin comprobar en esta sesión. }</small></div>
           <button type="button" class="chip" (click)="status.wake()">Comprobar</button></li>
       </ul>
 
@@ -85,7 +84,7 @@ export class MePage {
   readonly module = input<string | undefined>();
   protected readonly status = inject(ServerStatus);
   protected uptimeText(s: number): string { return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`; }
-  protected readonly session = inject(Session);
+  protected readonly session = inject(Session); protected readonly intro = inject(Intro);
   protected readonly install = inject(Install);
   private readonly router = inject(Router);
   protected readonly error = signal('');

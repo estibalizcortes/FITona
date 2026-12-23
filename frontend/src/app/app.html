@@ -22,7 +22,7 @@
     <a class="round" routerLink="/buscar" aria-label="Abrir búsqueda global y calendario"><app-icon [d]="icons.search" /></a>
     <a class="round" [routerLink]="m.me" aria-label="Yo: perfil, datos y preferencias"><app-icon [d]="icons.person" /></a>
   } @else {
-    <a routerLink="/inicio" class="brand" aria-label="FITona, volver a todos los módulos"><img src="icons/icon-48.png" alt="" width="34" height="34" /><span>FITona</span></a>
+    <a routerLink="/inicio" class="brand" aria-label="FITona, volver a todos los módulos" (click)="brandTap()"><img src="icons/icon-48.png" alt="" width="34" height="34" /><span>FITona</span></a>
   }
 </header>
 }

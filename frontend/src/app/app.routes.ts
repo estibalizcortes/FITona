@@ -10,7 +10,8 @@ export const routes: Routes = [
   { path: 'inicio', canActivate: [authGuard], title: 'FITona', loadComponent: () => import('./pages/home-page').then((m) => m.HomePage) },
   // Módulo Comida (las rutas de siempre: /hoy, /registrar, /recetas, /alimentos, /yo) + Plan y perfil nutricional
   { path: 'plan', canActivate: [authGuard], title: 'Plan · FITona', loadComponent: () => import('./pages/plan-page').then((m) => m.PlanPage) },
-  { path: 'yo/perfil', canActivate: [authGuard], title: 'Perfil nutricional · FITona', loadComponent: () => import('./pages/nutrition-profile-page').then((m) => m.NutritionProfilePage) },
+  { path: 'yo/perfil', canActivate: [authGuard], title: 'Mi perfil · FITona', loadComponent: () => import('./pages/profile-page').then((m) => m.ProfilePage) },
+  { path: 'nutricion', canActivate: [authGuard], title: 'Perfil nutricional · FITona', loadComponent: () => import('./pages/nutrition-profile-page').then((m) => m.NutritionProfilePage) },
   // Módulo Trabajo
   { path: 'trabajo', canActivate: [authGuard], title: 'Trabajo · FITona', loadComponent: () => import('./pages/work-today-page').then((m) => m.WorkTodayPage) },
   { path: 'buscar', canActivate: [authGuard], title: 'Buscar · FITona', loadComponent: () => import('./pages/global-page').then((m) => m.GlobalPage) },
@@ -40,7 +41,6 @@ export const routes: Routes = [
   { path: 'yo', canActivate: [authGuard], title: 'Yo · FITona', loadComponent: () => import('./pages/me-page').then((m) => m.MePage) },
   { path: 'ajustes', canActivate: [authGuard], title: 'Yo · FITona', data: { module: 'general' }, loadComponent: () => import('./pages/me-page').then((m) => m.MePage) },
   { path: 'mi-fiona', canActivate: [authGuard], title: 'Mi Fiona · FITona', loadComponent: () => import('./pages/mi-fiona-page').then((m) => m.MiFionaPage) },
-  { path: 'mundo', canActivate: [authGuard], title: 'Mundo · FITona', loadComponent: () => import('./pages/world-page').then((m) => m.WorldPage) },
   { path: 'viajes', canActivate: [authGuard], title: 'Viajes · FITona', loadComponent: () => import('./pages/travel-page').then((m) => m.TravelPage) },
   { path: 'agenda', canActivate: [authGuard], title: 'Agenda · FITona', loadComponent: () => import('./pages/planner-page').then((m) => m.PlannerPage) },
   { path: 'conexiones', canActivate: [authGuard], title: 'Conexiones · FITona', loadComponent: () => import('./pages/graph-page').then((m) => m.GraphPage) },

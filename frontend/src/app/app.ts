@@ -76,6 +76,13 @@ export class App {
   protected active(n: ModuleNavItem): boolean { return navActive(n, this.url()); }
   protected params(n: { tab?: string; nuevo?: string }): Record<string, string> | null { return n.tab || n.nuevo ? { ...(n.tab && { tab: n.tab }), ...(n.nuevo && { nuevo: n.nuevo }) } : null; }
 
+  private lastTap = 0;
+  /** Dos toques seguidos en el logotipo vuelven a poner el vídeo de apertura (en iPhone «dblclick» no siempre llega). */
+  protected brandTap(): void {
+    const now = Date.now();
+    if (now - this.lastTap < 500) { this.lastTap = 0; this.intro.visible.set(true); } else this.lastTap = now;
+  }
+
   protected openQuick(): void { this.sheet()?.nativeElement.showModal(); }
   /** Tocar fuera de la hoja (el fondo del <dialog>) la cierra. */
   protected closeQuick(e: Event): void { if (e.target === e.currentTarget) (e.currentTarget as HTMLDialogElement).close(); }

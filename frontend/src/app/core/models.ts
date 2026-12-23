@@ -124,9 +124,9 @@ export interface Reference { units: Unit[]; mealSlots: { code: string; name: str
 // ---------- Módulo Comida: perfil nutricional y plan ----------
 export interface EnergyTargetResult { bmr: number; maintenance: number; target: number; deficit: number; bmi: number; notes: string[] }
 export interface NutritionProfile {
-  sex: 'F' | 'M'; ageYears: number; heightCm: number; weightKg: number; targetWeightKg: number;
-  dailyActivity: 'LOW' | 'MODERATE' | 'HIGH'; jobType: 'DESK' | 'ON_FEET' | 'PHYSICAL'; sportHoursWeek: number;
-  mode: 'MAINTAIN' | 'DEFICIT';
+  sex: 'F' | 'M' | 'X'; ageYears: number; heightCm: number; weightKg: number; targetWeightKg: number | null;
+  dailyActivity: 'LOW' | 'MODERATE' | 'HIGH'; jobType: 'DESK' | 'ON_FEET' | 'PHYSICAL'; sportHoursWeek: number | null;
+  mode: 'MAINTAIN' | 'DEFICIT'; activeDays: number | null; deficitKcal: number | null;
 }
 export interface NutritionProfileResponse extends NutritionProfile { target: EnergyTargetResult }
 
@@ -152,6 +152,8 @@ export interface HomeSummary { preferences: AccountPrefs; foodKcal: number | nul
 export interface EditItem { kind: 'FOOD' | 'RECIPE' | 'FREE_TEXT'; name: string; variantId: number | null; recipeId: string | null; quantity: number | null; unitCode: string | null; servings: number | null }
 export interface Editable { id: string; date: string; mealSlot: string; items: EditItem[] }
 
-export interface ShopItem { id: string; name: string; note: string | null; checked: boolean; category: string; icon: string; order: number }
-export interface ShopUsual { foodId: number; name: string; days: number; category: string; icon: string; order: number; swap: { foodId: number; name: string; reason: string } | null }
-export interface Shopping { items: ShopItem[]; usual: ShopUsual[]; loggedDays: number }
+export interface ShopItem { id: string; name: string; note: string | null; checked: boolean; category: string; icon: string; order: number; price: number | null; addedBy: string | null; checkedBy: string | null }
+export interface ShopSwap { foodId: number; name: string; reason: string }
+export interface ShopShare { owner: boolean; members: string[] }
+export interface ShopUsual { foodId: number; name: string; days: number; category: string; icon: string; order: number; swap: ShopSwap | null }
+export interface Shopping { items: ShopItem[]; usual: ShopUsual[]; loggedDays: number; swaps: Record<string, ShopSwap>; ideas: { text: string; foods: { foodId: number; name: string }[] } | null; share: ShopShare }

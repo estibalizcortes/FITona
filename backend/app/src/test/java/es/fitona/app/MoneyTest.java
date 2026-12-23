@@ -95,4 +95,13 @@ class MoneyTest {
         as(me).get("/api/v1/money/summary").then().body("expense", n(0.0)).body("savedInGoals", n(125.0));
         as(UUID.randomUUID()).body("{\"amount\":5}").post("/api/v1/money/goals/" + g + "/contribute").then().statusCode(404);
     }
+
+    @Test
+    void separateMoneyIsMarkedAndCanGoBack() {
+        var me = given().header("X-Dev-User", java.util.UUID.randomUUID().toString()).contentType(io.restassured.http.ContentType.JSON);
+        given().spec(me).body("{\"name\":\"Banco\",\"openingBalance\":1000}").post("/api/v1/money/accounts").then().statusCode(201).body("separate", org.hamcrest.Matchers.equalTo(false));
+        String id = given().spec(me).body("{\"name\":\"Ahorro\",\"openingBalance\":300,\"separate\":true}").post("/api/v1/money/accounts").then().statusCode(201).extract().path("id");
+        given().spec(me).get("/api/v1/money/accounts").then().body("find { it.name == 'Ahorro' }.separate", org.hamcrest.Matchers.equalTo(true));
+        given().spec(me).body("{\"name\":\"Ahorro\",\"openingBalance\":300,\"separate\":false}").put("/api/v1/money/accounts/" + id).then().statusCode(200).body("separate", org.hamcrest.Matchers.equalTo(false));
+    }
 }

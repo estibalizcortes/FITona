@@ -72,3 +72,6 @@ Probado en PostgreSQL 16 y Chromium: backend 32+85 · front 62 · todos los e2e,
 
 ## Rediseño integral y lectura de fotos (23-dic-2026)
 Detalle en `docs/estado-implementacion.md`. Migración nueva **V026**: aplicar `database/neon-v026.sql` en Neon antes de publicar. Los recorridos antiguos (journey, modules, novedades, comida2, fase8, atlas, visual) se sustituyen por comida, general, trabajo, viajes, fotos y pantallas, sobre `e2e/lib.mjs`.
+
+## Perfil, lista en familia, ciclo e informes (23-dic-2026)
+Detalle en `docs/estado-implementacion.md`. Migración nueva **V027**: aplicar `database/neon-v027.sql` en Neon antes de publicar. Mundo 3D retirado.

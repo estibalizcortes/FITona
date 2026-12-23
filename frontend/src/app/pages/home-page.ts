@@ -47,8 +47,7 @@ import { Fiona, FionaPose } from '../shared/fiona';
       <nav class="quick-grid" aria-label="Explorar">
         <a class="quick" routerLink="/semana"><span aria-hidden="true">📖</span><span>Tu semana</span></a>
         <a class="quick" routerLink="/agenda"><span aria-hidden="true">🗓️</span><span>Agenda</span></a>
-        <a class="quick" routerLink="/mundo"><span aria-hidden="true">🌍</span><span>Mundo 3D</span></a>
-        <a class="quick" routerLink="/conexiones"><span aria-hidden="true">🕸️</span><span>Conexiones</span></a>
+        <a class="quick wide" routerLink="/conexiones"><span aria-hidden="true">🕸️</span><span>Conexiones</span></a>
       </nav>
       <div class="actions"><button type="button" class="link" (click)="editing.set(true)">Personalizar</button></div>
     </section>

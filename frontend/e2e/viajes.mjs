@@ -1,4 +1,4 @@
-// Viajes: mundo, España por provincias y pueblos, fechas, edición, borrado y edificio en el mundo 3D.
+// Viajes: mundo, España por provincias y pueblos, fechas, edición, borrado y varios pueblos seguidos sin fecha.
 import { run } from './lib.mjs';
 await run('viajes', async ({ p, check, text, go, btn, yes, fits }) => {
   const estado = () => btn(/He estado/).click(); await go('/viajes', '.worldmap');
@@ -8,4 +8,6 @@ await run('viajes', async ({ p, check, text, go, btn, yes, fits }) => {
   await p.waitForSelector('text=/9 días/'); check('el pueblo queda pintado con sus días', (await p.locator('.spain path.visited').count()) === 1); await fits('sevilla'); await p.reload(); await p.waitForSelector('.worldmap, .spain'); await btn(/España$/).click(); await p.waitForSelector('text=Me faltó la necrópolis'); check('al recargar sigue', true); await fits('espana');
   await btn('Editar Carmona, Sevilla').click(); await btn('No me acuerdo').click(); await p.waitForFunction(() => document.querySelectorAll('#towns option').length > 100); await estado(); await p.waitForSelector('main >> text=Sin fecha'); check('se puede dejar sin fecha', true);
   await btn('Borrar Carmona, Sevilla').click(); await yes(); await p.waitForFunction(() => !document.querySelector('[aria-label="Borrar Carmona, Sevilla"]')); check('borrar un viaje tras confirmarlo', true);
+  for (const n of ['Dos Hermanas', 'Los Palacios y Villafranca']) { await p.locator('#trip-form input[list=towns]').fill(n); await btn('No me acuerdo').click(); await estado(); await p.waitForSelector(`main >> text=${n}, Sevilla`); }
+  check('varios pueblos sin fecha se guardan y quedan pintados', (await p.locator('.spain path.visited').count()) === 2, await text()); check('y la provincia entera se tiñe', (await p.locator('.spain path.near').count()) > 100); await fits('pueblos'); await p.reload(); await p.waitForSelector('text=Dos Hermanas, Sevilla'); check('siguen al recargar', /Los Palacios/.test(await text()));
 });

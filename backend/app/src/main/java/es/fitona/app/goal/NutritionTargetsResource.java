@@ -53,12 +53,12 @@ public class NutritionTargetsResource {
             int fat = (int) Math.round(kcal * 0.27 / 9);
             int carbs = Math.max(0, (int) Math.round((kcal - 4.0 * protein - 9.0 * fat) / 4));
             auto = new Values(kcal, protein, carbs, fat);
-            why.add("Energía: " + kcal + " kcal, calculada con tu perfil (metabolismo basal de Mifflin-St Jeor × actividad" + ("DEFICIT".equals(profile.mode()) ? ", con un déficit moderado" : "") + ").");
+            why.add("Energía: " + kcal + " kcal, calculada con tu perfil (metabolismo basal de Mifflin-St Jeor × actividad" + (profile.target().deficit() > 0 ? ", menos un déficit de " + profile.target().deficit() + " kcal" : "") + ").");
             why.add("Proteínas: 1,6 g por kg de peso (" + profile.weightKg().stripTrailingZeros().toPlainString() + " kg) = " + protein + " g.");
             why.add("Grasas: 27 % de la energía = " + fat + " g. Hidratos: el resto de la energía = " + carbs + " g.");
             why.add("Son valores orientativos para adultos sanos; si tienes una condición médica, consúltalo con un profesional.");
         } else {
-            why.add("Rellena tu perfil nutricional para calcular un objetivo automático (o escribe el tuyo).");
+            why.add("Rellena «Mi perfil» para calcular un objetivo automático (o escribe el tuyo).");
         }
         Values manual = db.queryOne("SELECT KCAL, PROTEIN_G, CARBS_G, FAT_G FROM NUTRITION_MANUAL_TARGETS WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(user.id())),
                 rs -> new Values(i(rs, 1), i(rs, 2), i(rs, 3), i(rs, 4)));

@@ -241,4 +241,20 @@ class ModulesTest {
         // otra persona no puede usar mi receta
         as(UUID.randomUUID()).body(Map.of("date", date, "slot", "SNACK", "kind", "RECIPE", "recipeId", recipeId, "servings", 1)).post("/api/v1/plan/log").then().statusCode(404);
     }
+
+    @Test
+    void profileAcceptsActiveDaysNoTargetWeightAndAnOwnDeficit() {
+        var me = given().header("X-Dev-User", java.util.UUID.randomUUID().toString()).contentType(io.restassured.http.ContentType.JSON);
+        String base = "{\"sex\":\"X\",\"ageYears\":35,\"heightCm\":170,\"weightKg\":75,\"dailyActivity\":\"MODERATE\",\"jobType\":\"DESK\"";
+        given().spec(me).body(base + ",\"mode\":\"DEFICIT\"}").put("/api/v1/nutrition/profile").then().statusCode(400); // falta cuánto se mueve
+        given().spec(me).body(base + ",\"activeDays\":3,\"mode\":\"DEFICIT\",\"deficitKcal\":400}").put("/api/v1/nutrition/profile").then().statusCode(200)
+                .body("target.deficit", org.hamcrest.Matchers.equalTo(400)).body("activeDays", org.hamcrest.Matchers.equalTo(3)).body("targetWeightKg", org.hamcrest.Matchers.nullValue());
+        given().spec(me).body(base + ",\"activeDays\":3,\"mode\":\"DEFICIT\",\"deficitKcal\":900}").put("/api/v1/nutrition/profile").then().statusCode(400);
+        given().spec(me).get("/api/v1/nutrition/targets").then().body("explanation[0]", org.hamcrest.Matchers.containsString("déficit de 400 kcal"));
+    }
+
+    @Test
+    void statusSaysTheDatabaseIsUpToDate() {
+        given().get("/api/v1/status").then().statusCode(200).body("upToDate", org.hamcrest.Matchers.equalTo(true));
+    }
 }

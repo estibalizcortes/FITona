@@ -17,7 +17,7 @@ import java.lang.management.ManagementFactory;
 public class StatusResource {
 
     /** db: ok | slow (tardó más de 1,5 s, p. ej. Neon despertando) | down. uptimeSeconds: segundos desde el arranque del servidor. */
-    public record Status(String api, String db, long dbMs, long uptimeSeconds) {}
+    public record Status(String api, String db, long dbMs, long uptimeSeconds, boolean upToDate) {}
 
     @Inject
     Db db;
@@ -32,7 +32,14 @@ public class StatusResource {
         } catch (RuntimeException e) {
             state = "down";
         }
+        boolean upToDate = true;
+        try {
+            // Una columna de cada una de las últimas migraciones: si falta alguna, la base va por detrás de la aplicación.
+            db.query("SELECT v.PLACE, s.KCAL, c.FLOW FROM TRAVEL_VISITS v, SPORT_SESSIONS s, HEALTH_CYCLE_DAYS c WHERE 1 = 0", ps -> { }, rs -> 1);
+        } catch (Db.DataAccessException e) {
+            upToDate = !e.isOutdatedSchema();
+        }
         long ms = (System.nanoTime() - t0) / 1_000_000;
-        return new Status("up", state, ms, ManagementFactory.getRuntimeMXBean().getUptime() / 1000);
+        return new Status("up", state, ms, ManagementFactory.getRuntimeMXBean().getUptime() / 1000, upToDate);
     }
 }

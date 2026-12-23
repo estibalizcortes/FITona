@@ -1634,5 +1634,1161 @@
    "LUNCH",
    "DINNER"
   ]
+ },
+ {
+  "key": "pollo-a-la-plancha-con-ensalada",
+  "title": "Pollo a la plancha con ensalada",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pechuga de pollo (cruda)",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Lechuga",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Pepino",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Corta la pechuga en filetes finos y sécalos.",
+   "Hazlos a la plancha con la mitad del aceite, por los dos lados, hasta que estén hechos por dentro.",
+   "Trocea la ensalada y alíñala con el resto del aceite."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "pollo-con-patata-y-judias",
+  "title": "Pollo con patata y judías verdes",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pechuga de pollo (cruda)",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Patata (cruda)",
+    "quantity": 200,
+    "unit": "G"
+   },
+   {
+    "food": "Judías verdes",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece la patata troceada y las judías hasta que estén tiernas.",
+   "Haz el pollo a la plancha hasta que esté hecho por dentro.",
+   "Sirve todo junto con un hilo de aceite."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "wok-de-pollo-y-verduras",
+  "title": "Salteado de pollo y verduras",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pechuga de pollo (cruda)",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Salteado de verduras congelado",
+    "quantity": 200,
+    "unit": "G"
+   },
+   {
+    "food": "Salsa de soja",
+    "quantity": 10,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Saltea el pollo en tiras con el aceite y resérvalo.",
+   "En la misma sartén, saltea las verduras a fuego fuerte.",
+   "Devuelve el pollo, añade la soja y termina de hacerlo todo junto."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "fajitas-de-pollo",
+  "title": "Fajitas de pollo",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Tortillas de trigo",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Pechuga de pollo (cruda)",
+    "quantity": 130,
+    "unit": "G"
+   },
+   {
+    "food": "Pimiento rojo",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Cebolla",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Saltea el pimiento y la cebolla en tiras hasta que se ablanden.",
+   "Añade el pollo en tiras y hazlo por completo.",
+   "Calienta las tortillas y rellénalas."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "pavo-con-arroz-y-champinones",
+  "title": "Pavo con arroz y champiñones",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pechuga de pavo",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Arroz blanco (crudo)",
+    "quantity": 70,
+    "unit": "G"
+   },
+   {
+    "food": "Champiñones",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Ajo",
+    "quantity": 4,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece el arroz según el paquete.",
+   "Dora el ajo y los champiñones en láminas.",
+   "Añade el pavo a dados, hazlo por completo y sírvelo con el arroz."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "filete-de-ternera-con-pimientos",
+  "title": "Filete de ternera con pimientos",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Filete de ternera",
+    "quantity": 140,
+    "unit": "G"
+   },
+   {
+    "food": "Pimientos asados",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Pan integral",
+    "quantity": 40,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Haz el filete en una sartén muy caliente con el aceite.",
+   "Templa los pimientos en la misma sartén.",
+   "Sírvelo con el pan."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "lomo-con-pisto",
+  "title": "Lomo de cerdo con pisto",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Lomo de cerdo",
+    "quantity": 140,
+    "unit": "G"
+   },
+   {
+    "food": "Pisto",
+    "quantity": 200,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Haz los filetes de lomo en la sartén hasta que estén hechos por dentro.",
+   "Calienta el pisto.",
+   "Sirve el lomo encima."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "carne-picada-con-arroz",
+  "title": "Arroz con carne picada",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Carne picada de vacuno",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Arroz blanco (crudo)",
+    "quantity": 70,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate triturado",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Cebolla",
+    "quantity": 50,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece el arroz según el paquete.",
+   "Sofríe la cebolla, añade la carne y hazla por completo.",
+   "Echa el tomate, deja que espese y mezcla con el arroz."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "merluza-a-la-plancha-con-verduras",
+  "title": "Merluza a la plancha con verduras",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Merluza",
+    "quantity": 180,
+    "unit": "G"
+   },
+   {
+    "food": "Menestra de verduras congelada",
+    "quantity": 200,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece la menestra según el paquete.",
+   "Haz la merluza en la sartén con un poco de aceite hasta que se separe en lascas.",
+   "Termina con el resto del aceite."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "salmon-con-arroz-y-brocoli",
+  "title": "Salmón con arroz y brócoli",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Salmón",
+    "quantity": 130,
+    "unit": "G"
+   },
+   {
+    "food": "Arroz blanco (crudo)",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Brócoli",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece el arroz según el paquete.",
+   "Cuece el brócoli hasta que esté tierno.",
+   "Haz el salmón en la sartén por los dos lados hasta que esté hecho y sirve."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "gambas-al-ajillo-con-arroz",
+  "title": "Arroz con gambas al ajillo",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Gambas",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Arroz blanco (crudo)",
+    "quantity": 70,
+    "unit": "G"
+   },
+   {
+    "food": "Ajo",
+    "quantity": 6,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece el arroz según el paquete.",
+   "Dora el ajo laminado y añade las gambas peladas hasta que estén hechas.",
+   "Mézclalo todo."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "espaguetis-con-gambas-y-calabacin",
+  "title": "Espaguetis con gambas y calabacín",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Espaguetis (secos)",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Gambas",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Calabacín",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Ajo",
+    "quantity": 4,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece la pasta según el paquete.",
+   "Saltea el ajo y el calabacín en medias lunas.",
+   "Añade las gambas, hazlas por completo y mezcla con la pasta."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "pasta-con-pollo-y-champinones",
+  "title": "Pasta con pollo y champiñones",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Macarrones (secos)",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Pechuga de pollo (cruda)",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Champiñones",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Queso rallado",
+    "quantity": 15,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece la pasta según el paquete.",
+   "Saltea los champiñones y el pollo a dados hasta que esté hecho.",
+   "Mezcla con la pasta y termina con el queso."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "pasta-integral-con-espinacas",
+  "title": "Pasta integral con espinacas y queso fresco",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pasta integral (seca)",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Espinacas",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Queso fresco de Burgos",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate cherry",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece la pasta según el paquete.",
+   "Saltea las espinacas y los tomates partidos.",
+   "Mezcla con la pasta y añade el queso en dados."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "ensalada-de-arroz",
+  "title": "Ensalada de arroz con atún",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Arroz blanco (crudo)",
+    "quantity": 70,
+    "unit": "G"
+   },
+   {
+    "food": "Atún al natural (escurrido)",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Maíz dulce",
+    "quantity": 50,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Huevo cocido",
+    "quantity": 55,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece el arroz según el paquete y enfríalo bajo el grifo.",
+   "Trocea el tomate y el huevo.",
+   "Mezcla todo y aliña."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "ensalada-de-quinoa-y-pollo",
+  "title": "Ensalada de quinoa y pollo",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Quinoa (cruda)",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Pechuga de pollo (cocinada)",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate cherry",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Pepino",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Enjuaga la quinoa y cuécela según el paquete.",
+   "Trocea el pollo ya cocinado y las verduras.",
+   "Mezcla y aliña."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "cuscus-con-garbanzos-y-verduras",
+  "title": "Cuscús con garbanzos y verduras",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Cuscús (seco)",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Garbanzos cocidos",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Calabacín",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Zanahoria",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Hidrata el cuscús según el paquete.",
+   "Saltea la zanahoria y el calabacín a dados.",
+   "Añade los garbanzos, calienta y mezcla con el cuscús."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "ensalada-de-alubias",
+  "title": "Ensalada de alubias blancas",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Alubias blancas cocidas",
+    "quantity": 180,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Pimiento verde",
+    "quantity": 50,
+    "unit": "G"
+   },
+   {
+    "food": "Atún al natural (escurrido)",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Enjuaga y escurre las alubias.",
+   "Pica el tomate y el pimiento.",
+   "Mezcla con el atún y aliña."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "lentejas-con-arroz",
+  "title": "Lentejas de bote con arroz",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Lentejas cocidas",
+    "quantity": 200,
+    "unit": "G"
+   },
+   {
+    "food": "Arroz blanco (crudo)",
+    "quantity": 40,
+    "unit": "G"
+   },
+   {
+    "food": "Zanahoria",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate frito",
+    "quantity": 50,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece el arroz según el paquete.",
+   "Saltea la zanahoria rallada, añade el tomate y las lentejas escurridas.",
+   "Calienta con un poco de agua y mezcla con el arroz."
+  ],
+  "meals": [
+   "LUNCH",
+   "DINNER"
+  ]
+ },
+ {
+  "key": "huevos-rotos-con-jamon",
+  "title": "Patatas con huevo y jamón",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Patata (cruda)",
+    "quantity": 200,
+    "unit": "G"
+   },
+   {
+    "food": "Huevo de gallina",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Jamón serrano",
+    "quantity": 30,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Cuece la patata en rodajas y dórala en la sartén con el aceite.",
+   "Haz los huevos hasta que cuajen.",
+   "Rómpelos sobre las patatas y añade el jamón."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "revuelto-de-champinones-y-jamon",
+  "title": "Revuelto de champiñones y jamón",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Huevo de gallina",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Champiñones",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Jamón serrano",
+    "quantity": 25,
+    "unit": "G"
+   },
+   {
+    "food": "Pan integral",
+    "quantity": 40,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Saltea los champiñones hasta que pierdan el agua.",
+   "Añade el jamón y los huevos batidos y remueve hasta que cuajen.",
+   "Sirve con el pan."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "tortilla-de-calabacin",
+  "title": "Tortilla de calabacín",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Huevo de gallina",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Calabacín",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Cebolla",
+    "quantity": 50,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Pocha la cebolla y el calabacín en láminas.",
+   "Mézclalos con el huevo batido.",
+   "Cuaja la tortilla por los dos lados."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "tortilla-de-atun",
+  "title": "Tortilla de atún",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Huevo de gallina",
+    "quantity": 120,
+    "unit": "G"
+   },
+   {
+    "food": "Atún al natural (escurrido)",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Bate los huevos con el atún escurrido.",
+   "Cuaja la tortilla por los dos lados.",
+   "Sirve con el tomate en rodajas."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "crema-de-calabaza",
+  "title": "Crema de calabaza",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Calabaza",
+    "quantity": 300,
+    "unit": "G"
+   },
+   {
+    "food": "Patata (cruda)",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Puerro",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Rehoga el puerro con el aceite.",
+   "Añade la calabaza y la patata, cubre de agua y cuece hasta que estén tiernas.",
+   "Tritura y ajusta el espesor."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "sandwich-de-pavo-y-queso",
+  "title": "Sándwich de pavo y queso",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pan de molde integral",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Pechuga de pavo en lonchas",
+    "quantity": 50,
+    "unit": "G"
+   },
+   {
+    "food": "Queso en lonchas",
+    "quantity": 20,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate",
+    "quantity": 60,
+    "unit": "G"
+   }
+  ],
+  "steps": [
+   "Reparte el pavo, el queso y el tomate en rodajas entre el pan.",
+   "Tuéstalo en la sartén por los dos lados."
+  ],
+  "meals": [
+   "DINNER",
+   "BREAKFAST",
+   "SNACK"
+  ]
+ },
+ {
+  "key": "wrap-de-atun",
+  "title": "Wrap de atún y ensalada",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Tortillas de trigo",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Atún al natural (escurrido)",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Lechuga",
+    "quantity": 40,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Queso crema light",
+    "quantity": 20,
+    "unit": "G"
+   }
+  ],
+  "steps": [
+   "Extiende el queso crema sobre la tortilla.",
+   "Añade el atún, la lechuga y el tomate.",
+   "Enrolla y corta por la mitad."
+  ],
+  "meals": [
+   "DINNER",
+   "LUNCH"
+  ]
+ },
+ {
+  "key": "tostada-de-queso-fresco-y-tomate",
+  "title": "Tostada de queso fresco y tomate",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pan integral",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Queso fresco de Burgos",
+    "quantity": 70,
+    "unit": "G"
+   },
+   {
+    "food": "Tomate",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Aceite de oliva",
+    "quantity": 1,
+    "unit": "TBSP"
+   }
+  ],
+  "steps": [
+   "Tuesta el pan.",
+   "Pon el queso y el tomate en rodajas y termina con el aceite."
+  ],
+  "meals": [
+   "BREAKFAST",
+   "SNACK"
+  ]
+ },
+ {
+  "key": "tostada-de-salmon-y-queso",
+  "title": "Tostada de salmón ahumado",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Pan integral",
+    "quantity": 60,
+    "unit": "G"
+   },
+   {
+    "food": "Salmón ahumado",
+    "quantity": 40,
+    "unit": "G"
+   },
+   {
+    "food": "Queso crema light",
+    "quantity": 25,
+    "unit": "G"
+   }
+  ],
+  "steps": [
+   "Tuesta el pan.",
+   "Unta el queso crema y coloca el salmón encima."
+  ],
+  "meals": [
+   "BREAKFAST",
+   "SNACK"
+  ]
+ },
+ {
+  "key": "queso-batido-con-fruta",
+  "title": "Queso fresco batido con fruta y avena",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Queso fresco batido 0 %",
+    "quantity": 250,
+    "unit": "G"
+   },
+   {
+    "food": "Plátano",
+    "quantity": 100,
+    "unit": "G"
+   },
+   {
+    "food": "Copos de avena",
+    "quantity": 30,
+    "unit": "G"
+   }
+  ],
+  "steps": [
+   "Pon el queso batido en un bol.",
+   "Añade la fruta troceada y la avena."
+  ],
+  "meals": [
+   "BREAKFAST",
+   "SNACK"
+  ]
+ },
+ {
+  "key": "skyr-con-arandanos",
+  "title": "Skyr con arándanos y almendras",
+  "servings": 1,
+  "description": null,
+  "ingredients": [
+   {
+    "food": "Skyr",
+    "quantity": 150,
+    "unit": "G"
+   },
+   {
+    "food": "Arándano",
+    "quantity": 80,
+    "unit": "G"
+   },
+   {
+    "food": "Almendras naturales",
+    "quantity": 15,
+    "unit": "G"
+   }
+  ],
+  "steps": [
+   "Pon el skyr en un bol.",
+   "Añade los arándanos y las almendras troceadas."
+  ],
+  "meals": [
+   "BREAKFAST",
+   "SNACK"
+  ]
  }
 ]

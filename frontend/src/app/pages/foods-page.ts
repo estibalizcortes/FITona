@@ -14,6 +14,7 @@ import { Prefs } from '../core/prefs';
   template: `
     <section>
       <div class="between head"><h1>Alimentos</h1><a class="btn primary" routerLink="/alimentos/nuevo" aria-label="Crear alimento">Crear</a></div>
+      <nav class="seg" aria-label="Alimentos y lista de la compra"><a routerLink="/alimentos" aria-current="page">Alimentos</a><a routerLink="/compra">Lista de la compra</a></nav>
       <input type="search" aria-label="Buscar" [value]="query()" (input)="onInput($event)" placeholder="Buscar un alimento" autocomplete="off" enterkeyhint="search" />
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 

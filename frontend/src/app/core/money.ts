@@ -1,6 +1,6 @@
 import { todayIso } from './format';
 
-export interface MAccount { id: string; name: string; openingBalance: number; balance: number; archived: boolean }
+export interface MAccount { id: string; name: string; openingBalance: number; balance: number; archived: boolean; separate: boolean }
 export interface MTx { id: string; date: string; kind: 'EXPENSE' | 'INCOME' | 'TRANSFER'; amount: number; category: string; title: string; note: string | null; accountId: string | null; toAccountId: string | null; fixed: boolean; recurringId: string | null }
 export interface MRecurring { id: string; title: string; kind: 'EXPENSE' | 'INCOME'; amount: number; category: string; period: 'WEEKLY' | 'MONTHLY' | 'YEARLY'; nextDate: string; active: boolean; accountId: string | null; monthlyEquivalent: number }
 export interface MSummary {

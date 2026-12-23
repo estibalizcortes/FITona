@@ -15,6 +15,8 @@ import { Icon } from '../shared/icon';
 
 const EMPTY: WeekData = { meals: null, sport: null, sleep: null, spending: null, work: null, care: null };
 
+const NAMES: Record<keyof WeekData, string> = { meals: 'Comida', sport: 'Deporte', sleep: 'Sueño', spending: 'Gastos', work: 'Trabajo', care: 'Cuidado personal' };
+
 /** «Tu semana con Fiona»: lo que has anotado en los seis módulos, junto. Solo lee y describe: ni rachas, ni notas, ni comparaciones. */
 @Component({
   selector: 'app-week-page',
@@ -54,7 +56,7 @@ const EMPTY: WeekData = { meals: null, sport: null, sleep: null, spending: null,
           @if (w().care; as x) { @if (x.length) {
             <a class="fact m-care" routerLink="/cuidado" [queryParams]="{ tab: 'calendario' }"><span>🧴 Cuidado personal</span><strong>{{ count(x.length, 'rutina hecha', 'rutinas hechas') }}</strong></a> } }
         </div>
-        @if (failed()) { <p class="warn" role="status">Parte de la semana no se ha podido consultar ahora mismo. <button type="button" class="link" (click)="load()">Volver a intentarlo</button></p> }
+        @if (failed()) { <p class="warn" role="status">No he podido consultar {{ failedNames() }}. Lo demás está completo. <button type="button" class="link" (click)="load()">Volver a intentarlo</button></p> }
       }
       <p class="muted small">Solo reúne lo que has anotado: un hueco es un día sin apuntar, nada más.</p>
     </section>
@@ -75,6 +77,7 @@ export class WeekPage {
   protected readonly days = computed(() => weekDays(this.monday(), this.w()));
   protected readonly hasData = computed(() => Object.values(this.w()).some((x) => x?.length));
   protected readonly failed = computed(() => Object.values(this.w()).some((x) => x === null));
+  protected readonly failedNames = computed(() => new Intl.ListFormat('es').format((Object.keys(NAMES) as (keyof WeekData)[]).filter((k) => this.w()[k] === null).map((k) => NAMES[k])));
   protected readonly avgKcal = computed(() => average((this.w().meals ?? []).map((x) => x.kcal)));
   protected readonly avgSleep = computed(() => average((this.w().sleep ?? []).map((x) => x.minutes)));
   protected readonly spent = computed(() => total((this.w().spending ?? []).map((x) => x.amount)));

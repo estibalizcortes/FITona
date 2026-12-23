@@ -4,7 +4,7 @@ import { count, shiftDate, shortDate, todayIso } from '../core/format';
 import { mondayOf } from '../core/insights';
 import { urlSheet, urlTab } from '../core/tabs';
 import { Ui } from '../core/ui';
-import { WMeeting, WProject, WTask, agreementLines, groupTasks, projectColor, taskBody } from '../core/workspace';
+import { WMeeting, WProject, WTask, agreementLines, groupByProject, groupTasks, projectColor, taskBody } from '../core/workspace';
 import { Fiona } from '../shared/fiona';
 import { TaskRow } from '../shared/task-row';
 import { WorkSheetId, WorkSheets } from '../shared/work-sheets';
@@ -28,8 +28,18 @@ type Tab = 'tareas' | 'proyectos' | 'reuniones' | 'informe';
           <div class="chips scroll" role="group" aria-label="Filtrar por proyecto"><button type="button" class="chip" [attr.aria-pressed]="!projectFilter()" (click)="setProject('')">Todos</button>
             @for (p of activeProjects(); track p.id) { <button type="button" class="chip proj" [style.--p]="color(p.id)" [attr.aria-pressed]="projectFilter() === p.id" (click)="setProject(p.id)">{{ p.name }}</button> }</div>
         }
+        @if (current(); as p) {
+          <article class="card project" [style.--p]="color(p.id)">
+            <div class="between"><h2>{{ p.name }}</h2><button type="button" class="link" (click)="project.set(p); sheet.set('proyecto')" [attr.aria-label]="'Editar proyecto ' + p.name">Editar</button></div>
+            @if (p.summary) { <p class="pre">{{ p.summary }}</p> } @else { <p class="muted">Sin resumen todavía. Pulsa Editar para escribir o pegar uno.</p> }
+            @if (projectMeetings().length) { <details><summary>{{ count(projectMeetings().length, 'reunión', 'reuniones') }}</summary><ul class="cats">@for (m of projectMeetings(); track m.id) { <li><button type="button" (click)="meeting.set(m); sheet.set('reunion')"><span>{{ m.title }}</span><small>{{ shortDate(m.date) }}</small></button></li> }</ul></details> }
+            <button type="button" class="btn" (click)="reportOf(p.id)">Informe de este proyecto</button>
+          </article>
+        } @else {
+          <div class="between view"><span class="muted small">Ordenar</span><div class="chips"><button type="button" class="chip" [attr.aria-pressed]="byProject()" (click)="byProject.set(true)">Por proyecto</button><button type="button" class="chip" [attr.aria-pressed]="!byProject()" (click)="byProject.set(false)">Por fecha</button></div></div>
+        }
         @for (g of groups(); track g.title) {
-          <div class="group-title"><h2>{{ g.title }}</h2><span>{{ g.tasks.length }}</span></div>
+          <div class="group-title"><h2 [class.proj]="!!g.id" [style.--p]="color(g.id ?? null)">{{ g.title }}</h2><span>{{ g.tasks.length }}</span></div>
           <ul class="task-list">@for (t of g.tasks; track t.id) { <li [appTask]="t" [sub]="!!t.parentId" [hideDate]="g.title === 'Hoy'" [busy]="busy()" (toggled)="toggleDone(t)" (opened)="edit(t)"></li> }</ul>
         } @empty { @if (loaded()) { <div class="empty"><app-fiona pose="resting" [size]="120" /><p>{{ scope() === 'done' ? 'Aquí aparecerán las tareas que completes.' : 'No hay tareas pendientes.' }}</p><button type="button" class="btn primary" (click)="sheet.set('tarea')">Añadir una tarea</button></div> } }
       }
@@ -46,6 +56,7 @@ type Tab = 'tareas' | 'proyectos' | 'reuniones' | 'informe';
         @for (m of meetings(); track m.id) {
           <article class="card meet">
             <button type="button" class="open" (click)="meeting.set(m); sheet.set('reunion')"><strong>{{ m.title }}</strong><small>{{ shortDate(m.date) }}{{ m.time ? ', ' + m.time : '' }}{{ m.projectName ? '. ' + m.projectName : '' }}{{ m.participants ? '. ' + m.participants : '' }}</small></button>
+            @if (m.summary) { <details><summary>Resumen</summary><p class="pre">{{ m.summary }}</p></details> }
             @if (m.notes) { <p>{{ m.notes }}</p> }
             @if (m.decisions) { <p><strong>Decisiones:</strong> {{ m.decisions }}</p> }
             @for (a of lines(m.agreements); track $index) { <div class="agree"><span>{{ a }}</span>@if (isTask(m, a)) { <span class="chip-static">En tareas</span> } @else { <button type="button" class="link" [disabled]="busy()" (click)="toTask(m, a)" [attr.aria-label]="'Convertir en tarea: ' + a">Hacer tarea</button> }</div> }
@@ -55,6 +66,7 @@ type Tab = 'tareas' | 'proyectos' | 'reuniones' | 'informe';
       }
       @case ('informe') {
         <p>Un resumen en texto de lo que has registrado: tareas, reuniones y notas. Se genera solo con tus datos y no pasa por ninguna IA.</p>
+        <label class="field"><span>De qué proyecto</span><select aria-label="Proyecto del informe" (change)="rProject.set($any($event.target).value); report.set('')"><option value="">Todo el trabajo</option>@for (p of projects(); track p.id) { <option [value]="p.id" [selected]="p.id === rProject()">{{ p.name }}</option> }</select></label>
         <div class="row">
           <label class="field"><span>Desde</span><input type="date" aria-label="Informe desde" [value]="rFrom()" (change)="rFrom.set($any($event.target).value)" /></label>
           <label class="field"><span>Hasta</span><input type="date" aria-label="Informe hasta" [value]="rTo()" (change)="rTo.set($any($event.target).value)" /></label>
@@ -70,7 +82,7 @@ export class WorkBoardPage implements OnInit {
   protected readonly shortDate = shortDate; protected readonly count = count; protected readonly color = projectColor;
   private readonly api = inject(Api); private readonly ui = inject(Ui);
   private readonly today = todayIso();
-  protected readonly headings: Record<Tab, string> = { tareas: 'Tareas', proyectos: 'Proyectos', reuniones: 'Reuniones', informe: 'Informe semanal' };
+  protected readonly headings: Record<Tab, string> = { tareas: 'Tareas', proyectos: 'Proyectos', reuniones: 'Reuniones', informe: 'Informe' };
   protected readonly tabs: [Tab, string][] = [['tareas', 'Tareas'], ['proyectos', 'Proyectos'], ['reuniones', 'Reuniones'], ['informe', 'Informe']];
   protected readonly filters: [string, string][] = [['open', 'Pendientes'], ['done', 'Hechas']];
   readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
@@ -83,7 +95,12 @@ export class WorkBoardPage implements OnInit {
   protected readonly task = signal<WTask | null>(null); protected readonly meeting = signal<WMeeting | null>(null); protected readonly project = signal<WProject | null>(null);
   protected readonly rFrom = signal(shiftDate(todayIso(), -6)); protected readonly rTo = signal(todayIso());
   protected readonly activeProjects = computed(() => this.projects().filter((p) => !p.archived || p.id === this.projectFilter()));
-  protected readonly groups = computed(() => groupTasks(this.tasks(), this.today, shiftDate(mondayOf(this.today), 6)));
+  protected readonly groups = computed((): { id?: string; title: string; tasks: WTask[] }[] => this.byProject() && !this.projectFilter() ? groupByProject(this.tasks(), this.projects(), this.today)
+    : groupTasks(this.tasks(), this.today, shiftDate(mondayOf(this.today), 6)));
+  protected readonly byProject = signal(true); protected readonly rProject = signal('');
+  /** Proyecto abierto: sus tareas llevan encima su resumen y sus reuniones. */
+  protected readonly current = computed(() => this.projects().find((p) => p.id === this.projectFilter()) ?? null);
+  protected readonly projectMeetings = computed(() => this.meetings().filter((m) => m.projectId === this.projectFilter()));
   protected lines(t: string | null): string[] { return agreementLines(t); }
   protected isTask(m: WMeeting, a: string): boolean { return this.fromMeetings().has(m.id + '|' + a); }
   private readonly fromMeetings = signal(new Set<string>());
@@ -120,8 +137,9 @@ export class WorkBoardPage implements OnInit {
     await this.run(async () => { await this.api.workspace('POST', `/meetings/${m.id}/task`, { text, dueDate: null }); await this.loadAll(); }, `«${text}» ya es una tarea.`);
   }
   protected async makeReport(): Promise<void> {
-    await this.run(async () => { this.report.set((await this.api.workspace<{ text: string }>('GET', '/report', undefined, { from: this.rFrom(), to: this.rTo() })).text); });
+    await this.run(async () => { this.report.set((await this.api.workspace<{ text: string }>('GET', '/report', undefined, { from: this.rFrom(), to: this.rTo(), ...(this.rProject() && { project: this.rProject() }) })).text); });
   }
+  protected reportOf(id: string): void { this.rProject.set(id); this.rFrom.set(shiftDate(this.today, -29)); this.rTo.set(this.today); this.report.set(''); this.tab.set('informe'); void this.makeReport(); }
   protected async copyReport(): Promise<void> {
     try { await navigator.clipboard.writeText(this.report()); this.ui.ok('Informe copiado.'); } catch { this.error.set('No he podido copiar: selecciona el texto y cópialo a mano.'); }
   }

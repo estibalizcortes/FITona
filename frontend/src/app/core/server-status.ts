@@ -14,7 +14,7 @@ const RETRY_STATUSES = [0, 502, 503, 504];
 const WAKE_EVERY_MS = 10 * 60 * 1000;
 
 /** Lo que debe contar el aviso de conexión (null = todo bien). */
-export type Notice = 'offline' | 'waking' | 'db' | 'slow' | 'timeout' | 'unreachable' | null;
+export type Notice = 'offline' | 'waking' | 'db' | 'slow' | 'timeout' | 'unreachable' | 'outdated' | null;
 
 /**
  * Estado de la conexión con el servidor, SIN datos de nadie. Distingue: sin conexión, servidor despertando, base de datos despertando,
@@ -35,14 +35,15 @@ export class ServerStatus {
   /** Segundos que lleva encendido el servidor (de la última consulta de estado): bajo = acaba de despertar. */
   readonly uptime = signal<number | null>(null);
   /** Última consulta de estado (para la tarjeta «Estado del servidor» de Yo): tiempos reales medidos desde este dispositivo. */
-  readonly info = signal<{ db: 'ok' | 'slow' | 'down'; dbMs: number; uptimeSeconds: number; rttMs: number; at: number } | null>(null);
+  readonly info = signal<{ db: 'ok' | 'slow' | 'down'; dbMs: number; uptimeSeconds: number; rttMs: number; at: number; upToDate?: boolean } | null>(null);
 
   readonly notice = computed<Notice>(() => {
     if (!this.online()) return 'offline';
     if (this.failure()) return this.failure();
     if (this.probeWaiting()) return 'waking';
     if (this.dbState() !== 'ok') return 'db';
-    return this.slowPending() ? 'slow' : null;
+    if (this.slowPending()) return 'slow';
+    return this.info()?.upToDate === false ? 'outdated' : null;
   });
 
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
@@ -85,8 +86,8 @@ export class ServerStatus {
     const giveUp = setTimeout(() => abort.abort(), 120_000);
     fetch(`${apiBase()}/api/v1/status`, { cache: 'no-store', credentials: 'omit', signal: abort.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((s: { db: 'ok' | 'slow' | 'down'; dbMs: number; uptimeSeconds: number }) => {
-        this.info.set({ db: s.db, dbMs: s.dbMs, uptimeSeconds: s.uptimeSeconds, rttMs: Math.round(performance.now() - t0), at: Date.now() });
+      .then((s: { db: 'ok' | 'slow' | 'down'; dbMs: number; uptimeSeconds: number; upToDate?: boolean }) => {
+        this.info.set({ db: s.db, dbMs: s.dbMs, uptimeSeconds: s.uptimeSeconds, rttMs: Math.round(performance.now() - t0), at: Date.now(), upToDate: s.upToDate });
         this.failure.set(null);
         this.uptime.set(s.uptimeSeconds);
         this.dbState.set(s.db);

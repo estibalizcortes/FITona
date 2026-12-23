@@ -91,14 +91,15 @@ public class HealthResource {
     public record RecReq(@NotNull @Pattern(regexp = "DIAGNOSIS|ALLERGY|HISTORY|TREATMENT|REVIEW|TEST|NOTE") String kind, @NotBlank @Size(max = 160) String title,
                          @Size(max = 1500) String detail, LocalDate date) {}
 
-    public record Report(String text) {}
-
     public record Period(UUID id, LocalDate start, LocalDate end, String note) {}
 
     public record PeriodReq(@NotNull LocalDate startDate, LocalDate endDate, @Size(max = 500) String note) {}
 
     /** {@code predictedNext} es una PREVISIÓN calculada con la media de tus ciclos anotados (mínimo 3): no es anticonceptivo ni dato clínico. */
-    public record Cycle(boolean enabled, List<Period> periods, Integer avgCycleDays, LocalDate predictedNext, String disclaimer) {}
+    public record Cycle(boolean enabled, List<Period> periods, Integer avgCycleDays, LocalDate predictedNext, String disclaimer, List<CycleDay> days) {}
+
+    /** {@code flow} null: sin anotar (no es lo mismo que «sin sangrado»). */
+    public record CycleDay(@NotNull LocalDate date, @Pattern(regexp = "NONE|SPOTTING|LIGHT|MEDIUM|HEAVY") String flow, @Size(max = 500) String note) {}
 
     public record SettingsReq(boolean cycleEnabled) {}
 
@@ -370,41 +371,7 @@ public class HealthResource {
     @Path("/records/{id}")
     public Response deleteRecord(@PathParam("id") UUID id) { return del("HEALTH_RECORDS", id); }
 
-    // ---------------- estadísticas e informe ----------------
-
-    /** Texto para llevar a una consulta: solo lo registrado en el intervalo, sin conclusiones médicas. */
-    @GET
-    @Path("/report")
-    public Report report(@QueryParam("from") String from, @QueryParam("to") String to) {
-        LocalDate t = date(to, LocalDate.now());
-        LocalDate f = date(from, t.minusDays(29));
-        if (f.isAfter(t) || f.plusDays(366).isBefore(t)) throw new IllegalArgumentException("El intervalo debe ir de 1 a 366 días.");
-        StringBuilder sb = new StringBuilder("Informe personal de salud (anotado por mí en FITona)\nDel " + f + " al " + t + "\n");
-        sb.append("Son datos que he anotado yo; no son mediciones clínicas ni un diagnóstico.\n\nSÍNTOMAS\n");
-        List<SymptomStat> stats = symptomSummary(f.toString(), t.toString());
-        if (stats.isEmpty()) sb.append("- Sin síntomas anotados.\n");
-        for (SymptomStat s : stats) sb.append("- ").append(s.name()).append(": ").append(s.entries()).append(" veces en ").append(s.days()).append(" días, intensidad media ").append(s.avgIntensity()).append("/10\n");
-        sb.append("\nMEDICACIÓN ANOTADA\n");
-        List<Med> ms = meds("all");
-        if (ms.isEmpty()) sb.append("- Sin medicación anotada.\n");
-        for (Med m : ms) {
-            int[] c = db.queryOne("SELECT SUM(CASE WHEN STATUS = 'TAKEN' THEN 1 ELSE 0 END), SUM(CASE WHEN STATUS = 'MISSED' THEN 1 ELSE 0 END) FROM HEALTH_INTAKES WHERE USER_ID = ? AND MED_ID = ? AND INTAKE_DATE BETWEEN ? AND ?",
-                    b(user.id(), m.id(), f, t), rs -> new int[] {rs.getInt(1), rs.getInt(2)});
-            sb.append("- ").append(m.name()).append(m.dose() == null ? "" : " · " + m.dose()).append(m.frequency() == null ? "" : " · " + m.frequency()).append(m.active() ? "" : " (finalizada)")
-                    .append(": tomas marcadas ").append(c[0]).append(", no realizadas ").append(c[1]).append("\n");
-        }
-        sb.append("\nSUEÑO (anotado a mano)\n");
-        List<Sleep> sl = sleep(f.toString(), t.toString());
-        if (sl.isEmpty()) sb.append("- Sin registros de sueño.\n"); else sb.append("- Media: ").append(String.format(java.util.Locale.ROOT, "%.1f", sl.stream().mapToInt(Sleep::minutes).average().orElse(0) / 60)).append(" h en ").append(sl.size()).append(" noches\n");
-        sb.append("\nMEDICIONES\n");
-        List<Measure> me = measures(null, f.toString(), t.toString());
-        if (me.isEmpty()) sb.append("- Sin mediciones.\n");
-        for (Measure m : me) sb.append("- ").append(m.date()).append(" ").append(m.label() != null ? m.label() : m.kind()).append(": ").append(m.value().stripTrailingZeros().toPlainString())
-                .append(m.value2() == null ? "" : "/" + m.value2().stripTrailingZeros().toPlainString()).append(" ").append(m.unit()).append("\n");
-        List<String> co = coincidences(f, t);
-        if (!co.isEmpty()) { sb.append("\nCOINCIDENCIAS OBSERVADAS (no implican causa)\n"); co.forEach(x -> sb.append("- ").append(x).append("\n")); }
-        return new Report(sb.toString());
-    }
+    // ---------------- coincidencias ----------------
 
     @GET
     @Path("/coincidences")
@@ -414,7 +381,7 @@ public class HealthResource {
     }
 
     /** Días con síntoma que además tuvieron poco sueño (<6 h): solo se cuenta la coincidencia, nunca se afirma una causa. */
-    private List<String> coincidences(LocalDate f, LocalDate t) {
+    public List<String> coincidences(LocalDate f, LocalDate t) {
         List<LocalDate> shortNights = sleep(f.toString(), t.toString()).stream().filter(s -> s.minutes() < 360).map(Sleep::date).toList();
         List<String> out = new ArrayList<>();
         if (shortNights.isEmpty()) return out;
@@ -445,7 +412,27 @@ public class HealthResource {
             avg = (int) Math.round((double) total / (recent.size() - 1));
             if (avg >= 15 && avg <= 60) next = ps.get(0).start().plusDays(avg); else avg = null;
         }
-        return new Cycle(enabled, ps, avg, next, "Los periodos son los que anotas tú. La fecha prevista es una estimación: no sirve como método anticonceptivo ni como información clínica.");
+        return new Cycle(enabled, ps, avg, next, "Los periodos son los que anotas tú. La fecha prevista es una estimación: no sirve como método anticonceptivo ni como información clínica.",
+                enabled ? cycleDays(LocalDate.now().minusDays(400), LocalDate.now().plusDays(1)) : List.of());
+    }
+
+    public List<CycleDay> cycleDays(LocalDate from, LocalDate to) {
+        return db.query("SELECT LOG_DATE, FLOW, NOTE FROM HEALTH_CYCLE_DAYS WHERE USER_ID = ? AND LOG_DATE BETWEEN ? AND ? ORDER BY LOG_DATE DESC", b(user.id(), from, to),
+                rs -> new CycleDay(rs.getObject(1, LocalDate.class), rs.getString(2), rs.getString(3)));
+    }
+
+    /** Un día sin sangrado indicado ni nota deja de estar anotado. */
+    @PUT
+    @Path("/cycle/days")
+    @Transactional
+    public Cycle saveCycleDay(@NotNull @Valid CycleDay r) {
+        if (!cycle().enabled()) throw new jakarta.ws.rs.WebApplicationException("El seguimiento del ciclo no está activado.", 409);
+        db.update("DELETE FROM HEALTH_CYCLE_DAYS WHERE USER_ID = ? AND LOG_DATE = ?", b(user.id(), r.date()));
+        String note = r.note() == null || r.note().isBlank() ? null : r.note().strip();
+        if (r.flow() != null || note != null) db.update("INSERT INTO HEALTH_CYCLE_DAYS (USER_ID, LOG_DATE, FLOW, NOTE) VALUES (?, ?, ?, ?)", ps -> {
+            ps.setBytes(1, Ids.toRaw(user.id())); ps.setObject(2, r.date()); ps.setString(3, r.flow()); ps.setString(4, note);
+        });
+        return cycle();
     }
 
     @PUT

@@ -29,12 +29,12 @@ export const MODULES: readonly FitModule[] = [
   {
     id: 'food', pose: 'cooking', name: 'Comida', description: 'Diario, recetas y plan del día', available: true, home: '/hoy', me: '/yo',
     icon: 'M4 11h16a8 8 0 0 1-16 0z M9 7c0-2 2-2 2-4 M14 7c0-2 2-2 2-4',
-    owns: ['/hoy', '/plan', '/registrar', '/recetas', '/alimentos', '/compra', '/yo'],
+    owns: ['/hoy', '/plan', '/registrar', '/recetas', '/alimentos', '/compra', '/nutricion'],
     nav: [
       { path: '/hoy', label: 'Hoy', icon: ICONS.plate },
-      { path: '/compra', label: 'Compra', icon: ICONS.cart, also: ['/alimentos'] },
+      { path: '/alimentos', label: 'Alimentos', icon: ICONS.carrot, also: ['/compra'] },
       { path: '/registrar', label: 'Registrar', icon: ICONS.plus, add: true, aria: 'Registrar comida' },
-      { path: '/plan', label: 'Plan', icon: ICONS.plan },
+      { path: '/nutricion', label: 'Nutrición', icon: ICONS.target, aria: 'Perfil nutricional', also: ['/plan'] },
       { path: '/recetas', label: 'Recetas', icon: ICONS.recipe },
     ],
   },
@@ -92,7 +92,7 @@ export const GLOBAL_NAV: ModuleNavItem[] = [
   { path: '/agenda', label: 'Agenda', icon: ICONS.calendar, also: ['/semana'] },
   { path: '', label: 'Registrar', icon: ICONS.plus, add: true, aria: 'Registrar en cualquier módulo' },
   { path: '/buscar', label: 'Buscar', icon: ICONS.search },
-  { path: '/ajustes', label: 'Yo', icon: ICONS.person, also: ['/mi-fiona'] },
+  { path: '/ajustes', label: 'Yo', icon: ICONS.person, also: ['/mi-fiona', '/yo/perfil'] },
 ];
 
 /** ¿Está encendido este botón del menú en la dirección actual? */

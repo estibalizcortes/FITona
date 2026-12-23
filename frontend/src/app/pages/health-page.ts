@@ -4,10 +4,10 @@ import { Api, errorMessage } from '../core/api';
 import { count, dec, shiftDate, shortDate, todayIso } from '../core/format';
 import {
   GENERAL_EMOJI, HAppt, HDaily, HMeasure, HMed, HRec, HSleep, HSlot, HSymptom, HSymptomStat, MEASURE_KINDS, REC_KINDS, SLEEP_QUALITY_EMOJI, SLOT_TEXT, STRESS_EMOJI, SYMPTOM_PRESETS,
-  avgSleep, dayTitle, hoursText, nightBar, parseTimes, sleepMinutes, usualTime,
+  FLOWS, avgSleep, cycleDay, dayTitle, hoursText, nightBar, parseTimes, sleepMinutes, usualTime, weekLabel,
 } from '../core/health';
 import { ICONS } from '../core/icons';
-import { weekday } from '../core/insights';
+import { mondayOf, weekday } from '../core/insights';
 import { parseMoney } from '../core/money';
 import { PhotoKind, Values, plain } from '../core/photo';
 import { urlSheet, urlTab } from '../core/tabs';
@@ -21,7 +21,8 @@ import { Sheet } from '../shared/sheet';
 
 type Tab = 'hoy' | 'medicacion' | 'mediciones' | 'mas' | 'sintomas' | 'citas' | 'ciclo' | 'informe';
 type SheetId = 'elige' | 'foto' | 'medicina-foto' | 'sueno' | 'medida' | 'medicina' | 'sintoma' | 'cita' | 'historial';
-interface Cycle { enabled: boolean; periods: { id: string; start: string; end: string | null; note: string | null }[]; avgCycleDays: number | null; predictedNext: string | null; disclaimer: string }
+interface Cycle { enabled: boolean; periods: { id: string; start: string; end: string | null; note: string | null }[]; avgCycleDays: number | null; predictedNext: string | null; disclaimer: string; days: CycleDay[] }
+interface CycleDay { date: string; flow: string | null; note: string | null }
 
 /** Salud: cuaderno personal. No diagnostica ni recomienda tratamientos; solo guarda lo que tú anotas y te lo muestra. */
 @Component({
@@ -36,7 +37,7 @@ interface Cycle { enabled: boolean; periods: { id: string; start: string; end: s
       </app-hero>
       <div class="datebar">
         <button type="button" class="round" (click)="goDay(-1)" aria-label="Día anterior"><app-icon [d]="icons.back" /></button>
-        <div class="date"><strong>{{ dayTitle(date()) }}</strong><input type="date" aria-label="Elegir fecha" [value]="date()" (change)="setDate($any($event.target).value)" /></div>
+        <div class="date"><strong>{{ dayTitle(date()) }}{{ date().slice(0, 4) === today.slice(0, 4) ? '' : ' de ' + date().slice(0, 4) }}</strong><input type="date" aria-label="Elegir fecha" [value]="date()" (change)="setDate($any($event.target).value)" /></div>
         <button type="button" class="round" (click)="goDay(1)" aria-label="Día siguiente"><app-icon [d]="icons.next" /></button>
       </div>
     } @else {
@@ -59,6 +60,7 @@ interface Cycle { enabled: boolean; periods: { id: string; start: string; end: s
             <div class="tip"><div>@if (a.date < today) { ¿Cómo fue la cita de <strong>{{ a.specialty }}</strong>? } @else { <strong>{{ a.specialty }}</strong>, {{ shortDate(a.date) }}{{ a.time ? ' a las ' + a.time : '' }}@if (a.questions) { <br />Llevas preguntas apuntadas. } }</div>
               <button type="button" class="btn" (click)="openAppt(a)" [attr.aria-label]="(a.date < today ? 'Anotar resultado de ' : 'Ver cita de ') + a.specialty">{{ a.date < today ? 'Anotar' : 'Ver' }}</button></div>
           }
+          @if (cycle()?.enabled && cycleNow(); as n) { <button type="button" class="quick wide solo" (click)="pickCycleDay(date()); tab.set('ciclo')"><span aria-hidden="true">🌸</span><span>Día {{ n }} del ciclo<small>Anotar sangrado, notas o síntomas</small></span></button> }
           @if (slots().length) { <h2>Medicación</h2> <ng-container [ngTemplateOutlet]="doses" /> }
           <article class="card">
             <app-emoji-scale label="¿Cómo te encuentras?" [options]="generalEmoji" [value]="daily().general" (picked)="setScale('general', $event)" />
@@ -83,9 +85,10 @@ interface Cycle { enabled: boolean; periods: { id: string; start: string; end: s
           <div class="chips scroll" role="group" aria-label="Qué medida">@for (k of views; track k[0]) { <button type="button" class="chip" [attr.aria-pressed]="view() === k[0]" (click)="view.set(k[0])">{{ k[1] }}</button> }</div>
           @if (view() === 'SLEEP') {
             <article class="card"><ng-container [ngTemplateOutlet]="nightsChart" />
+              @if (avgWeek(); as w) { <p><strong>{{ hoursText(w) }}</strong> de media esta semana, en {{ count(weekSleep().length, 'noche', 'noches') }}.</p> }
               @if (avg30(); as a) { <ul class="nums"><li><strong>{{ hoursText(avg7()) }}</strong> de media, 7 noches</li><li><strong>{{ hoursText(a) }}</strong> de media, 30 noches</li></ul> }</article>
-            @if (sleepList().length) { <ul class="group">@for (s of sleepList(); track s.date) { <li><button type="button" class="open" (click)="setDate(s.date); openSleep(s)">{{ dayTitle(s.date) }}<small>{{ s.bed }} a {{ s.wake }}{{ s.quality ? ', ' + sleepEmoji[s.quality - 1][1].toLowerCase() : '' }}{{ s.awakenings !== null ? ', ' + count(s.awakenings, 'despertar', 'despertares') : '' }}</small></button><span class="side">{{ hoursText(s.minutes) }}</span></li> }</ul> }
-            @else { <div class="empty"><p>Sin sueño anotado. Con una captura de Garmin se rellena solo.</p><button type="button" class="btn primary" (click)="sheet.set('foto')">Leer captura</button></div> }
+            @if (weekSleep().length) { <ul class="group">@for (s of weekSleep(); track s.date) { <li><button type="button" class="open" (click)="setDate(s.date); openSleep(s)">{{ dayTitle(s.date) }}<small>{{ s.bed }} a {{ s.wake }}{{ s.quality ? ', ' + sleepEmoji[s.quality - 1][1].toLowerCase() : '' }}{{ s.awakenings !== null ? ', ' + count(s.awakenings, 'despertar', 'despertares') : '' }}</small></button><span class="side">{{ hoursText(s.minutes) }}</span></li> }</ul> }
+            @else { <div class="empty"><p>Sin sueño anotado esta semana. Con una captura de Garmin se rellena solo.</p><button type="button" class="btn primary" (click)="sheet.set('foto')">Leer captura</button></div> }
           } @else {
             @for (g of groups(); track g.name) {
               <article class="card"><h2>{{ g.name }}</h2>
@@ -117,6 +120,19 @@ interface Cycle { enabled: boolean; periods: { id: string; start: string; end: s
           @if (!cycle()?.enabled) {
             <article class="card"><p>Es totalmente opcional. Si lo activas, anotas tú las fechas de tu periodo y FITona calcula una media; no se activa nada por su cuenta.</p><button type="button" class="btn primary" [disabled]="busy()" (click)="setCycle(true)">Activar el seguimiento</button></article>
           } @else {
+            <article class="card">
+              <div class="datebar">
+                <button type="button" class="round" (click)="pickCycleDay(shift(cDay(), -1))" aria-label="Día anterior del ciclo"><app-icon [d]="icons.back" /></button>
+                <div class="date"><strong>{{ cDay() === today ? 'Hoy' : dayTitle(cDay()) }}</strong><input type="date" aria-label="Día del ciclo que quieres anotar" [max]="today" [value]="cDay()" (change)="pickCycleDay($any($event.target).value)" /></div>
+                <button type="button" class="round" [disabled]="cDay() >= today" (click)="pickCycleDay(shift(cDay(), 1))" aria-label="Día siguiente del ciclo"><app-icon [d]="icons.next" /></button>
+              </div>
+              @if (cycleOn(cDay()); as n) { <p class="last"><strong class="huge">Día {{ n }}</strong><span class="muted">del ciclo</span></p> } @else { <p class="muted">Anota abajo cuándo empezó tu último periodo y sabré en qué día del ciclo estás.</p> }
+              <div class="field"><span>Sangrado</span><div class="chips" role="group" aria-label="Sangrado">@for (f of flows; track f[0]) { <button type="button" class="chip" [attr.aria-pressed]="cycleEntry().flow === f[0]" [disabled]="busy()" (click)="saveCycleDay({ flow: cycleEntry().flow === f[0] ? null : f[0] })">{{ f[1] }}</button> }</div></div>
+              <label class="field"><span>Nota del día</span><textarea rows="2" maxlength="500" aria-label="Nota del día del ciclo" [value]="cycleEntry().note ?? ''" (change)="saveCycleDay({ note: $any($event.target).value.trim() || null })"></textarea></label>
+              <div class="between"><h3>Síntomas</h3><button type="button" class="btn" (click)="openSymptom(); symDate.set(cDay())">Anotar síntoma</button></div>
+              @for (s of cycleSymptoms(); track s.id) { <button type="button" class="chip" (click)="openSymptom(s)">{{ s.name }}, {{ s.intensity }} de 10</button> } @empty { <p class="muted small">Ninguno anotado este día.</p> }
+            </article>
+            @if (cycle()!.days.length) { <h2>Tu diario</h2><ul class="group">@for (d of cycle()!.days; track d.date) { <li><span class="blob">{{ cycleOn(d.date) ?? '·' }}</span><button type="button" class="open" (click)="pickCycleDay(d.date)">{{ dayTitle(d.date) }}<small>{{ flowText(d) }}</small></button></li> }</ul> }
             @if (cycle()?.predictedNext; as next) { <article class="card"><p class="muted">Próximo periodo, estimado</p><strong class="huge">{{ shortDate(next) }}</strong><p class="muted">Con un ciclo medio de {{ cycle()?.avgCycleDays }} días.</p></article> }
             @else if (cycle()!.periods.length < 3) { <p class="muted">Con tres periodos anotados se calcula una media. Hasta entonces no hay previsión: no se inventa.</p> }
             <article class="card"><h2>Anotar periodo</h2>
@@ -130,11 +146,12 @@ interface Cycle { enabled: boolean; periods: { id: string; start: string; end: s
           }
         }
         @case ('informe') {
-          <article class="card"><h2>Para llevar a la consulta</h2>
+          <article class="card"><h2>Cómo he estado</h2><p class="muted">Junta lo que has apuntado en el periodo que elijas, para leerlo tú o llevarlo a la consulta. No incluye tu dinero ni pasa por ninguna IA.</p>
             <div class="chips" role="group" aria-label="Periodo del informe">@for (d of [30, 90, 365]; track d) { <button type="button" class="chip" [attr.aria-pressed]="repFrom() === back(d) && repTo() === today" (click)="repFrom.set(back(d)); repTo.set(today)">{{ d === 365 ? 'Un año' : d + ' días' }}</button> }</div>
             <div class="row"><label class="field"><span>Desde</span><input type="date" aria-label="Informe desde" [value]="repFrom()" (change)="repFrom.set($any($event.target).value)" /></label>
               <label class="field"><span>Hasta</span><input type="date" aria-label="Informe hasta" [value]="repTo()" (change)="repTo.set($any($event.target).value)" /></label></div>
-            <button type="button" class="btn primary" [disabled]="busy()" (click)="makeReport()">Generar informe</button>
+            <div class="field"><span>Qué incluye</span><div class="chips" role="group" aria-label="Qué incluye el informe">@for (o of parts; track o[0]) { <button type="button" class="chip" [attr.aria-pressed]="include().has(o[0])" (click)="togglePart(o[0])">{{ o[1] }}</button> }</div></div>
+            <button type="button" class="btn primary" [disabled]="busy() || !include().size" (click)="makeReport()">Generar informe</button>
             @if (report()) { <pre class="report">{{ report() }}</pre><div class="between"><button type="button" class="btn" (click)="copyReport()">Copiar</button><button type="button" class="btn" (click)="printReport()">Imprimir</button></div> }</article>
           <div class="between head"><h2>Mi historial</h2><button type="button" class="btn" (click)="openRec()">Añadir</button></div>
           @if (records().length) { <ul class="group">@for (r of records(); track r.id) { <li><div class="open">{{ r.title }}<small>{{ recName(r.kind) }}{{ r.detail ? '. ' + r.detail : '' }}</small></div><button type="button" class="round" (click)="delRec(r)" [attr.aria-label]="'Borrar ' + r.title"><app-icon [d]="icons.trash" /></button></li> }</ul> }
@@ -150,9 +167,15 @@ interface Cycle { enabled: boolean; periods: { id: string; start: string; end: s
           @if (s.status !== 'TAKEN') { <button type="button" class="round" [attr.aria-pressed]="s.status === 'MISSED'" (click)="intake(s, s.status === 'MISSED' ? 'CLEAR' : 'MISSED')" [attr.aria-label]="s.name + ' de las ' + s.time + ', no tomada'"><app-icon [d]="icons.close" /></button> }</li> }</ul>
     </ng-template>
     <ng-template #nightsChart>
+      <div class="datebar">
+        <button type="button" class="round" (click)="goDay(-7)" aria-label="Semana anterior"><app-icon [d]="icons.back" /></button>
+        <div class="date"><strong>{{ weekText() }}</strong><input type="date" aria-label="Ir a la semana de" [max]="today" [value]="date()" (change)="setDate($any($event.target).value)" /></div>
+        <button type="button" class="round" [disabled]="weekEnd() >= today" (click)="goDay(7)" aria-label="Semana siguiente"><app-icon [d]="icons.next" /></button>
+      </div>
       <div class="nights"><div class="hours" aria-hidden="true"><span style="top: 0">20:00</span><span style="top: 25%">0:00</span><span style="top: 50%">4:00</span><span style="top: 75%">8:00</span><span style="top: 100%">12:00</span></div>
-        @for (n of nights(); track n.date) { <div [class.sel]="n.date === date()" [class.none]="!n.bar">@if (n.bar; as b) { <i [style.top.%]="b.top" [style.height.%]="b.height"></i> }<button type="button" (click)="setDate(n.date)" [attr.aria-label]="dayTitle(n.date) + ': ' + (n.s ? hoursText(n.s.minutes) + ', de ' + n.s.bed + ' a ' + n.s.wake : 'sin anotar')"></button></div> }
-        <small></small>@for (n of nights(); track n.date) { <small [class.now]="n.date === date()">{{ n.day }}</small> }</div>
+        @for (n of nights(); track n.date) { <div [class.sel]="n.date === date()" [class.none]="!n.bar">@if (n.bar; as b) { <i [style.top.%]="b.top" [style.height.%]="b.height"></i> }<button type="button" [disabled]="n.date > today" (click)="setDate(n.date)" [attr.aria-label]="dayTitle(n.date) + ': ' + (n.s ? hoursText(n.s.minutes) + ', de ' + n.s.bed + ' a ' + n.s.wake : 'sin anotar')"></button></div> }
+        <small></small>@for (n of nights(); track n.date) { <small [class.now]="n.date === date()">{{ n.day }}<br />{{ +n.date.slice(8) }}</small> }</div>
+      <p class="muted small">Toca la fecha para ir a cualquier semana.</p>
     </ng-template>
 
     @switch (sheet()) {
@@ -269,14 +292,16 @@ export class HealthPage implements OnInit {
 
   private readonly noDaily = (date: string): HDaily => ({ date, general: null, mood: null, energy: null, stress: null, sleepQuality: null, note: null });
   protected readonly daily = signal<HDaily>(this.noDaily(this.today)); protected readonly slots = signal<HSlot[]>([]);
-  protected readonly sleepList = signal<HSleep[]>([]); private readonly weekSleep = signal<HSleep[]>([]);
+  protected readonly sleepList = signal<HSleep[]>([]); protected readonly weekSleep = signal<HSleep[]>([]);
   protected readonly sleepToday = computed(() => this.weekSleep().find((x) => x.date === this.date()) ?? null);
   protected readonly bed = signal(''); protected readonly wake = signal(''); protected readonly sQ = signal<number | null>(null); protected readonly sAw = signal(''); protected readonly guessed = signal(false);
   protected readonly minutes = computed(() => sleepMinutes(this.bed(), this.wake()));
   protected readonly nights = computed(() => Array.from({ length: 7 }, (_, i) => {
-    const date = shiftDate(this.date(), i - 6); const s = this.weekSleep().find((x) => x.date === date) ?? null;
+    const date = shiftDate(mondayOf(this.date()), i); const s = this.weekSleep().find((x) => x.date === date) ?? null;
     return { date, s, bar: s && nightBar(s.bed, s.wake), day: 'LMXJVSD'[weekday(date)] };
   }));
+  protected readonly weekEnd = computed(() => shiftDate(mondayOf(this.date()), 6)); protected readonly weekText = computed(() => weekLabel(mondayOf(this.date()), this.weekEnd()));
+  protected readonly avgWeek = computed(() => avgSleep(this.weekSleep()));
   protected readonly avg7 = computed(() => avgSleep(this.sleepList().filter((s) => s.date > shiftDate(this.today, -7)))); protected readonly avg30 = computed(() => avgSleep(this.sleepList()));
 
   protected readonly symptoms = signal<HSymptom[]>([]); protected readonly symStats = signal<HSymptomStat[]>([]); protected readonly coincidences = signal<string[]>([]);
@@ -316,7 +341,7 @@ export class HealthPage implements OnInit {
     ['sintomas', 'Síntomas', '🤕', this.symptoms().length ? `${count(this.symptoms().length, 'anotado', 'anotados')} en 30 días` : 'Anota qué notas y con qué intensidad'],
     ['citas', 'Citas médicas', '🩺', this.nextAppts()[0] ? `${this.nextAppts()[0].specialty}, ${shortDate(this.nextAppts()[0].date)}` : 'Fechas, preguntas y resultados'],
     ['ciclo', 'Ciclo', '🌸', this.cycle()?.enabled ? 'Seguimiento activado' : 'Opcional, desactivado'],
-    ['informe', 'Informe e historial', '📄', 'Un resumen para llevar a la consulta'],
+    ['informe', 'Informe e historial', '📄', 'Cómo has estado, para ti o para la consulta'],
   ]);
 
   protected slotText(s: string): string { return SLOT_TEXT[s] ?? s; }
@@ -346,12 +371,12 @@ export class HealthPage implements OnInit {
   private async loadDay(): Promise<void> {
     const date = this.date();
     try {
-      const [d, slots, week] = await Promise.all([this.api.health<HDaily>('GET', '/daily', undefined, { date }), this.api.health<HSlot[]>('GET', '/meds/day', undefined, { date }), this.api.health<HSleep[]>('GET', '/sleep', undefined, { from: shiftDate(date, -6), to: date })]);
+      const [d, slots, week] = await Promise.all([this.api.health<HDaily>('GET', '/daily', undefined, { date }), this.api.health<HSlot[]>('GET', '/meds/day', undefined, { date }), this.api.health<HSleep[]>('GET', '/sleep', undefined, { from: mondayOf(date), to: shiftDate(mondayOf(date), 6) })]);
       if (date !== this.date()) return;
       this.daily.set(d); this.slots.set(slots); this.weekSleep.set(week);
     } catch (e) { this.error.set(errorMessage(e)); }
   }
-  protected goDay(d: number): void { this.setDate(shiftDate(this.date(), d)); }
+  protected goDay(d: number): void { const to = shiftDate(this.date(), d); this.setDate(d > 1 && to > this.today ? this.today : to); }
   protected setDate(v: string): void { if (v && v !== this.date()) { this.date.set(v); this.daily.set(this.noDaily(v)); this.slots.set([]); void this.loadDay(); } }
   protected close(): void { this.error.set(''); this.sheet.set(null); }
   private open(s: SheetId): void { this.error.set(''); this.sheet.set(s); }
@@ -472,6 +497,20 @@ export class HealthPage implements OnInit {
     await this.run(async () => { await this.api.health('DELETE', `/records/${r.id}`); await this.loadAll(); }, 'Anotación borrada.');
   }
   protected async setCycle(on: boolean): Promise<void> { await this.run(async () => { this.cycle.set(await this.api.health<Cycle>('PUT', '/settings', { cycleEnabled: on })); }); }
+  protected readonly flows = FLOWS; protected readonly shift = shiftDate; protected readonly cDay = signal(this.today);
+  protected readonly cycleEntry = computed((): CycleDay => this.cycle()?.days.find((d) => d.date === this.cDay()) ?? { date: this.cDay(), flow: null, note: null });
+  protected readonly cycleSymptoms = computed(() => this.symptoms().filter((s) => s.date === this.cDay()));
+  protected readonly cycleNow = computed(() => this.cycleOn(this.date()));
+  protected cycleOn(date: string): number | null { return cycleDay(this.cycle()?.periods ?? [], date); }
+  protected flowText(d: CycleDay): string { return [FLOWS.find((f) => f[0] === d.flow)?.[1], d.note].filter(Boolean).join('. '); }
+  protected pickCycleDay(d: string): void { if (d && d <= this.today) this.cDay.set(d); }
+  protected async saveCycleDay(c: Partial<CycleDay>): Promise<void> {
+    const body = { ...this.cycleEntry(), ...c };
+    await this.run(async () => { this.cycle.set(await this.api.health<Cycle>('PUT', '/cycle/days', body)); });
+  }
+  protected readonly parts = [['health', 'Salud'], ['cycle', 'Ciclo'], ['food', 'Comida'], ['sport', 'Deporte'], ['work', 'Trabajo'], ['care', 'Cuidado personal']] as const;
+  protected readonly include = signal(new Set<string>(this.parts.map((p) => p[0])));
+  protected togglePart(p: string): void { this.include.update((s) => { const n = new Set(s); if (!n.delete(p)) n.add(p); return n; }); }
   protected async addPeriod(): Promise<void> {
     await this.run(async () => { this.cycle.set(await this.api.health<Cycle>('POST', '/cycle', { startDate: this.cStart(), endDate: this.cEnd() || null, note: this.cNote() || null })); this.cEnd.set(''); this.cNote.set(''); }, 'Periodo guardado.');
   }
@@ -479,7 +518,7 @@ export class HealthPage implements OnInit {
     if (!await this.ui.confirm('¿Borrar este periodo?')) return;
     await this.run(async () => { await this.api.health('DELETE', `/cycle/${id}`); this.cycle.set(await this.api.health<Cycle>('GET', '/cycle')); }, 'Periodo borrado.');
   }
-  protected async makeReport(): Promise<void> { await this.run(async () => { this.report.set((await this.api.health<{ text: string }>('GET', '/report', undefined, { from: this.repFrom(), to: this.repTo() })).text); }); }
+  protected async makeReport(): Promise<void> { await this.run(async () => { this.report.set((await this.api.raw<{ text: string }>('GET', '/report', undefined, { from: this.repFrom(), to: this.repTo(), include: [...this.include()].join(',') })).text); }); }
   protected async copyReport(): Promise<void> { try { await navigator.clipboard.writeText(this.report()); this.ui.ok('Informe copiado.'); } catch { this.error.set('No he podido copiar: selecciona el texto y cópialo a mano.'); } }
   protected printReport(): void { window.print(); }
 }

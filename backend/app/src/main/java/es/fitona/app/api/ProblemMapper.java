@@ -62,6 +62,9 @@ public class ProblemMapper {
             return problem(400, "Datos no válidos", "La base de datos rechazó los valores por incoherentes.");
         }
         LOG.error("Error de acceso a datos", e);
+        if (e.isOutdatedSchema()) {
+            return problem(500, "Base de datos sin actualizar", "A la base de datos le falta una actualización y esto no se ha podido leer ni guardar. Lo que ya tenías sigue ahí.");
+        }
         return problem(500, "Error interno", "No se pudo completar la operación.");
     }
 

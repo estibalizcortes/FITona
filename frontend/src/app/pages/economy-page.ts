@@ -72,6 +72,10 @@ type SheetId = 'elige' | 'foto' | 'mov' | 'cuenta' | 'objetivo' | 'aporta';
               <p class="key"><i class="in"></i> entra <i class="out"></i> sale</p>
               <details><summary>Ver las cifras</summary><ul class="cats">@for (m of series()!.months; track m.month) { <li><span>{{ monthLabel(m.month) }}</span><small>{{ eur(m.income) }} − {{ eur(m.expense) }}</small><strong>{{ eur(m.saving) }}</strong></li> }</ul></details></article>
           }
+          @if (accountGroups().length) {
+            <article class="card"><h2>Dónde está tu dinero</h2>@for (g of accountGroups(); track g.title) { <div class="between"><h3>{{ g.title }}</h3><strong class="huge">{{ eur(g.total) }}</strong></div><ul class="cats">@for (a of g.list; track a.id) { @if (!a.archived) { <li><span>{{ a.name }}</span><strong>{{ eur(a.balance) }}</strong></li> } }</ul> }
+              <p class="muted small">Cuentan los movimientos en los que eliges cuenta. Marca una como «dinero aparte» en Ahorro.</p></article>
+          }
           <article class="card"><h2>Lo que tienes</h2><p class="huge">{{ eur(s.available) }}</p><p class="muted">Dinero inicial más todo lo que ha entrado, menos todo lo que ha salido.{{ s.savedInGoals ? ' De ahí, ' + eur(s.savedInGoals) + ' están apartados en tus objetivos.' : '' }}</p></article>
         }
         @case ('movs') {
@@ -95,8 +99,8 @@ type SheetId = 'elige' | 'foto' | 'mov' | 'cuenta' | 'objetivo' | 'aporta';
               <div class="between"><button type="button" class="btn primary" (click)="goal.set(g); openSheet('aporta')" [attr.aria-label]="'Aportar a ' + g.name">Aportar</button><button type="button" class="link danger" (click)="delGoal(g)" [attr.aria-label]="'Borrar ' + g.name">Borrar</button></div></article>
           } @empty { <p class="muted">Un viaje, un fondo para imprevistos… Aportar aquí no cuenta como gasto.</p> }
           <div class="between head"><h2>Cuentas</h2><button type="button" class="btn" (click)="account.set(null); openSheet('cuenta')">Nueva</button></div>
-          @if (accounts().length) { <ul class="group">@for (a of accounts(); track a.id) { <li><span class="blob" aria-hidden="true">🏦</span><button type="button" class="open" (click)="account.set(a); openSheet('cuenta')">{{ a.name }}@if (a.archived) { <small>Archivada</small> }</button><span class="side">{{ eur(a.balance) }}</span></li> }</ul> }
-          @else { <p class="muted">Añade tu banco o tu efectivo para ver cuánto hay en cada sitio y apuntar traspasos.</p> }
+          @for (g of accountGroups(); track g.title) { <div class="group-title"><h3>{{ g.title }}</h3><span>{{ eur(g.total) }}</span></div><ul class="group">@for (a of g.list; track a.id) { <li><span class="blob" aria-hidden="true">{{ a.separate ? '🐷' : '🏦' }}</span><button type="button" class="open" (click)="account.set(a); openSheet('cuenta')">{{ a.name }}@if (a.archived) { <small>Archivada</small> }</button><span class="side">{{ eur(a.balance) }}</span></li> }</ul> }
+          @if (!accounts().length) { <p class="muted">Añade tu banco o tu efectivo para ver cuánto hay en cada sitio y apuntar traspasos.</p> }
         }
         @case ('comparar') {
           <label class="field"><span>Comparar {{ label() }} con</span><input type="month" aria-label="Mes con el que comparar" [value]="other()" (change)="setOther($any($event.target).value)" /></label>
@@ -144,6 +148,7 @@ type SheetId = 'elige' | 'foto' | 'mov' | 'cuenta' | 'objetivo' | 'aporta';
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <label class="field"><span>Nombre</span><input type="text" maxlength="60" aria-label="Nombre de la cuenta" [value]="accName()" (input)="accName.set($any($event.target).value)" placeholder="Banco, efectivo…" /></label>
           <label class="field"><span>Lo que había al empezar (€)</span><input type="text" inputmode="decimal" aria-label="Saldo inicial" [value]="accOpen()" (input)="accOpen.set($any($event.target).value)" /></label>
+          <label class="check"><input type="checkbox" [checked]="accSep()" (change)="accSep.set($any($event.target).checked)" /> <span>Es dinero aparte (ahorro, sobre, imprevistos…)</span></label>
           @if (account(); as a) { <button type="button" class="link" [disabled]="busy()" (click)="saveAccount(!a.archived)">{{ a.archived ? 'Reactivar cuenta' : 'Archivar cuenta' }}</button> }
           <div sheet-foot><button type="button" class="btn primary" [disabled]="busy()" (click)="saveAccount()">Guardar cuenta</button></div>
         </app-sheet>
@@ -192,7 +197,7 @@ export class EconomyPage implements OnInit {
   /** Los movimientos de los últimos siete meses: de aquí salen las categorías habituales, los avisos de lo que falta y los duplicados. */
   private readonly history = signal<MTx[]>([]);
 
-  protected readonly account = signal<MAccount | null>(null); protected readonly accName = signal(''); protected readonly accOpen = signal('');
+  protected readonly account = signal<MAccount | null>(null); protected readonly accName = signal(''); protected readonly accOpen = signal(''); protected readonly accSep = signal(false);
   protected readonly editing = signal<string | null>(null);
   protected readonly fKind = signal<Kind>('EXPENSE');
   protected readonly fAmount = signal(''); protected readonly fDate = signal(todayIso()); protected readonly fTitle = signal(''); protected readonly fCat = signal('');
@@ -216,6 +221,8 @@ export class EconomyPage implements OnInit {
     const d = Math.round((spentUntil(this.history(), this.month(), day) - before) * 100) / 100; const m = monthLabel(this.prevMonth()).split(' ')[0].toLowerCase();
     return Math.abs(d) < 1 ? `Llevas lo mismo gastado que en ${m} a estas alturas.` : `Llevas ${eur(Math.abs(d))} ${d > 0 ? 'más' : 'menos'} gastados que en ${m} a estas alturas.`;
   });
+  /** El día a día y lo apartado, cada uno con su suma (sin contar las archivadas). */
+  protected readonly accountGroups = computed(() => [false, true].map((sep) => { const list = this.accounts().filter((a) => a.separate === sep); return { title: sep ? 'Dinero aparte' : 'Día a día', list, total: list.reduce((n, a) => n + (a.archived ? 0 : a.balance), 0) }; }).filter((g) => g.list.length));
   protected readonly openAccounts = computed(() => this.accounts().filter((a) => !a.archived || a.id === this.fAcc() || a.id === this.fTo()));
   protected readonly accountOptions = computed(() => { const l = this.accounts().filter((a) => !a.archived).map((a): [string, string] => [a.id, a.name]); return { accountId: l, toAccountId: l }; });
   protected readonly days = computed(() => {
@@ -302,7 +309,7 @@ export class EconomyPage implements OnInit {
   protected close(): void { this.error.set(''); this.sheet.set(null); }
   protected toSavings(): void { this.close(); this.tab.set('ahorro'); }
   protected openSheet(s: 'cuenta' | 'objetivo' | 'aporta'): void {
-    const a = this.account(); this.error.set(''); this.accName.set(a?.name ?? ''); this.accOpen.set(a ? this.text(a.openingBalance) : ''); this.gName.set(''); this.gTarget.set(''); this.gDue.set(''); this.gAmount.set(''); this.sheet.set(s);
+    const a = this.account(); this.error.set(''); this.accName.set(a?.name ?? ''); this.accSep.set(a?.separate ?? false); this.accOpen.set(a ? this.text(a.openingBalance) : ''); this.gName.set(''); this.gTarget.set(''); this.gDue.set(''); this.gAmount.set(''); this.sheet.set(s);
   }
 
   // --- movimientos ---
@@ -354,7 +361,7 @@ export class EconomyPage implements OnInit {
   protected async saveAccount(archived = this.account()?.archived ?? false): Promise<void> {
     const neg = this.accOpen().trim().startsWith('-'); const n = this.accOpen().trim() === '' ? 0 : parseMoney(this.accOpen().replace(/^\s*-/, ''));
     if (!this.accName().trim() || Number.isNaN(n)) { this.error.set('Indica un nombre y un importe inicial válido.'); return; }
-    const a = this.account(); const body = { name: this.accName().trim(), openingBalance: neg ? -n : n, archived };
+    const a = this.account(); const body = { name: this.accName().trim(), openingBalance: neg ? -n : n, archived, separate: this.accSep() };
     await this.run(async () => { await (a ? this.api.money('PUT', `/accounts/${a.id}`, body) : this.api.money('POST', '/accounts', body)); this.sheet.set(null); await this.reload(); }, 'Cuenta guardada.');
   }
   protected async addGoal(): Promise<void> {

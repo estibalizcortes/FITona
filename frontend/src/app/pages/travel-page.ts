@@ -32,7 +32,7 @@ const WHEN: { id: When; name: string }[] = [{ id: 'none', name: 'No me acuerdo' 
       </ul>
     </app-hero>
     <section>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (error() && !ready()) { <p class="error" role="alert">{{ error() }}</p> }
       <div class="seg" role="group" aria-label="Qué mapa ver">
         <button type="button" [attr.aria-pressed]="!spain()" (click)="show(false)">🌍 Mundo</button>
         <button type="button" [attr.aria-pressed]="spain()" (click)="show(true)">🏘️ España</button>
@@ -48,7 +48,7 @@ const WHEN: { id: When; name: string }[] = [{ id: 'none', name: 'No me acuerdo' 
           @if (prov() && towns(); as map) {
             <p class="muted small map-note">Los más habitados. Tienes los {{ map.towns.length }} en el mapa y en la lista.</p>
             <div class="chips scroll" role="group" aria-label="Los más habitados">
-              @for (t of topTowns(); track t.id) { <button type="button" class="chip" [attr.aria-pressed]="place() === t.id" (click)="pickTown(t.id)">{{ t.name }}</button> }
+              @for (t of topTowns(); track t.id) { <button type="button" class="chip" [attr.aria-pressed]="place() === t.id" (click)="pickTown(t.id)">{{ es().visited.has(t.id) ? '✔ ' : es().wished.has(t.id) ? '⭐ ' : '' }}{{ t.name }}</button> }
             </div>
           }
           @if (!prov() && unplaced()) { <p class="muted small map-note">{{ unplaced() === 1 ? 'Un viaje no tiene' : unplaced() + ' viajes no tienen' }} provincia: edítalo en la lista para que salga en el mapa.</p> }
@@ -108,6 +108,7 @@ const WHEN: { id: When; name: string }[] = [{ id: 'none', name: 'No me acuerdo' 
           }
           <label class="field"><span>Descripción (opcional)</span>
             <textarea rows="4" maxlength="2000" placeholder="Qué hiciste, qué viste, qué te quedó por ver para la próxima vez…" [value]="note()" (input)="note.set($any($event.target).value)"></textarea></label>
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <div class="actions">
             <button type="button" class="btn primary" [disabled]="busy() || !!dateError()" (click)="save(false)">✔ He estado</button>
             <button type="button" class="btn" [disabled]="busy() || !!dateError()" (click)="save(true)">⭐ Quiero ir</button>

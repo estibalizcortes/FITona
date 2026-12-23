@@ -1,7 +1,7 @@
 export type TStatus = 'TODO' | 'DOING' | 'BLOCK' | 'DONE';
-export interface WProject { id: string; name: string; description: string | null; archived: boolean; openTasks: number; doneTasks: number }
+export interface WProject { id: string; name: string; description: string | null; archived: boolean; openTasks: number; doneTasks: number; summary: string | null }
 export interface WTask { id: string; projectId: string | null; projectName: string | null; parentId: string | null; meetingId: string | null; title: string; description: string | null; status: TStatus; priority: 'LOW' | 'NORMAL' | 'HIGH'; dueDate: string | null; blockReason: string | null; recurrence: 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY'; completedOn: string | null }
-export interface WMeeting { id: string; projectId: string | null; projectName: string | null; date: string; time: string | null; title: string; participants: string | null; notes: string | null; agreements: string | null; decisions: string | null }
+export interface WMeeting { id: string; projectId: string | null; projectName: string | null; date: string; time: string | null; title: string; participants: string | null; notes: string | null; agreements: string | null; decisions: string | null; summary: string | null }
 
 export const STATUS_TEXT: Record<TStatus, string> = { TODO: 'Pendiente', DOING: 'En progreso', BLOCK: 'Bloqueada', DONE: 'Completada' };
 export const PRIORITY_TEXT = { LOW: 'Baja', NORMAL: 'Normal', HIGH: 'Alta' } as const;
@@ -37,4 +37,10 @@ export function groupTasks(tasks: WTask[], today: string, weekEnd: string): Task
     { title: 'Esta semana', tasks: pick((t) => open(t) && !!t.dueDate && t.dueDate > today && t.dueDate <= weekEnd) }, { title: 'Más adelante', tasks: pick((t) => open(t) && !!t.dueDate && t.dueDate > weekEnd) },
     { title: 'Sin fecha', tasks: pick((t) => open(t) && !t.dueDate) }, { title: 'Hechas', tasks: pick((t) => !open(t)) },
   ].filter((g) => g.tasks.length);
+}
+/** Las mismas tareas por proyecto (en el orden de la lista de proyectos; las sueltas, al final) y, dentro, por cuándo tocan. */
+export function groupByProject(tasks: WTask[], projects: { id: string; name: string }[], today: string): { id: string; title: string; tasks: WTask[] }[] {
+  const names = new Map(projects.map((p) => [p.id, p.name]));
+  for (const t of tasks) if (t.projectId && !names.has(t.projectId)) names.set(t.projectId, t.projectName ?? 'Proyecto');
+  return [...names, ['', 'Sin proyecto'] as const].map(([id, title]) => ({ id, title, tasks: groupTasks(tasks.filter((t) => (t.projectId ?? '') === id), today, today).flatMap((g) => g.tasks) })).filter((g) => g.tasks.length);
 }

@@ -72,7 +72,7 @@ export class Api {
   /** Lista de la compra: cada cambio devuelve la lista completa. */
   shopping(): Promise<Shopping> { return firstValueFrom(this.http.get<Shopping>(`${this.base}/shopping`)); }
   addShopping(i: { foodId?: number; name?: string; note?: string }): Promise<ShopItem[]> { return firstValueFrom(this.http.post<ShopItem[]>(`${this.base}/shopping/items`, i)); }
-  checkShopping(id: string, checked: boolean): Promise<ShopItem[]> { return firstValueFrom(this.http.put<ShopItem[]>(`${this.base}/shopping/items/${id}`, { checked })); }
+  changeShopping(id: string, c: { checked?: boolean; price?: number; clearPrice?: boolean }): Promise<ShopItem[]> { return firstValueFrom(this.http.put<ShopItem[]>(`${this.base}/shopping/items/${id}`, c)); }
   removeShopping(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/shopping/items/${id}`)); }
   clearShopping(): Promise<ShopItem[]> { return firstValueFrom(this.http.delete<ShopItem[]>(`${this.base}/shopping/checked`)); }
 

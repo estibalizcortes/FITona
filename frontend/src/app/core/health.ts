@@ -180,3 +180,14 @@ export function parseTimes(text: string): string[] | null {
   const l = text.split(/[,;\s]+/).filter(Boolean).map((t) => t.replace(/^(\d):/, '0$1:'));
   return l.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) ? [...new Set(l)].sort() : null;
 }
+
+/** Día del ciclo de una fecha: el 1 es el primer día del último periodo empezado hasta entonces. null: aún no hay ninguno. */
+export function cycleDay(periods: readonly { start: string }[], date: string): number | null {
+  const start = periods.map((p) => p.start).filter((s) => s <= date).sort().at(-1);
+  return start ? Math.round((Date.parse(date) - Date.parse(start)) / 864e5) + 1 : null;
+}
+/** «19 – 25 ene 2026», para saber siempre de qué semana, mes y año se habla. */
+export function weekLabel(from: string, to: string): string {
+  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to));
+}
+export const FLOWS: readonly (readonly [string, string])[] = [['NONE', 'Sin sangrado'], ['SPOTTING', 'Manchado'], ['LIGHT', 'Poco'], ['MEDIUM', 'Medio'], ['HEAVY', 'Mucho']];

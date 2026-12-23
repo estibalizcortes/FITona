@@ -12,6 +12,7 @@ import es.fitona.app.infra.Db;
 import es.fitona.app.infra.Ids;
 import es.fitona.app.recipes.RecipeService;
 import es.fitona.app.security.CurrentUser;
+import es.fitona.app.shopping.ShoppingShare;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.DELETE;
@@ -139,11 +140,13 @@ public class AccountResource {
         db.update("DELETE FROM USER_FOOD_USAGE WHERE USER_ID = ?", ps -> ps.setBytes(1, id));
         db.update("DELETE FROM FOODS WHERE OWNER_USER_ID = ?", ps -> ps.setBytes(1, id));
         for (Long p : profiles) db.update("DELETE FROM NUTRIENT_PROFILES WHERE ID = ?", ps -> ps.setLong(1, p));
-        db.update("DELETE FROM HOUSEHOLDS WHERE CREATED_BY_USER_ID = ? AND IS_PERSONAL = ?", ps -> {
+        // La lista compartida sigue para el resto de la familia; si no hay nadie más, se borra con la cuenta.
+        db.update("DELETE FROM HOUSEHOLDS WHERE CREATED_BY_USER_ID = ? AND NOT EXISTS (SELECT 1 FROM HOUSEHOLD_MEMBERS m WHERE m.HOUSEHOLD_ID = HOUSEHOLDS.ID AND m.USER_ID <> ?)", ps -> {
             ps.setBytes(1, id);
-            ps.setBoolean(2, true);
+            ps.setBytes(2, id);
         });
         db.update("DELETE FROM APP_USERS WHERE ID = ?", ps -> ps.setBytes(1, id));
+        ShoppingShare.dropOrphans(db);
         return Response.noContent().build();
     }
 }

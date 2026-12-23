@@ -51,7 +51,7 @@ button { font: inherit; }
 }
 .topbar > * { flex: none; }
 .topbar > .grow { flex: 1 1 0; }
-.brand { display: inline-flex; align-items: center; gap: .55rem; min-height: 46px; font-weight: 900; font-size: 1.5rem; color: var(--text); text-decoration: none; letter-spacing: -.02em; }
+.brand { touch-action: manipulation; user-select: none; -webkit-user-select: none; display: inline-flex; align-items: center; gap: .55rem; min-height: 46px; font-weight: 900; font-size: 1.5rem; color: var(--text); text-decoration: none; letter-spacing: -.02em; }
 .brand img { border-radius: 11px; }
 .round { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: #ffffff70; color: var(--text); cursor: pointer; text-decoration: none; transition: background .15s, transform .12s; }
 .round:active { transform: scale(.92); background: #fff; }
@@ -289,8 +289,8 @@ details[open] > summary::after { rotate: 225deg; margin-bottom: -.2rem; }
 .chip:hover { border-color: var(--accent-bright); }
 .chip[aria-pressed='true'] { background: var(--accent-tint); border-color: var(--accent-bright); color: var(--accent); }
 .seg { display: flex; gap: .5rem; margin-bottom: .9rem; } .field .seg { margin-bottom: 0; }
-.seg button { flex: 1; min-height: var(--tap); border: 2px solid var(--border); background: var(--surface); color: inherit; border-radius: 16px; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--border); }
-.seg button:is([aria-pressed='true'], [aria-selected='true']) { background: var(--accent-tint); border-color: var(--accent-bright); color: var(--accent); }
+.seg :is(button, a) { flex: 1; min-height: var(--tap); border: 2px solid var(--border); background: var(--surface); color: inherit; border-radius: 16px; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--border); }
+.seg :is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']) { background: var(--accent-tint); border-color: var(--accent-bright); color: var(--accent); }
 
 /* Pestañas de sección: una sola fila que se desliza (antes ocupaban hasta tres) y llega al borde de la pantalla */
 .chips:is([role='tablist'], .scroll) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding: .3rem 1rem; }
@@ -382,21 +382,13 @@ strong + span.muted, h2 + span.muted, a + span.muted { margin-left: .35em; }
 /* Formulario que aún espera los datos guardados */
 form[inert] { opacity: .5; }
 
-/* ---------- Explorar: mundo 3D, agenda, viajes y conexiones ---------- */
-.stage { position: relative; height: max(360px, calc(100dvh - 15.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); margin: 0 -.5rem; border-radius: var(--radius); overflow: hidden; border: 2px solid var(--border); background: #9edb76; }
-.stage canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
-.stage .hud { position: absolute; left: .6rem; right: .6rem; top: .6rem; display: flex; gap: .5rem; align-items: center; pointer-events: none; }
-.stage .hud > * { pointer-events: auto; }
-.stage .seeds { background: #fffffff0; border-radius: 999px; padding: .3rem .8rem; font-weight: 800; }
-.stage .near, .stage .hint { position: absolute; left: .6rem; right: .6rem; bottom: .6rem; margin: 0; }
-.stage .near { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .6rem; }
-.stage .near .btn { grid-column: 2; grid-row: 1 / span 2; text-decoration: none; }
-.stage .hint { text-align: center; font-weight: 700; font-size: .85rem; background: #ffffffd9; border-radius: 999px; padding: .3rem; pointer-events: none; }
+/* ---------- Explorar: agenda, viajes y conexiones ---------- */
 .map-card { padding: .5rem .5rem .3rem; overflow: hidden; }
 .worldmap { display: block; width: 100%; height: auto; max-height: 62dvh; background: #cdeeff; border-radius: 16px; }
 .worldmap :is(path, circle) { fill: #f7edd8; stroke: #c9b48a; stroke-width: .5; vector-effect: non-scaling-stroke; stroke-linejoin: round; cursor: pointer; transition: fill .2s; }
 .worldmap .land { cursor: default; }
 .worldmap circle { fill: #fff; stroke: #8a7a58; }
+.worldmap .near { fill: #ffd9c4; stroke: #d08a66; }
 .worldmap .visited { fill: #ff7a45; stroke: #a53d12; }
 .worldmap .wish { fill: #ffd23f; stroke: #8a6a00; }
 .worldmap .sel { stroke: #2d2a3e; stroke-width: 2.5; }
@@ -645,3 +637,16 @@ form[inert] { opacity: .5; }
 .usual .swap { flex: 0 0 100%; display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem; border-radius: 18px; background: var(--accent-tint); }
 .usual .swap p { flex: 1; min-width: 0; margin: 0; } .usual .swap small { display: block; margin-top: .15rem; font-size: .875rem; line-height: 1.35; }
 .usual .swap .chip-static { background: var(--surface); }
+
+/* ---------- Perfil, objetivos y lista compartida ---------- */
+.seg a { display: grid; place-items: center; padding: .3rem .5rem; text-align: center; text-decoration: none; }
+.quick-grid.tight { margin: 0 0 .4rem; }
+.group > li .open small { overflow-wrap: anywhere; }
+.code { margin: .6rem 0; font-size: 2rem; font-weight: 900; letter-spacing: .14em; text-align: center; user-select: all; }
+.plain { margin: 0 0 .8rem; padding-left: 1.2rem; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: .4rem 0; } .stepper .round { font-size: 1.6rem; font-weight: 800; background: var(--accent-tint); }
+.stepper label { display: flex; align-items: baseline; gap: .4rem; font-weight: 700; } .stepper input { width: 6rem; margin: 0; padding-inline: .3rem; text-align: center; font-size: 1.9rem; font-weight: 900; }
+.macro { display: grid; grid-template-columns: 1fr 6rem 2.4rem; align-items: center; gap: .7rem; padding: .5rem 0; border-top: 1px solid var(--border); } .macro input { margin: 0; text-align: right; font-weight: 800; } .macro small { display: block; color: var(--muted); } .macro em { font-style: normal; font-weight: 700; color: var(--muted); }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.card.project { border-top: 8px solid var(--p, var(--accent-bright)); }
+.nights small { line-height: 1.25; }

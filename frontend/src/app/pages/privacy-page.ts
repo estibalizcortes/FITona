@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
       <p>Tu correo electrónico, una versión cifrada (no reversible) de tu contraseña, y lo que tú introduces: alimentos propios, recetas, registros de comidas, notas de trabajo, viajes y lo que anotes en Salud, Economía, Deporte y Cuidado personal. Los datos de alimentación, salud y actividad son <strong>datos de salud</strong>; solo los tratamos con tu consentimiento.</p>
       <h2>Para qué</h2>
       <p>Solo para que la app funcione para ti (guardar y calcular tus registros). No hay publicidad, no vendemos datos y no los compartimos con terceros, con una excepción que solo ocurre si tú lo permites (la lectura con inteligencia artificial).</p>
+      <p>La lista de la compra es solo tuya mientras no la compartas. Si das tu código a alguien, esa persona verá la lista, tu nombre y quién apunta o compra cada cosa. Nada más de tu cuenta. Puedes dejar de compartirla cuando quieras.</p>
       <h2>Lectura de fotos y textos con inteligencia artificial</h2>
       <p>Si el servidor tiene la IA activada, puedes rellenar cosas con una foto o una captura en vez de escribirlas. Para leerla, la imagen (o el texto de tu comida) se envía a <strong>Google (Gemini)</strong>; si se usa su nivel gratuito, Google puede utilizar lo enviado para mejorar sus productos y personas de su equipo pueden revisarlo.</p>
       <p>Solo se envía lo que tú eliges, después de decirte qué contiene, y con un permiso distinto para cada tipo de dato:</p>

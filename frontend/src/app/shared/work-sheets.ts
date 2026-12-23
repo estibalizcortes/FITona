@@ -33,6 +33,7 @@ export type WorkSheetId = 'elige' | 'tarea' | 'reunion' | 'proyecto' | 'foto';
         <app-sheet [heading]="project() ? 'Proyecto' : 'Nuevo proyecto'" (closed)="closed.emit()">
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <label class="field"><span>Nombre</span><input type="text" maxlength="80" aria-label="Nombre del proyecto" [value]="pName()" (input)="pName.set($any($event.target).value)" placeholder="Formación, Visor externo…" /></label>
+          <label class="field"><span>Resumen</span><textarea rows="5" maxlength="20000" aria-label="Resumen del proyecto" placeholder="De qué va, en qué punto está, a quién preguntar…" [value]="pSum()" (input)="pSum.set($any($event.target).value)"></textarea></label>
           @if (project(); as p) { <button type="button" class="link" [disabled]="busy()" (click)="archive(p)">{{ p.archived ? 'Reactivar proyecto' : 'Archivar proyecto' }}</button> }
           <div sheet-foot><button type="button" class="btn primary" [disabled]="busy()" (click)="saveProject()">{{ project() ? 'Guardar proyecto' : 'Crear proyecto' }}</button></div>
         </app-sheet>
@@ -45,9 +46,10 @@ export type WorkSheetId = 'elige' | 'tarea' | 'reunion' | 'proyecto' | 'foto';
             <label class="field"><span>Fecha</span><input type="date" aria-label="Fecha de la reunión" [value]="mDate()" (change)="mDate.set($any($event.target).value)" /></label>
             <label class="field"><span>Hora</span><input type="time" aria-label="Hora de la reunión" [value]="mTime()" (change)="mTime.set($any($event.target).value)" /></label>
           </div>
+          @if (projects().length) { <label class="field"><span>Proyecto</span><select aria-label="Proyecto de la reunión" (change)="mProject.set($any($event.target).value)"><option value="">Sin proyecto</option>@for (p of projects(); track p.id) { <option [value]="p.id" [selected]="p.id === mProject()">{{ p.name }}</option> }</select></label> }
+          <label class="field"><span>Resumen</span><textarea rows="5" maxlength="20000" aria-label="Resumen de la reunión" placeholder="Escríbelo o pega aquí el de Granola u otra herramienta" [value]="mSum()" (input)="mSum.set($any($event.target).value)"></textarea></label>
           <label class="field"><span>Acuerdos</span><textarea rows="3" maxlength="2000" aria-label="Acuerdos" placeholder="Uno por línea: luego conviertes en tarea el que quieras" [value]="mAgree()" (input)="mAgree.set($any($event.target).value)"></textarea></label>
-          <details [open]="!!(mPeople() || mNotes() || mDecide() || mProject())"><summary>Más detalles</summary>
-            @if (projects().length) { <label class="field"><span>Proyecto</span><select aria-label="Proyecto de la reunión" (change)="mProject.set($any($event.target).value)"><option value="">Sin proyecto</option>@for (p of projects(); track p.id) { <option [value]="p.id" [selected]="p.id === mProject()">{{ p.name }}</option> }</select></label> }
+          <details [open]="!!(mPeople() || mNotes() || mDecide())"><summary>Más detalles</summary>
             <label class="field"><span>Participantes</span><input type="text" maxlength="300" aria-label="Participantes" [value]="mPeople()" (input)="mPeople.set($any($event.target).value)" /></label>
             <label class="field"><span>Notas</span><textarea rows="3" maxlength="2000" aria-label="Notas de la reunión" [value]="mNotes()" (input)="mNotes.set($any($event.target).value)"></textarea></label>
             <label class="field"><span>Decisiones</span><textarea rows="2" maxlength="2000" aria-label="Decisiones" [value]="mDecide()" (input)="mDecide.set($any($event.target).value)"></textarea></label>
@@ -101,21 +103,21 @@ export class WorkSheets implements OnInit {
   protected readonly task = signal<WTask | null>(null); protected readonly parent = signal<WTask | null>(null); protected readonly meeting = signal<WMeeting | null>(null); protected readonly project = signal<WProject | null>(null);
   protected readonly tTitle = signal(''); protected readonly tProject = signal(''); protected readonly tDue = signal(''); protected readonly tStatus = signal<TStatus>('TODO'); protected readonly tPriority = signal<'LOW' | 'NORMAL' | 'HIGH'>('NORMAL');
   protected readonly tBlock = signal(''); protected readonly tRec = signal('NONE'); protected readonly tDesc = signal('');
-  protected readonly pName = signal('');
+  protected readonly pName = signal(''); protected readonly pSum = signal(''); protected readonly mSum = signal('');
   protected readonly mTitle = signal(''); protected readonly mDate = signal(todayIso()); protected readonly mTime = signal(''); protected readonly mProject = signal(''); protected readonly mPeople = signal('');
   protected readonly mNotes = signal(''); protected readonly mAgree = signal(''); protected readonly mDecide = signal('');
 
   ngOnInit(): void {
     this.view.set(this.start());
-    this.tProject.set(this.inProject()); this.tDue.set(this.date()); if (this.date()) this.mDate.set(this.date());
+    this.tProject.set(this.inProject()); this.mProject.set(this.inProject()); this.tDue.set(this.date()); if (this.date()) this.mDate.set(this.date());
     const t = this.editTask(); const m = this.editMeeting(); const p = this.editProject();
     if (t) {
       this.task.set(t); this.tTitle.set(t.title); this.tProject.set(t.projectId ?? ''); this.tDue.set(t.dueDate ?? ''); this.tStatus.set(t.status); this.tPriority.set(t.priority); this.tBlock.set(t.blockReason ?? ''); this.tRec.set(t.recurrence); this.tDesc.set(t.description ?? '');
     }
     if (m) {
-      this.meeting.set(m); this.mTitle.set(m.title); this.mDate.set(m.date); this.mTime.set(m.time ?? ''); this.mProject.set(m.projectId ?? ''); this.mPeople.set(m.participants ?? ''); this.mNotes.set(m.notes ?? ''); this.mAgree.set(m.agreements ?? ''); this.mDecide.set(m.decisions ?? '');
+      this.meeting.set(m); this.mTitle.set(m.title); this.mDate.set(m.date); this.mTime.set(m.time ?? ''); this.mProject.set(m.projectId ?? ''); this.mPeople.set(m.participants ?? ''); this.mNotes.set(m.notes ?? ''); this.mAgree.set(m.agreements ?? ''); this.mDecide.set(m.decisions ?? ''); this.mSum.set(m.summary ?? '');
     }
-    if (p) { this.project.set(p); this.pName.set(p.name); }
+    if (p) { this.project.set(p); this.pName.set(p.name); this.pSum.set(p.summary ?? ''); }
     // Complemento: sin la lista de proyectos se puede guardar igual.
     this.api.workspace<WProject[]>('GET', '/projects', undefined, { state: 'all' }).then((l) => this.allProjects.set(l), () => undefined);
   }
@@ -142,7 +144,7 @@ export class WorkSheets implements OnInit {
   protected async saveMeeting(): Promise<void> {
     if (!this.mTitle().trim()) { this.error.set('Escribe un título.'); return; }
     const m = this.meeting();
-    const body = { date: this.mDate(), time: this.mTime() || null, title: this.mTitle().trim(), projectId: this.mProject() || null, participants: this.mPeople().trim() || null, notes: this.mNotes().trim() || null, agreements: this.mAgree().trim() || null, decisions: this.mDecide().trim() || null };
+    const body = { date: this.mDate(), time: this.mTime() || null, title: this.mTitle().trim(), projectId: this.mProject() || null, participants: this.mPeople().trim() || null, notes: this.mNotes().trim() || null, agreements: this.mAgree().trim() || null, decisions: this.mDecide().trim() || null, summary: this.mSum().trim() || null };
     await this.run(() => (m ? this.api.workspace('PUT', `/meetings/${m.id}`, body) : this.api.workspace('POST', '/meetings', body)), 'Reunión guardada.');
   }
   protected async delMeeting(m: WMeeting): Promise<void> {
@@ -150,11 +152,11 @@ export class WorkSheets implements OnInit {
   }
   protected async saveProject(): Promise<void> {
     if (!this.pName().trim()) { this.error.set('Escribe el nombre.'); return; }
-    const p = this.project(); const body = { name: this.pName().trim(), description: p?.description ?? null, archived: p?.archived ?? false };
+    const p = this.project(); const body = { name: this.pName().trim(), description: p?.description ?? null, archived: p?.archived ?? false, summary: this.pSum().trim() || null };
     await this.run(() => (p ? this.api.workspace('PUT', `/projects/${p.id}`, body) : this.api.workspace('POST', '/projects', body)), p ? 'Proyecto guardado.' : 'Proyecto creado.');
   }
   protected async archive(p: WProject): Promise<void> {
-    await this.run(() => this.api.workspace('PUT', `/projects/${p.id}`, { name: p.name, description: p.description, archived: !p.archived }), p.archived ? 'Proyecto reactivado.' : 'Proyecto archivado. Sus tareas se conservan.');
+    await this.run(() => this.api.workspace('PUT', `/projects/${p.id}`, { name: p.name, description: p.description, archived: !p.archived, summary: p.summary }), p.archived ? 'Proyecto reactivado.' : 'Proyecto archivado. Sus tareas se conservan.');
   }
 
   protected readonly savePhoto = (v: Values): Promise<unknown> => {

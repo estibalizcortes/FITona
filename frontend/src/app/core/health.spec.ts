@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoursText, nightBar, parseTimes, sleepMinutes, usualTime } from './health';
+import { cycleDay, hoursText, nightBar, parseTimes, sleepMinutes, usualTime, weekLabel } from './health';
 
 describe('health', () => {
   it('calcula el sueño cruzando la medianoche', () => {
@@ -25,5 +25,19 @@ describe('health', () => {
     expect(parseTimes('21:00, 9:00 21:00')).toEqual(['09:00', '21:00']);
     expect(parseTimes('')).toEqual([]);
     expect(parseTimes('cada 8 horas')).toBeNull();
+  });
+});
+
+describe('ciclo y semanas', () => {
+  it('cuenta el día del ciclo desde el último periodo empezado', () => {
+    const p = [{ start: '2026-12-20' }, { start: '2026-11-22' }];
+    expect(cycleDay(p, '2026-12-20')).toBe(1);
+    expect(cycleDay(p, '2026-12-19')).toBe(28);
+    expect(cycleDay(p, '2026-11-01')).toBeNull();
+    expect(cycleDay([], '2026-12-20')).toBeNull();
+  });
+  it('la semana dice día, mes y año', () => {
+    expect(weekLabel('2024-01-08', '2024-01-14')).toMatch(/8.*14.*ene.*2024/);
+    expect(weekLabel('2025-12-29', '2026-01-04')).toMatch(/2025.*2026/);
   });
 });

@@ -129,6 +129,11 @@ public class Db {
             return errorCode == 1 || "23505".equals(sqlState);
         }
 
+        /** Falta una tabla, una columna o un permiso: la base de datos va por detrás de la aplicación (Oracle 904/942/1031 · PostgreSQL 42703/42P01/42501). */
+        public boolean isOutdatedSchema() {
+            return errorCode == 904 || errorCode == 942 || errorCode == 1031 || "42703".equals(sqlState) || "42P01".equals(sqlState) || "42501".equals(sqlState);
+        }
+
         /** Restricción de integridad rechazada: única, CHECK o clave foránea (Oracle 1/2290/2291 · PostgreSQL 23505/23514/23503). */
         public boolean isIntegrity() {
             return errorCode == 2290 || errorCode == 2291 || isUnique() || "23514".equals(sqlState) || "23503".equals(sqlState);

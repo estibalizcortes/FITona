@@ -28,6 +28,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Trabajo: proyectos, tareas (estados, prioridad, subtareas, recurrencia), reuniones con acuerdos y decisiones, e informe semanal
@@ -38,9 +39,9 @@ import java.util.UUID;
 @Consumes(MediaType.APPLICATION_JSON)
 public class WorkspaceResource {
 
-    public record Project(UUID id, String name, String description, boolean archived, int openTasks, int doneTasks) {}
+    public record Project(UUID id, String name, String description, boolean archived, int openTasks, int doneTasks, String summary) {}
 
-    public record ProjectReq(@NotBlank @Size(max = 80) String name, @Size(max = 500) String description, Boolean archived) {}
+    public record ProjectReq(@NotBlank @Size(max = 80) String name, @Size(max = 500) String description, Boolean archived, @Size(max = 20000) String summary) {}
 
     public record Task(UUID id, UUID projectId, String projectName, UUID parentId, UUID meetingId, String title, String description, String status, String priority,
                        LocalDate dueDate, String blockReason, String recurrence, LocalDate completedOn) {}
@@ -49,10 +50,10 @@ public class WorkspaceResource {
                           @Pattern(regexp = "TODO|DOING|BLOCK|DONE") String status, @Pattern(regexp = "LOW|NORMAL|HIGH") String priority, LocalDate dueDate,
                           @Size(max = 300) String blockReason, @Pattern(regexp = "NONE|DAILY|WEEKLY|MONTHLY") String recurrence) {}
 
-    public record Meeting(UUID id, UUID projectId, String projectName, LocalDate date, String time, String title, String participants, String notes, String agreements, String decisions) {}
+    public record Meeting(UUID id, UUID projectId, String projectName, LocalDate date, String time, String title, String participants, String notes, String agreements, String decisions, String summary) {}
 
     public record MeetingReq(@NotNull LocalDate date, @Pattern(regexp = "^$|([01]\\d|2[0-3]):[0-5]\\d") String time, @NotBlank @Size(max = 160) String title, UUID projectId,
-                             @Size(max = 300) String participants, @Size(max = 2000) String notes, @Size(max = 2000) String agreements, @Size(max = 2000) String decisions) {}
+                             @Size(max = 300) String participants, @Size(max = 2000) String notes, @Size(max = 2000) String agreements, @Size(max = 2000) String decisions, @Size(max = 20000) String summary) {}
 
     public record AgreementReq(@NotBlank @Size(max = 200) String text, LocalDate dueDate) {}
 
@@ -60,7 +61,7 @@ public class WorkspaceResource {
 
     private static final String TASK_SQL = "SELECT t.ID, t.PROJECT_ID, p.NAME, t.PARENT_ID, t.MEETING_ID, t.TITLE, t.DESCRIPTION, t.STATUS, t.PRIORITY, t.DUE_DATE, t.BLOCK_REASON, t.RECURRENCE, t.COMPLETED_ON "
             + "FROM WORK_TASKS t LEFT JOIN WORK_PROJECTS p ON p.ID = t.PROJECT_ID WHERE t.USER_ID = ?";
-    private static final String MEET_SQL = "SELECT m.ID, m.PROJECT_ID, p.NAME, m.MEET_DATE, m.MEET_TIME, m.TITLE, m.PARTICIPANTS, m.NOTES, m.AGREEMENTS, m.DECISIONS "
+    private static final String MEET_SQL = "SELECT m.ID, m.PROJECT_ID, p.NAME, m.MEET_DATE, m.MEET_TIME, m.TITLE, m.PARTICIPANTS, m.NOTES, m.AGREEMENTS, m.DECISIONS, m.SUMMARY "
             + "FROM WORK_MEETINGS m LEFT JOIN WORK_PROJECTS p ON p.ID = m.PROJECT_ID WHERE m.USER_ID = ?";
 
     @Inject
@@ -75,23 +76,23 @@ public class WorkspaceResource {
     @Path("/projects")
     public List<Project> projects(@QueryParam("state") String state) {
         return db.query("SELECT p.ID, p.NAME, p.DESCRIPTION, p.ARCHIVED, (SELECT COUNT(*) FROM WORK_TASKS t WHERE t.PROJECT_ID = p.ID AND t.STATUS <> 'DONE'), "
-                + "(SELECT COUNT(*) FROM WORK_TASKS t WHERE t.PROJECT_ID = p.ID AND t.STATUS = 'DONE') FROM WORK_PROJECTS p WHERE p.USER_ID = ?" + ("all".equals(state) ? "" : " AND p.ARCHIVED = 0")
-                + " ORDER BY p.ARCHIVED, p.NAME", b(user.id()), rs -> new Project(id(rs, 1), rs.getString(2), rs.getString(3), rs.getInt(4) == 1, rs.getInt(5), rs.getInt(6)));
+                + "(SELECT COUNT(*) FROM WORK_TASKS t WHERE t.PROJECT_ID = p.ID AND t.STATUS = 'DONE'), p.SUMMARY FROM WORK_PROJECTS p WHERE p.USER_ID = ?" + ("all".equals(state) ? "" : " AND p.ARCHIVED = 0")
+                + " ORDER BY p.ARCHIVED, p.NAME", b(user.id()), rs -> new Project(id(rs, 1), rs.getString(2), rs.getString(3), rs.getInt(4) == 1, rs.getInt(5), rs.getInt(6), rs.getString(7)));
     }
 
     @POST
     @Path("/projects")
     public Response addProject(@Valid ProjectReq r) {
         UUID id = UUID.randomUUID();
-        db.update("INSERT INTO WORK_PROJECTS (ID, USER_ID, NAME, DESCRIPTION) VALUES (?, ?, ?, ?)", ps -> { ps.setBytes(1, Ids.toRaw(id)); ps.setBytes(2, Ids.toRaw(user.id())); ps.setString(3, r.name().strip()); ps.setString(4, r.description()); });
+        db.update("INSERT INTO WORK_PROJECTS (ID, USER_ID, NAME, DESCRIPTION, SUMMARY) VALUES (?, ?, ?, ?, ?)", ps -> { ps.setBytes(1, Ids.toRaw(id)); ps.setBytes(2, Ids.toRaw(user.id())); ps.setString(3, r.name().strip()); ps.setString(4, r.description()); ps.setString(5, blank(r.summary())); });
         return Response.status(201).entity(projects("all").stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow()).build();
     }
 
     @PUT
     @Path("/projects/{id}")
     public Project updateProject(@PathParam("id") UUID id, @Valid ProjectReq r) {
-        int n = db.update("UPDATE WORK_PROJECTS SET NAME = ?, DESCRIPTION = ?, ARCHIVED = ? WHERE ID = ? AND USER_ID = ?", ps -> {
-            ps.setString(1, r.name().strip()); ps.setString(2, r.description()); ps.setInt(3, Boolean.TRUE.equals(r.archived()) ? 1 : 0); ps.setBytes(4, Ids.toRaw(id)); ps.setBytes(5, Ids.toRaw(user.id()));
+        int n = db.update("UPDATE WORK_PROJECTS SET NAME = ?, DESCRIPTION = ?, ARCHIVED = ?, SUMMARY = ? WHERE ID = ? AND USER_ID = ?", ps -> {
+            ps.setString(1, r.name().strip()); ps.setString(2, r.description()); ps.setInt(3, Boolean.TRUE.equals(r.archived()) ? 1 : 0); ps.setString(4, blank(r.summary())); ps.setBytes(5, Ids.toRaw(id)); ps.setBytes(6, Ids.toRaw(user.id()));
         });
         if (n == 0) throw new NotFoundException();
         return projects("all").stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
@@ -177,7 +178,7 @@ public class WorkspaceResource {
     public Response addMeeting(@Valid MeetingReq r) {
         UUID id = UUID.randomUUID();
         owns("WORK_PROJECTS", r.projectId());
-        db.update("INSERT INTO WORK_MEETINGS (ID, USER_ID, PROJECT_ID, MEET_DATE, MEET_TIME, TITLE, PARTICIPANTS, NOTES, AGREEMENTS, DECISIONS) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ps -> {
+        db.update("INSERT INTO WORK_MEETINGS (ID, USER_ID, PROJECT_ID, MEET_DATE, MEET_TIME, TITLE, PARTICIPANTS, NOTES, AGREEMENTS, DECISIONS, SUMMARY) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ps -> {
             ps.setBytes(1, Ids.toRaw(id)); ps.setBytes(2, Ids.toRaw(user.id())); bindMeeting(ps, 3, r);
         });
         return Response.status(201).entity(oneMeeting(id)).build();
@@ -187,8 +188,8 @@ public class WorkspaceResource {
     @Path("/meetings/{id}")
     public Meeting updateMeeting(@PathParam("id") UUID id, @Valid MeetingReq r) {
         owns("WORK_PROJECTS", r.projectId());
-        int n = db.update("UPDATE WORK_MEETINGS SET PROJECT_ID = ?, MEET_DATE = ?, MEET_TIME = ?, TITLE = ?, PARTICIPANTS = ?, NOTES = ?, AGREEMENTS = ?, DECISIONS = ? WHERE ID = ? AND USER_ID = ?", ps -> {
-            bindMeeting(ps, 1, r); ps.setBytes(9, Ids.toRaw(id)); ps.setBytes(10, Ids.toRaw(user.id()));
+        int n = db.update("UPDATE WORK_MEETINGS SET PROJECT_ID = ?, MEET_DATE = ?, MEET_TIME = ?, TITLE = ?, PARTICIPANTS = ?, NOTES = ?, AGREEMENTS = ?, DECISIONS = ?, SUMMARY = ? WHERE ID = ? AND USER_ID = ?", ps -> {
+            bindMeeting(ps, 1, r); ps.setBytes(10, Ids.toRaw(id)); ps.setBytes(11, Ids.toRaw(user.id()));
         });
         if (n == 0) throw new NotFoundException();
         return oneMeeting(id);
@@ -209,45 +210,58 @@ public class WorkspaceResource {
         return Response.status(201).entity(oneTask(t)).build();
     }
 
-    // ---------------- informe semanal ----------------
+    // ---------------- informe ----------------
 
+    /** De todos los proyectos o de uno: con uno, entra su resumen y se omiten las notas del cuaderno, que no pertenecen a ningún proyecto. */
     @GET
     @Path("/report")
-    public Report report(@QueryParam("from") String from, @QueryParam("to") String to) {
+    public Report report(@QueryParam("from") String from, @QueryParam("to") String to, @QueryParam("project") UUID project) {
         LocalDate t = date(to, LocalDate.now());
         LocalDate f = date(from, t.minusDays(6));
-        if (f.isAfter(t) || f.plusDays(92).isBefore(t)) throw new IllegalArgumentException("El intervalo debe ir de 1 a 93 días.");
-        StringBuilder sb = new StringBuilder("Resumen de trabajo del " + f + " al " + t + "\n(Hecho solo con lo que he registrado en FITona.)\n\nTERMINADO\n");
+        if (f.isAfter(t) || f.plusDays(366).isBefore(t)) throw new IllegalArgumentException("El intervalo debe ir de 1 a 366 días.");
+        owns("WORK_PROJECTS", project);
+        List<Project> ps = projects("all").stream().filter(p -> project == null || p.id().equals(project)).toList();
+        StringBuilder sb = new StringBuilder(project == null ? "Resumen de trabajo" : "Resumen de «" + ps.get(0).name() + "»").append(" del " + f + " al " + t + "\n(Hecho solo con lo que he registrado en FITona.)\n");
         List<Task> done = db.query(TASK_SQL + " AND t.STATUS = 'DONE' AND t.COMPLETED_ON BETWEEN ? AND ? ORDER BY t.COMPLETED_ON", b(user.id(), f, t), WorkspaceResource::task);
-        lines(sb, done.stream().map(x -> x.title() + (x.projectName() == null ? "" : " [" + x.projectName() + "]") + " (" + x.completedOn() + ")").toList(), "Nada marcado como terminado.");
-        sb.append("\nPENDIENTE\n");
         List<Task> open = tasks("open", null, null, null);
-        lines(sb, open.stream().filter(x -> !"BLOCK".equals(x.status())).map(x -> x.title() + (x.projectName() == null ? "" : " [" + x.projectName() + "]") + (x.dueDate() == null ? "" : " — límite " + x.dueDate())).toList(), "Sin tareas pendientes.");
-        sb.append("\nBLOQUEOS\n");
-        lines(sb, open.stream().filter(x -> "BLOCK".equals(x.status())).map(x -> x.title() + ": " + x.blockReason()).toList(), "Sin bloqueos.");
-        sb.append("\nREUNIONES, ACUERDOS Y DECISIONES\n");
         List<Meeting> ms = meetings(f.toString(), t.toString(), null);
-        List<String> ml = new ArrayList<>();
-        for (Meeting m : ms) {
-            ml.add(m.date() + " " + m.title() + (m.projectName() == null ? "" : " [" + m.projectName() + "]"));
-            if (m.agreements() != null && !m.agreements().isBlank()) ml.add("   Acuerdos: " + m.agreements().replace("\n", "; "));
-            if (m.decisions() != null && !m.decisions().isBlank()) ml.add("   Decisiones: " + m.decisions().replace("\n", "; "));
+        for (Project p : ps) {
+            if (project != null || Stream.of(done, open).flatMap(List::stream).anyMatch(x -> p.id().equals(x.projectId())) || ms.stream().anyMatch(m -> p.id().equals(m.projectId()))) section(sb, p.name(), p.summary(), p.id(), done, open, ms);
         }
-        lines(sb, ml, "Sin reuniones.");
-        sb.append("\nNOTAS DEL DIARIO\n");
-        List<String> notes = db.query("SELECT ENTRY_DATE, TITLE FROM WORK_ENTRIES WHERE USER_ID = ? AND ENTRY_DATE BETWEEN ? AND ? ORDER BY ENTRY_DATE", b(user.id(), f, t),
-                rs -> rs.getObject(1, LocalDate.class) + " " + (rs.getString(2) == null ? "(nota sin título)" : rs.getString(2)));
-        lines(sb, notes, "Sin notas.");
-        sb.append("\nPRÓXIMOS PASOS\n");
-        lines(sb, open.stream().filter(x -> x.dueDate() != null && !x.dueDate().isAfter(t.plusDays(7))).map(x -> x.title() + " — " + x.dueDate()).toList(), "Sin fechas próximas.");
+        if (project == null) {
+            section(sb, "Sin proyecto", null, null, done, open, ms);
+            sb.append("\nNOTAS DEL CUADERNO\n");
+            lines(sb, db.query("SELECT ENTRY_DATE, TITLE FROM WORK_ENTRIES WHERE USER_ID = ? AND ENTRY_DATE BETWEEN ? AND ? ORDER BY ENTRY_DATE", b(user.id(), f, t),
+                    rs -> rs.getObject(1, LocalDate.class) + " " + (rs.getString(2) == null ? "(nota sin título)" : rs.getString(2))), "Sin notas.");
+        }
         return new Report(sb.toString());
+    }
+
+    private static void section(StringBuilder sb, String name, String summary, UUID project, List<Task> done, List<Task> open, List<Meeting> meetings) {
+        List<Task> d = done.stream().filter(x -> java.util.Objects.equals(project, x.projectId())).toList(), o = open.stream().filter(x -> java.util.Objects.equals(project, x.projectId())).toList();
+        List<Meeting> ms = meetings.stream().filter(m -> java.util.Objects.equals(project, m.projectId())).toList();
+        if (project == null && d.isEmpty() && o.isEmpty() && ms.isEmpty()) return;
+        sb.append("\n").append(name.toUpperCase(java.util.Locale.ROOT)).append("\n");
+        if (summary != null) sb.append(summary).append("\n");
+        sb.append("Terminado:\n");
+        lines(sb, d.stream().map(x -> x.title() + " (" + x.completedOn() + ")").toList(), "Nada marcado como terminado.");
+        sb.append("Pendiente:\n");
+        lines(sb, o.stream().map(x -> x.title() + (x.dueDate() == null ? "" : ", para el " + x.dueDate()) + ("BLOCK".equals(x.status()) ? ". Bloqueada: " + x.blockReason() : "")).toList(), "Sin tareas pendientes.");
+        if (ms.isEmpty()) return;
+        sb.append("Reuniones:\n");
+        for (Meeting m : ms) {
+            sb.append("- ").append(m.date()).append(" ").append(m.title()).append("\n");
+            if (m.summary() != null) sb.append("   ").append(m.summary().replace("\n", "\n   ")).append("\n");
+            if (blank(m.agreements()) != null) sb.append("   Acuerdos: ").append(m.agreements().strip().replace("\n", "; ")).append("\n");
+            if (blank(m.decisions()) != null) sb.append("   Decisiones: ").append(m.decisions().strip().replace("\n", "; ")).append("\n");
+        }
     }
 
     // ---------------- utilidades ----------------
 
     private static void lines(StringBuilder sb, List<String> items, String empty) {
         if (items.isEmpty()) sb.append("- ").append(empty).append("\n");
-        for (String s : items) sb.append(s.startsWith("   ") ? "" : "- ").append(s).append("\n");
+        for (String s : items) sb.append("- ").append(s).append("\n");
     }
 
     private void insertTask(UUID id, TaskReq r, UUID meeting) {
@@ -290,7 +304,7 @@ public class WorkspaceResource {
 
     private static void bindMeeting(java.sql.PreparedStatement ps, int k, MeetingReq r) throws SQLException {
         ps.setBytes(k++, r.projectId() == null ? null : Ids.toRaw(r.projectId())); ps.setObject(k++, r.date()); ps.setString(k++, r.time() == null || r.time().isBlank() ? null : r.time());
-        ps.setString(k++, r.title().strip()); ps.setString(k++, r.participants()); ps.setString(k++, r.notes()); ps.setString(k++, r.agreements()); ps.setString(k, r.decisions());
+        ps.setString(k++, r.title().strip()); ps.setString(k++, r.participants()); ps.setString(k++, r.notes()); ps.setString(k++, r.agreements()); ps.setString(k++, r.decisions()); ps.setString(k, blank(r.summary()));
     }
 
     private static Task task(java.sql.ResultSet rs) throws SQLException {
@@ -299,8 +313,10 @@ public class WorkspaceResource {
     }
 
     private static Meeting meeting(java.sql.ResultSet rs) throws SQLException {
-        return new Meeting(id(rs, 1), rs.getBytes(2) == null ? null : id(rs, 2), rs.getString(3), rs.getObject(4, LocalDate.class), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9), rs.getString(10));
+        return new Meeting(id(rs, 1), rs.getBytes(2) == null ? null : id(rs, 2), rs.getString(3), rs.getObject(4, LocalDate.class), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11));
     }
+
+    private static String blank(String s) { return s == null || s.isBlank() ? null : s.strip(); }
 
     private static UUID id(java.sql.ResultSet rs, int i) throws SQLException { return Ids.fromRaw(rs.getBytes(i)); }
 

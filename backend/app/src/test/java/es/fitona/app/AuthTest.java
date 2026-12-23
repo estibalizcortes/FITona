@@ -118,4 +118,32 @@ class AuthTest {
         given().header("Authorization", "Bearer " + token).get("/api/v1/foods?q=manzana").then().statusCode(200).header("Cache-Control", equalTo("no-store"));
         given().get("/api/v1/foods?q=manzana").then().statusCode(401).header("Cache-Control", equalTo("no-store"));
     }
+
+    @Test
+    void changingThePasswordNeedsTheCurrentOneAndClosesOtherSessions() {
+        String mail = "cambio" + UUID.randomUUID() + "@example.com";
+        String here = post("/api/v1/auth/register", reg(mail, "clave-muy-larga-1", true, true)).then().statusCode(201).extract().path("token");
+        String elsewhere = post("/api/v1/auth/login", "{\"email\":\"" + mail + "\",\"password\":\"clave-muy-larga-1\"}").then().extract().path("token");
+        put(here, "{\"currentPassword\":\"mala\",\"newPassword\":\"nueva-clave-2\"}").then().statusCode(400);
+        put(here, "{\"currentPassword\":\"clave-muy-larga-1\",\"newPassword\":\"abc\"}").then().statusCode(400);
+        put(here, "{\"currentPassword\":\"clave-muy-larga-1\",\"newPassword\":\"nueva-clave-2\"}").then().statusCode(200);
+        given().header("Authorization", "Bearer " + here).get("/api/v1/auth/me").then().statusCode(200);
+        given().header("Authorization", "Bearer " + elsewhere).get("/api/v1/auth/me").then().statusCode(401);
+        post("/api/v1/auth/login", "{\"email\":\"" + mail + "\",\"password\":\"clave-muy-larga-1\"}").then().statusCode(401);
+        post("/api/v1/auth/login", "{\"email\":\"" + mail + "\",\"password\":\"nueva-clave-2\"}").then().statusCode(200);
+    }
+
+    @Test
+    void changingTheEmailKeepsThePasswordAndRejectsOneInUse() {
+        String mail = "a" + UUID.randomUUID() + "@example.com", taken = "b" + UUID.randomUUID() + "@example.com", next = "c" + UUID.randomUUID() + "@example.com";
+        String token = post("/api/v1/auth/register", reg(mail, "clave-muy-larga-1", true, true)).then().extract().path("token");
+        post("/api/v1/auth/register", reg(taken, "clave-muy-larga-1", true, true)).then().statusCode(201);
+        put(token, "{\"currentPassword\":\"clave-muy-larga-1\",\"email\":\"" + taken + "\"}").then().statusCode(409);
+        put(token, "{\"currentPassword\":\"clave-muy-larga-1\",\"email\":\"" + next + "\"}").then().statusCode(200).body("email", equalTo(next));
+        post("/api/v1/auth/login", "{\"email\":\"" + next + "\",\"password\":\"clave-muy-larga-1\"}").then().statusCode(200);
+    }
+
+    private static Response put(String token, String body) {
+        return given().header("Authorization", "Bearer " + token).contentType(ContentType.JSON).body(body).put("/api/v1/auth/credentials");
+    }
 }

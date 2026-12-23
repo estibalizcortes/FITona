@@ -46,10 +46,10 @@ public class MoneyResource {
 
     private static final BigDecimal MAX = new BigDecimal("9999999.99");
 
-    public record Account(UUID id, String name, BigDecimal openingBalance, BigDecimal balance, boolean archived) {}
+    public record Account(UUID id, String name, BigDecimal openingBalance, BigDecimal balance, boolean archived, boolean separate) {}
 
     public record AccountReq(@NotBlank @Size(max = 60) String name, @DecimalMin("-9999999.99") @DecimalMax("9999999.99") BigDecimal openingBalance,
-                             Boolean archived) {}
+                             Boolean archived, Boolean separate) {}
 
     public record Tx(UUID id, LocalDate date, String kind, BigDecimal amount, String category, String title, String note, UUID accountId,
                      UUID toAccountId, boolean fixed, UUID recurringId) {}
@@ -102,23 +102,24 @@ public class MoneyResource {
     @GET
     @Path("/accounts")
     public List<Account> accounts() {
-        return db.query("SELECT a.ID, a.NAME, a.OPENING_BALANCE, a.ARCHIVED, a.OPENING_BALANCE"
+        return db.query("SELECT a.ID, a.NAME, a.OPENING_BALANCE, a.ARCHIVED, a.SEPARATE, a.OPENING_BALANCE"
                 + " + COALESCE((SELECT SUM(AMOUNT) FROM MONEY_TX WHERE ACCOUNT_ID = a.ID AND KIND = 'INCOME'), 0)"
                 + " - COALESCE((SELECT SUM(AMOUNT) FROM MONEY_TX WHERE ACCOUNT_ID = a.ID AND KIND IN ('EXPENSE','TRANSFER')), 0)"
                 + " + COALESCE((SELECT SUM(AMOUNT) FROM MONEY_TX WHERE TO_ACCOUNT_ID = a.ID AND KIND = 'TRANSFER'), 0)"
                 + " FROM MONEY_ACCOUNTS a WHERE a.USER_ID = ? ORDER BY a.ARCHIVED, a.CREATED_AT", uid(),
-                rs -> new Account(Ids.fromRaw(rs.getBytes(1)), rs.getString(2), money(rs.getBigDecimal(3)), money(rs.getBigDecimal(5)), rs.getInt(4) == 1));
+                rs -> new Account(Ids.fromRaw(rs.getBytes(1)), rs.getString(2), money(rs.getBigDecimal(3)), money(rs.getBigDecimal(6)), rs.getInt(4) == 1, rs.getInt(5) == 1));
     }
 
     @POST
     @Path("/accounts")
     public Response createAccount(@Valid AccountReq r) {
         UUID id = UUID.randomUUID();
-        db.update("INSERT INTO MONEY_ACCOUNTS (ID, USER_ID, NAME, OPENING_BALANCE) VALUES (?, ?, ?, ?)", ps -> {
+        db.update("INSERT INTO MONEY_ACCOUNTS (ID, USER_ID, NAME, OPENING_BALANCE, SEPARATE) VALUES (?, ?, ?, ?, ?)", ps -> {
             ps.setBytes(1, Ids.toRaw(id));
             ps.setBytes(2, Ids.toRaw(user.id()));
             ps.setString(3, r.name().strip());
             ps.setBigDecimal(4, money(r.openingBalance()));
+            ps.setInt(5, Boolean.TRUE.equals(r.separate()) ? 1 : 0);
         });
         return Response.status(201).entity(accounts().stream().filter(a -> a.id().equals(id)).findFirst().orElseThrow()).build();
     }
@@ -126,12 +127,13 @@ public class MoneyResource {
     @PUT
     @Path("/accounts/{id}")
     public Account updateAccount(@PathParam("id") UUID id, @Valid AccountReq r) {
-        int n = db.update("UPDATE MONEY_ACCOUNTS SET NAME = ?, OPENING_BALANCE = ?, ARCHIVED = ? WHERE ID = ? AND USER_ID = ?", ps -> {
+        int n = db.update("UPDATE MONEY_ACCOUNTS SET NAME = ?, OPENING_BALANCE = ?, ARCHIVED = ?, SEPARATE = ? WHERE ID = ? AND USER_ID = ?", ps -> {
             ps.setString(1, r.name().strip());
             ps.setBigDecimal(2, money(r.openingBalance()));
             ps.setInt(3, Boolean.TRUE.equals(r.archived()) ? 1 : 0);
-            ps.setBytes(4, Ids.toRaw(id));
-            ps.setBytes(5, Ids.toRaw(user.id()));
+            ps.setInt(4, Boolean.TRUE.equals(r.separate()) ? 1 : 0);
+            ps.setBytes(5, Ids.toRaw(id));
+            ps.setBytes(6, Ids.toRaw(user.id()));
         });
         if (n == 0) throw new NotFoundException();
         return accounts().stream().filter(a -> a.id().equals(id)).findFirst().orElseThrow();

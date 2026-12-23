@@ -9,6 +9,7 @@ const TEXT: Record<Exclude<Notice, null>, { pose: FionaPose; title: string; body
   db: { pose: 'waking', title: 'Despertando la base de datos', body: 'El servidor ya responde. La base de datos gratuita tarda unos segundos en despertar tras un rato sin uso.', retry: false },
   slow: { pose: 'waiting', title: 'Esto tarda más de lo normal', body: 'El servidor responde pero la petición sigue en curso. Puedes esperar o reintentar.', retry: true },
   timeout: { pose: 'thinking', title: 'Tiempo de espera agotado', body: 'El servidor no ha respondido a tiempo. Reintenta; si se repite, puede haber un problema en el servidor.', retry: true },
+  outdated: { pose: 'thinking', title: 'Falta actualizar la base de datos', body: 'La app es más nueva que la base de datos: algunas pantallas (como Viajes o Deporte) no podrán guardar hasta que quien administra FITona ejecute la última actualización en Neon.', retry: false },
   unreachable: { pose: 'thinking', title: 'No se puede conectar con el servidor', body: 'Hay conexión a Internet, pero el servidor no responde (puede estar parado o reiniciándose).', retry: true },
 };
 

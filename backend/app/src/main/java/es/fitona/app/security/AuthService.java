@@ -76,9 +76,7 @@ public class AuthService {
     public Session register(String emailRaw, String password, boolean adult, boolean healthConsent) {
         if (!registrationOpen()) throw new AuthException(403, "El registro de cuentas nuevas está cerrado.");
         String email = normalizeEmail(emailRaw);
-        if (password == null || password.length() < 4 || password.length() > 128) {
-            throw new AuthException(400, "La contraseña debe tener entre 4 y 128 caracteres.");
-        }
+        checkPassword(password);
         if (!adult) throw new AuthException(400, "FITona es solo para personas adultas.");
         if (!healthConsent) {
             throw new AuthException(400, "Necesitamos tu consentimiento para tratar tus datos de alimentación (datos de salud).");
@@ -108,16 +106,7 @@ public class AuthService {
 
     public Session login(String emailRaw, String password) {
         String email = normalizeEmail(emailRaw);
-        Deque<Instant> known = failures.get(email);
-        if (known != null) {
-            synchronized (known) {
-                Instant cutoff = Instant.now().minus(WINDOW);
-                while (!known.isEmpty() && known.peekFirst().isBefore(cutoff)) known.pollFirst();
-                if (known.size() >= MAX_FAILURES) {
-                    throw new AuthException(429, "Demasiados intentos. Espera unos 15 minutos y vuelve a probar.");
-                }
-            }
-        }
+        checkAttempts(email);
         Object[] row = db.queryOne("SELECT USER_ID, PASSWORD_HASH FROM USER_CREDENTIALS WHERE EMAIL_NORM = ?",
                 ps -> ps.setString(1, email), rs -> new Object[] {Ids.fromRaw(rs.getBytes(1)), rs.getString(2)});
         boolean ok = PasswordHasher.verify(password == null ? "" : password, row == null ? Dummy.HASH : (String) row[1]);
@@ -134,6 +123,51 @@ public class AuthService {
             });
         }
         return openSession((UUID) row[0], email);
+    }
+
+    private void checkAttempts(String email) {
+        Deque<Instant> known = failures.get(email);
+        if (known == null) return;
+        synchronized (known) {
+            Instant cutoff = Instant.now().minus(WINDOW);
+            while (!known.isEmpty() && known.peekFirst().isBefore(cutoff)) known.pollFirst();
+            if (known.size() >= MAX_FAILURES) throw new AuthException(429, "Demasiados intentos. Espera unos 15 minutos y vuelve a probar.");
+        }
+    }
+
+    /** Cambia el correo, la contraseña o ambos. Pide siempre la contraseña actual; con contraseña nueva se cierran las demás sesiones. */
+    @Transactional
+    public String changeCredentials(UUID user, String token, String current, String newEmail, String newPassword) {
+        String email = emailOf(user);
+        if (email == null) throw new AuthException(400, "Esta cuenta no tiene correo ni contraseña.");
+        checkAttempts(email);
+        String hash = db.queryOne("SELECT PASSWORD_HASH FROM USER_CREDENTIALS WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(user)), rs -> rs.getString(1));
+        if (!PasswordHasher.verify(current == null ? "" : current, hash)) {
+            recordFailure(email);
+            throw new AuthException(400, "La contraseña actual no es correcta.");
+        }
+        failures.remove(email);
+        String next = newEmail == null || newEmail.isBlank() ? email : normalizeEmail(newEmail);
+        if (newPassword != null) checkPassword(newPassword);
+        try {
+            db.update("UPDATE USER_CREDENTIALS SET EMAIL_NORM = ?, PASSWORD_HASH = ? WHERE USER_ID = ?", ps -> {
+                ps.setString(1, next);
+                ps.setString(2, newPassword == null ? hash : PasswordHasher.hash(newPassword));
+                ps.setBytes(3, Ids.toRaw(user));
+            });
+        } catch (Db.DataAccessException e) {
+            if (e.isUnique()) throw new AuthException(409, "Ese correo ya lo usa otra cuenta.");
+            throw e;
+        }
+        if (newPassword != null) db.update("DELETE FROM AUTH_SESSIONS WHERE USER_ID = ? AND TOKEN_HASH <> ?", ps -> {
+            ps.setBytes(1, Ids.toRaw(user));
+            ps.setString(2, sha256(token == null ? "" : token));
+        });
+        return next;
+    }
+
+    private static void checkPassword(String password) {
+        if (password == null || password.length() < 4 || password.length() > 128) throw new AuthException(400, "La contraseña debe tener entre 4 y 128 caracteres.");
     }
 
     /** Solo se guardan correos con fallos y con tope: correos inventados no pueden hacer crecer la memoria sin límite. */
@@ -162,6 +196,16 @@ public class AuthService {
     public String emailOf(UUID user) {
         return db.queryOne("SELECT EMAIL_NORM FROM USER_CREDENTIALS WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(user)),
                 rs -> rs.getString(1));
+    }
+
+    public String nameOf(UUID user) {
+        return db.queryOne("SELECT DISPLAY_NAME FROM USER_PROFILES WHERE USER_ID = ?", ps -> ps.setBytes(1, Ids.toRaw(user)), rs -> rs.getString(1));
+    }
+
+    @Transactional
+    public void rename(UUID user, String name) {
+        int n = db.update("UPDATE USER_PROFILES SET DISPLAY_NAME = ? WHERE USER_ID = ?", ps -> { ps.setString(1, name); ps.setBytes(2, Ids.toRaw(user)); });
+        if (n == 0) db.update("INSERT INTO USER_PROFILES (DISPLAY_NAME, USER_ID) VALUES (?, ?)", ps -> { ps.setString(1, name); ps.setBytes(2, Ids.toRaw(user)); });
     }
 
     public void logout(String token) {
