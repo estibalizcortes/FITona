@@ -30,7 +30,7 @@ public class AiGate {
     CurrentUser user;
 
     /** Estado vigente = última decisión (las retiradas son filas nuevas con GRANTED = FALSE). */
-    boolean consent(String code) {
+    public boolean consent(String code) {
         Boolean granted = db.queryOne("SELECT GRANTED FROM USER_CONSENTS WHERE USER_ID = ? AND CONSENT_CODE = ? "
                 + "ORDER BY DECIDED_AT DESC, ID DESC FETCH FIRST 1 ROWS ONLY", ps -> {
             ps.setBytes(1, Ids.toRaw(user.id()));
@@ -39,7 +39,7 @@ public class AiGate {
         return Boolean.TRUE.equals(granted);
     }
 
-    void setConsent(String code, String version, boolean granted) {
+    public void setConsent(String code, String version, boolean granted) {
         if (consent(code) == granted) return;
         db.update("INSERT INTO USER_CONSENTS (USER_ID, CONSENT_CODE, POLICY_VERSION, GRANTED, DECISION_SOURCE) VALUES (?, ?, ?, "
                 + (granted ? "TRUE" : "FALSE") + ", 'FEATURE_PROMPT')", ps -> {
@@ -50,7 +50,7 @@ public class AiGate {
     }
 
     /** Apunta una consulta; false si la persona ya ha hecho las de esta hora (el límite es común a toda la aplicación). */
-    boolean allowCall() {
+    public boolean allowCall() {
         Deque<Long> calls = CALLS.computeIfAbsent(user.id(), k -> new ArrayDeque<>());
         long now = System.currentTimeMillis();
         synchronized (calls) {
@@ -62,7 +62,7 @@ public class AiGate {
     }
 
     /** Descodifica y comprueba una imagen: tamaño y que la cabecera real del archivo sea la del tipo declarado. */
-    static byte[] decode(String base64, String mime) {
+    public static byte[] decode(String base64, String mime) {
         if (mime == null) throw new IllegalArgumentException("Falta el tipo de imagen.");
         byte[] b;
         try {

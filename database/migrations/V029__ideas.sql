@@ -1,0 +1,41 @@
+-- V029 · Inspiración: vídeos y enlaces guardados, lo que se ha podido recuperar de ellos y su ficha. Datos privados (en cascada con la cuenta).
+CREATE TABLE IDEAS (
+    ID            RAW(16) DEFAULT SYS_GUID() NOT NULL,
+    USER_ID       RAW(16)             NOT NULL,
+    TITLE         VARCHAR2(200 CHAR)  NOT NULL,
+    AUTHOR        VARCHAR2(120 CHAR),
+    URL           VARCHAR2(2000 CHAR),
+    PLATFORM      VARCHAR2(12 CHAR)   NOT NULL,
+    REF           VARCHAR2(64 CHAR),
+    CATEGORY      VARCHAR2(12 CHAR),
+    COVER         CLOB,
+    DESCRIPTION   CLOB,
+    COMMENTS      CLOB,
+    DURATION_S    NUMBER(6),
+    FETCHED_AT    TIMESTAMP(6) WITH TIME ZONE,
+    OWN_TEXT      CLOB,
+    TRANSCRIPT    CLOB,
+    CARD          CLOB,
+    CREATED_AT    TIMESTAMP(6) WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_IDEAS PRIMARY KEY (ID),
+    CONSTRAINT FK_IDEAS_USER FOREIGN KEY (USER_ID) REFERENCES APP_USERS (ID) ON DELETE CASCADE,
+    CONSTRAINT CK_IDEAS_PLATFORM CHECK (PLATFORM IN ('YOUTUBE','TIKTOK','INSTAGRAM','WEB','NONE')),
+    CONSTRAINT CK_IDEAS_CATEGORY CHECK (CATEGORY IN ('RECIPE','BOOKS','SCREEN','ANIME','CRAFT','TUTORIAL','OTHER'))
+);
+CREATE INDEX IX_IDEAS_USER ON IDEAS (USER_ID);
+CREATE INDEX IX_IDEAS_FETCHED ON IDEAS (FETCHED_AT);
+COMMENT ON TABLE IDEAS IS 'Inspiración: vídeos y enlaces guardados con su ficha. Datos privados.';
+COMMENT ON COLUMN IDEAS.REF IS 'Identificador del vídeo en su plataforma, para poder verlo dentro de FITona. NULL: desconocido.';
+COMMENT ON COLUMN IDEAS.CATEGORY IS 'NULL: aún sin clasificar.';
+COMMENT ON COLUMN IDEAS.COVER IS 'Miniatura pequeña en base64: la del vídeo o la que aporta la persona.';
+COMMENT ON COLUMN IDEAS.DESCRIPTION IS 'Texto publicado junto al vídeo. El de YouTube se borra o renueva antes de 30 días (condiciones de su API).';
+COMMENT ON COLUMN IDEAS.COMMENTS IS 'Comentarios destacados, sin autores. Mismo plazo que DESCRIPTION.';
+COMMENT ON COLUMN IDEAS.OWN_TEXT IS 'Texto que aporta la persona.';
+COMMENT ON COLUMN IDEAS.TRANSCRIPT IS 'Lo que se dice en el vídeo, escrito por la IA: puede tener errores.';
+COMMENT ON COLUMN IDEAS.CARD IS 'Ficha en JSON. Cada dato lleva su origen; lo que no se sabe no aparece.';
+
+ALTER TABLE USER_CONSENTS DROP CONSTRAINT CK_USER_CONSENTS_CODE;
+ALTER TABLE USER_CONSENTS ADD CONSTRAINT CK_USER_CONSENTS_CODE CHECK (CONSENT_CODE IN
+    ('HEALTH_DATA_PROCESSING','AI_PROCESSING','AI_SHARE_DIARY','AI_SHARE_PANTRY','AI_SHARE_PREFERENCES',
+     'AI_SHARE_ACTIVITY','AI_SHARE_PHOTOS','AI_SHARE_HEALTH','AI_SHARE_MONEY','AI_SHARE_WORK','AI_SHARE_CARE','AI_SHARE_WISHES','AI_SHARE_IDEAS',
+     'PRODUCT_ANALYTICS','SHARE_PRICES_COMMUNITY','MARKETING_EMAIL'));

@@ -8,6 +8,7 @@ import { Prefs } from '../core/prefs';
 import { Fiona } from '../shared/fiona';
 import { Icon } from '../shared/icon';
 import { Install } from '../core/install';
+import { Push } from '../core/push';
 import { Session } from '../core/session';
 import { Intro } from '../intro/state';
 import { ServerStatus } from '../core/server-status';
@@ -16,7 +17,7 @@ interface AiPermit { name: string; icon: string; path: string; on: boolean }
 /** Los permisos de IA del servidor: uno por tipo de dato (las etiquetas comparten el de la comida; los medicamentos, el de salud). */
 const AI: Omit<AiPermit, 'on'>[] = [
   { name: 'Platos y etiquetas', icon: '🍽️', path: '/diary/recognize' }, { name: 'Salud y medicamentos', icon: '❤️', path: '/photos/health' }, { name: 'Economía', icon: '💶', path: '/photos/money' },
-  { name: 'Deporte', icon: '🏃', path: '/photos/sport' }, { name: 'Trabajo', icon: '💼', path: '/photos/work' }, { name: 'Cuidado personal', icon: '🧴', path: '/photos/care' },
+  { name: 'Deporte', icon: '🏃', path: '/photos/sport' }, { name: 'Trabajo', icon: '💼', path: '/photos/work' }, { name: 'Cuidado personal', icon: '🧴', path: '/photos/care' }, { name: 'Deseos', icon: '🏷️', path: '/photos/wish' }, { name: 'Inspiración', icon: '💡', path: '/ideas/ai' },
 ];
 
 @Component({
@@ -80,6 +81,7 @@ const AI: Omit<AiPermit, 'on'>[] = [
 export class MePage {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
+  private readonly push = inject(Push);
   /** 'work' desde /trabajo/yo (route data): oculta lo que es solo del módulo Comida. */
   readonly module = input<string | undefined>();
   protected readonly status = inject(ServerStatus);
@@ -123,6 +125,7 @@ export class MePage {
   }
 
   protected async signOut(): Promise<void> {
+    try { await this.push.disable(); } catch { /* sin red, el aviso se retira al volver a entrar */ }
     try { await this.api.logout(); } catch { /* aunque falle la red, se cierra en este dispositivo */ }
     this.session.close();
     await this.router.navigate(['/entrar']);

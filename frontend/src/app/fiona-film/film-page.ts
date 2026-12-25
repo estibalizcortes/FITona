@@ -24,6 +24,8 @@ const LINES: Record<ModuleId, string> = {
   sport: 'Carreras, fuerza y bachata, a tu ritmo.',
   care: 'Rutinas y productos para cuidarte.',
   travel: 'Los sitios donde has estado y los que te esperan.',
+  wishes: 'Lo que quieres comprar, a tu precio.',
+  ideas: 'Los vídeos que te gustan, convertidos en fichas.',
 };
 /** Gestos de la Fiona en SVG para los equipos sin WebGL2. */
 const POSES: Record<Beat, FionaPose> = {

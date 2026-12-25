@@ -165,3 +165,15 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - `database/neon-v027.sql` vale ahora desde la 024: aplica 025, 026 y 027 y las anota con su suma de Flyway.
 - `intro/wake-video.ts` muestra `public/video/fiona.mp4` (copia comprimida a 47 MB del original de 169 MB: mismo tamaño de imagen, duración y fotogramas): al abrir o volver tras 15 minutos sin contacto con el servidor, al entrar si aún no ha contestado, y con dos toques en el logo. Se puede saltar; si el vídeo falla, la app se abre igual. La película 3D (`fiona-film/`) ya no se usa y queda en el repositorio.
 - En el móvil en vertical el vídeo sale girado para verlo a lo ancho al tumbarlo (la app instalada no gira sola); ocupa todo el ancho sin deformarse.
+
+## Deseos (25-dic-2026) (**migración V028**)
+- **Implementado:** `/deseos`: productos con enlace, talla y precio deseado; lectura del precio cada dos días; gráfica por semanas; precio a mano; captura leída con IA (permiso `AI_SHARE_WISHES`); aviso al móvil al llegar al precio o al volver a haber existencias. API `/api/v1/wishes` y `/api/v1/jobs/wishes` (`backend/.../wishes/`). Diseño en `docs/superpowers/specs/2026-12-25-deseos-design.md`.
+- **Antes de publicar:** aplicar `database/neon-v028.sql` en Neon y seguir `docs/deseos.md` (tarea diaria; los avisos no necesitan configuración).
+- **Probado:** servidor completo en PostgreSQL 16; cifrado de los avisos contra el ejemplo oficial del RFC 8291; `wishes.spec.ts` y `e2e/deseos.mjs` en Chromium con una tienda simulada.
+- **No probado:** ninguna tienda real, aviso real en un iPhone, la tarea de GitHub, lectura real con Gemini, Oracle, Neon ni Render.
+
+## Inspiración (25-dic-2026) (**migración V029**)
+- **Implementado:** `/inspiracion`: se pega un enlace y queda una ficha con el origen de cada dato, lo que falta y por qué. YouTube: título, autor y miniatura, y la IA ve el vídeo por su enlace. TikTok e Instagram no dejan leer nada: se sube el vídeo, capturas o texto. Otras webs: lo que publican. Búsqueda aparte de libros, cine y anime. Paso a Recetas. API `/api/v1/ideas` (`backend/.../ideas/`). Permiso `AI_SHARE_IDEAS`. Detalle en `docs/inspiracion.md`.
+- **Antes de publicar:** aplicar `database/neon-v029.sql` en Neon.
+- **Probado:** servidor completo en PostgreSQL 16; `ideas.spec.ts` y `e2e/inspiracion.mjs` en Chromium con la IA simulada; enlaces reales de YouTube, TikTok y una web, y búsqueda real en AniList.
+- **No probado:** lectura real con Gemini (falta la clave aquí), subida real de un vídeo a Google, iPhone real, Oracle, Neon ni Render.

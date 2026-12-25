@@ -4,6 +4,7 @@ import { Api, errorMessage } from '../core/api';
 import { parseQty, showQty } from '../core/format';
 import { Food, Reference, RecipeRequest } from '../core/models';
 import { ICONS } from '../core/icons';
+import { RecipeDraft } from '../core/ideas';
 import { Ui } from '../core/ui';
 import { Icon } from '../shared/icon';
 import { Sheet } from '../shared/sheet';
@@ -105,7 +106,7 @@ export class RecipeFormPage implements OnInit {
     this.loading.set(!!this.id());
     try {
       this.reference = await this.api.reference();
-      if (!this.id()) return;
+      if (!this.id()) { this.fromIdea(); return; }
       const r = await this.api.recipe(this.id()!);
       const copy = !!this.copiar();
       this.mode.set(copy ? 'copy' : 'edit');
@@ -125,6 +126,14 @@ export class RecipeFormPage implements OnInit {
       this.rows.set(rows);
       this.loading.set(false);
     } catch (e) { this.error.set(errorMessage(e)); }
+  }
+
+  /** Llega desde Inspiración con lo que se sabe; las raciones que no se saben van vacías. */
+  private fromIdea(): void {
+    const d = (history.state as { receta?: RecipeDraft }).receta;
+    if (!d) return;
+    this.title.set(d.title); this.servings.set(d.servings); this.steps.set(d.steps);
+    this.rows.set(d.ingredients.map((freeText) => ({ food: null, freeText, qty: '', unit: 'G', note: '' })));
   }
 
   protected unitsFor(f: Food): { code: string; label: string }[] {

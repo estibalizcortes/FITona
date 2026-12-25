@@ -3,7 +3,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './money';
 import { CARE_CATEGORIES } from './care';
 import { parseTimes } from './health';
 
-export type PhotoKind = 'SPORT' | 'MONEY' | 'CARE' | 'HEALTH' | 'MEDICINE' | 'WORK' | 'LABEL';
+export type PhotoKind = 'SPORT' | 'MONEY' | 'CARE' | 'HEALTH' | 'MEDICINE' | 'WORK' | 'LABEL' | 'WISH';
 /** Lo leído (y corregido) de un elemento: siempre texto, tal y como se ve en el formulario; '' = sin dato. */
 export type Values = Record<string, string>;
 export interface PhotoItem { fields: Record<string, string | number | null>; doubtful: string[] }
@@ -80,6 +80,11 @@ export const PHOTO: Record<PhotoKind, PhotoConfig> = {
       { key: 'date', label: 'Fecha', type: 'date', show: kindIs('TASK', 'INCIDENT', 'NOTE') }, { key: 'day', label: 'Día de la reunión', type: 'date', required: true, show: kindIs('MEETING') }, { key: 'time', label: 'Hora', type: 'time', show: kindIs('MEETING') },
       { key: 'priority', label: 'Prioridad', type: 'select', options: [['NORMAL', 'Normal'], ['HIGH', 'Alta'], ['LOW', 'Baja']], show: kindIs('TASK', 'INCIDENT') }, { key: 'body', label: 'Detalle', type: 'long' },
     ],
+  },
+  WISH: {
+    title: 'Leer captura del producto', ask: 'Una captura de la tienda donde se vean el producto, la talla elegida y el precio. El enlace se añade después.', one: 'producto', many: 'productos', action: 'Usar estos datos',
+    sends: 'el producto, la talla y el precio. Recorta tu nombre o tu dirección si salen',
+    fields: [{ key: 'title', label: 'Producto', type: 'text' }, { key: 'variant', label: 'Talla o modelo', type: 'text' }, { key: 'price', label: 'Precio (€)', type: 'num' }],
   },
   LABEL: {
     title: 'Leer etiqueta', ask: 'Foto de la tabla nutricional y, si quieres, otra del frontal.', one: 'alimento', many: 'alimentos', sends: 'solo la etiqueta', action: 'Usar estos valores',

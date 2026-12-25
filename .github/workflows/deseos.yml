@@ -1,0 +1,21 @@
+# Una vez al día despierta al servidor para que mire los precios de Deseos que tocan (cada producto, cada dos días) y envíe los avisos.
+# No necesita secretos: la dirección solo revisa lo pendiente, no recibe datos y no devuelve nada.
+name: Precios de Deseos
+on:
+  schedule:
+    - cron: '23 16 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: precios-deseos
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Pedir la revisión
+        env:
+          API: ${{ vars.FITONA_API_URL || 'https://fitona-backend.onrender.com' }}
+        run: |
+          # El plan gratuito de Render tarda cerca de un minuto en despertar.
+          curl --fail --silent --show-error --retry 8 --retry-delay 15 --retry-all-errors --max-time 90 "$API/api/v1/status" > /dev/null
+          curl --fail --silent --show-error --max-time 1200 -X POST "$API/api/v1/jobs/wishes"

@@ -13,8 +13,8 @@ export interface Overview {
   care: { am: string | null; pm: string | null };
 }
 export const MODULE_NAMES: Record<string, string> = { food: 'Comida', work: 'Trabajo', health: 'Salud', money: 'Economía', sport: 'Deporte', care: 'Cuidado personal', travel: 'Viajes' };
-export const MODULE_ICONS: Record<string, string> = { food: '🥗', work: '💼', health: '❤️', money: '💶', sport: '🏃', care: '🧴', travel: '✈️' };
-export const MODULE_COLORS: Record<string, string> = { food: '#8dd64c', work: '#56bceb', health: '#f58eb3', money: '#c5a3ef', sport: '#ffad76', care: '#5ed1b1', travel: '#ffd24d', me: '#8a5a3b' };
+export const MODULE_ICONS: Record<string, string> = { food: '🥗', work: '💼', health: '❤️', money: '💶', sport: '🏃', care: '🧴', travel: '✈️', wishes: '🏷️', ideas: '💡' };
+export const MODULE_COLORS: Record<string, string> = { food: '#8dd64c', work: '#56bceb', health: '#f58eb3', money: '#c5a3ef', sport: '#ffad76', care: '#5ed1b1', travel: '#ffd24d', wishes: '#8f9bf6', ideas: '#ff9489', me: '#8a5a3b' };
 
 export function groupByModule(hits: Hit[]): [string, Hit[]][] {
   const m = new Map<string, Hit[]>();

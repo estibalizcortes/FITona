@@ -75,3 +75,9 @@ Detalle en `docs/estado-implementacion.md`. Migración nueva **V026**: aplicar `
 
 ## Perfil, lista en familia, ciclo e informes (23-dic-2026)
 Detalle en `docs/estado-implementacion.md`. Migración nueva **V027**: aplicar `database/neon-v027.sql` en Neon antes de publicar. Mundo 3D retirado.
+
+## Deseos (25-dic-2026)
+Detalle en `docs/estado-implementacion.md`. Migración nueva **V028**: aplicar `database/neon-v028.sql` en Neon antes de publicar. Puesta en marcha de los avisos en `docs/deseos.md`.
+
+## Inspiración (25-dic-2026)
+Detalle en `docs/estado-implementacion.md`. Migración nueva **V029**: aplicar `database/neon-v029.sql` en Neon antes de publicar.

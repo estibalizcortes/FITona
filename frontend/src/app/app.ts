@@ -41,7 +41,7 @@ export class App {
     { module: 'food', label: 'Comida', icon: '🥗', path: '/registrar' }, { module: 'work', label: 'Tarea de trabajo', icon: '💼', path: '/trabajo', nuevo: 'elige' },
     { module: 'health', label: 'Síntoma o dato de salud', icon: '❤️', path: '/salud', nuevo: 'elige' }, { module: 'money', label: 'Gasto o ingreso', icon: '💶', path: '/economia', nuevo: 'elige' },
     { module: 'sport', label: 'Entrenamiento', icon: '🏃', path: '/deporte', nuevo: 'elige' }, { module: 'care', label: 'Rutina de cuidado personal', icon: '🧴', path: '/cuidado' },
-    { module: 'travel', label: 'Viaje', icon: '✈️', path: '/viajes' },
+    { module: 'travel', label: 'Viaje', icon: '✈️', path: '/viajes' }, { module: 'wishes', label: 'Deseo', icon: '🏷️', path: '/deseos' }, { module: 'ideas', label: 'Idea', icon: '💡', path: '/inspiracion' },
   ];
   protected readonly updates = inject(Updates);
   /** Se crea al arrancar para no perder el evento «beforeinstallprompt». */

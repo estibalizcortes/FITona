@@ -21,6 +21,7 @@ services:
       - { key: FITONA_DB_PASSWORD, sync: false }
       - { key: FITONA_CORS_ORIGINS, sync: false }    # https://fitona-web.onrender.com
       - { key: GEMINI_API_KEY, sync: false }         # opcional: clave gratuita de https://aistudio.google.com/apikey (activa «¿Qué has comido?» con foto)
+      - { key: GOOGLE_API_KEY, sync: false }         # opcional: descripción y comentarios de YouTube en Inspiración (docs/inspiracion.md)
   - type: web
     name: fitona-web
     runtime: static

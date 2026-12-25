@@ -60,6 +60,11 @@ public enum PhotoKind {
             Field.pick("kind", "TASK", "INCIDENT", "MEETING", "NOTE"), Field.text("title", 160), Field.text("body", 1000), Field.date("date", true),
             Field.time("time"), Field.pick("priority", "LOW", "NORMAL", "HIGH")),
 
+    WISH("AI_SHARE_WISHES", 1,
+            "Es la captura de un producto en una tienda en línea. Un solo elemento. title es la marca y el modelo. variant es la talla, número o modelo "
+                    + "ELEGIDO, no las opciones disponibles. price es el precio actual en euros, nunca el tachado ni una cuota.",
+            Field.text("title", 160), Field.text("variant", 40), Field.num("price", 0.01, 99_999_999, 2)),
+
     LABEL("AI_SHARE_PHOTOS", 1,
             "Es la etiqueta de un alimento envasado (delante y tabla nutricional). Un solo elemento con los valores POR 100 g o 100 ml, nunca por ración. "
                     + "kj solo si no aparece kcal. servingG son los gramos de una ración si se indican.",

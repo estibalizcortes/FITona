@@ -35,7 +35,7 @@ public class StatusResource {
         boolean upToDate = true;
         try {
             // Una columna de cada una de las últimas migraciones: si falta alguna, la base va por detrás de la aplicación.
-            db.query("SELECT v.PLACE, s.KCAL, c.FLOW FROM TRAVEL_VISITS v, SPORT_SESSIONS s, HEALTH_CYCLE_DAYS c WHERE 1 = 0", ps -> { }, rs -> 1);
+            db.query("SELECT v.PLACE, s.KCAL, c.FLOW, w.VARIANT, i.REF FROM TRAVEL_VISITS v, SPORT_SESSIONS s, HEALTH_CYCLE_DAYS c, WISHES w, IDEAS i WHERE 1 = 0", ps -> { }, rs -> 1);
         } catch (Db.DataAccessException e) {
             upToDate = !e.isOutdatedSchema();
         }
