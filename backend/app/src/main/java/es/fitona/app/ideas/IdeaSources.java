@@ -206,6 +206,30 @@ public class IdeaSources {
         return out;
     }
 
+    /**
+     * Portadas en Open Library: primero la de esa edición (por ISBN) y, si no la tiene, la de otra del mismo libro (por título y autor).
+     * {@code books}: clave → {isbn o null, título, primer autor o null}. Devuelve clave → portada, con null si no hay; la clave falta si la web no ha respondido.
+     */
+    public Map<String, String> covers(Map<String, String[]> books) {
+        Map<String, String> out = new LinkedHashMap<>();
+        String keys = books.values().stream().map(b -> b[0]).filter(Objects::nonNull).map(i -> "ISBN:" + i).collect(Collectors.joining(","));
+        JsonNode editions = keys.isEmpty() ? mapper.createObjectNode() : get("https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=" + enc(keys));
+        if (editions.isMissingNode()) return out;
+        // De uno en uno: Open Library corta las conexiones si se le pide mucho a la vez.
+        for (Map.Entry<String, String[]> e : books.entrySet()) {
+            String[] b = e.getValue();
+            String url = editions.path("ISBN:" + b[0]).path("cover").path("medium").asText("");
+            if (url.isEmpty()) {
+                JsonNode r = get("https://openlibrary.org/search.json?limit=1&fields=cover_i&title=" + enc(b[1]) + (b[2] == null ? "" : "&author=" + enc(b[2])));
+                if (r.isMissingNode()) break;
+                String id = num(r.path("docs").path(0).path("cover_i").asText(""));
+                url = id.isEmpty() ? "" : "https://covers.openlibrary.org/b/id/" + id + "-M.jpg";
+            }
+            out.put(e.getKey(), url.isEmpty() ? null : image(url));
+        }
+        return out;
+    }
+
     private static void add(List<Found> out, String source, String url, String title, String info, String cover, BigDecimal price) {
         if (title.isBlank() || url.length() > 500 || !url.matches(Found.URL)) return;
         out.add(new Found(source, url, max(title.strip(), 300), max(info.strip(), 600), cover.matches(COVERS) ? cover : null, price, LocalDate.now(ZoneId.of("Europe/Madrid"))));

@@ -84,3 +84,6 @@ Detalle en `docs/estado-implementacion.md`. Migración nueva **V029**: aplicar `
 
 ## Deporte: todo el historial (25-dic-2026)
 Detalle en `docs/estado-implementacion.md`. Migración nueva **V030**: aplicar `database/neon-v030.sql` en Neon antes de publicar.
+
+## Lectura, fase 1 (26-dic-2026)
+Detalle en `docs/estado-implementacion.md` y `docs/lectura.md`. Migración nueva **V031**: aplicar `database/neon-v031.sql` en Neon antes de publicar.

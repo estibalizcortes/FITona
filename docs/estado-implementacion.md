@@ -183,3 +183,10 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - **Antes de publicar:** aplicar `database/neon-v030.sql` en Neon; sin ella, `/sport/stats` falla.
 - **Probado:** servidor completo y script en PostgreSQL 17; `sport.spec.ts` y `e2e/deporte.mjs` en Chromium.
 - **No probado:** V030 en Oracle, iPhone real, Neon ni Render.
+
+## Lectura, fase 1 (26-dic-2026) (**migración V031**)
+- **Implementado:** `/lectura`: biblioteca de Mistbook a partir de su exportación, con aviso de qué cambia antes de guardar y sin duplicar al repetirla; búsqueda, filtros, ficha, estadísticas y portadas de Open Library. API `/api/v1/reading` (`backend/.../reading/`). Detalle en `docs/lectura.md`.
+- **Antes de publicar:** aplicar `database/neon-v031.sql` en Neon.
+- **Probado:** servidor completo y script en PostgreSQL 16; `reading.spec.ts` y `e2e/lectura.mjs` en Chromium; una exportación real de 203 libros subida cuatro veces en local; portadas reales de Open Library.
+- **No probado:** V031 en Oracle, iPhone real, Neon ni Render.
+- **Pendiente:** plugin de KOReader, perfil y recomendaciones, sagas y lanzamientos.

@@ -26,6 +26,7 @@ const LINES: Record<ModuleId, string> = {
   travel: 'Los sitios donde has estado y los que te esperan.',
   wishes: 'Lo que quieres comprar, a tu precio.',
   ideas: 'Los vídeos que te gustan, convertidos en fichas.',
+  reading: 'Tus libros, con tus estrellas y tus reseñas.',
 };
 /** Gestos de la Fiona en SVG para los equipos sin WebGL2. */
 const POSES: Record<Beat, FionaPose> = {

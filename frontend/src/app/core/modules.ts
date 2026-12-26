@@ -2,7 +2,7 @@ import type { FionaPose } from '../shared/fiona';
 import { ICONS } from './icons';
 
 /** Registro único de módulos de FITona: pantalla principal, color, menú inferior y rutas salen de aquí. Añadir un módulo = añadir una entrada. */
-export type ModuleId = 'food' | 'work' | 'health' | 'money' | 'sport' | 'care' | 'travel' | 'wishes' | 'ideas';
+export type ModuleId = 'food' | 'work' | 'health' | 'money' | 'sport' | 'care' | 'travel' | 'wishes' | 'ideas' | 'reading';
 
 /** {@code tab}: pestaña dentro de la pantalla. {@code also}: otras pestañas o rutas que dejan encendido el mismo botón. */
 export interface ModuleNavItem { path: string; label: string; icon: string; tab?: string; nuevo?: string; also?: string[]; add?: boolean; aria?: string }
@@ -88,6 +88,8 @@ export const MODULES: readonly FitModule[] = [
     icon: 'M4 12V4h8l8 8-8 8z M8 8h.01' },
   { id: 'ideas', pose: 'thinking', name: 'Inspiración', description: 'Vídeos convertidos en fichas', available: true, home: '/inspiracion', me: '/ajustes', owns: ['/inspiracion'], nav: [],
     icon: 'M9.5 18h5 M10.5 21h3 M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z' },
+  { id: 'reading', pose: 'resting', name: 'Lectura', description: 'Tu biblioteca y lo que has leído', available: true, home: '/lectura', me: '/ajustes', owns: ['/lectura'], nav: [],
+    icon: ICONS.recipe },
 ];
 
 /** Menú de las pantallas generales (inicio, agenda, buscar, ajustes…) y de los módulos sin menú propio. El ＋ abre el registro rápido. */
