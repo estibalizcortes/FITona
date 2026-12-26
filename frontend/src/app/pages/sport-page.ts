@@ -13,11 +13,12 @@ import { Icon } from '../shared/icon';
 import { MonthGrid } from '../shared/month-grid';
 import { PhotoSheet } from '../shared/photo-sheet';
 import { Sheet } from '../shared/sheet';
+import { SportProgress } from './sport-progress';
 import {
   BACHATA_KINDS, RUN_KINDS, SExPoint, SItem, SRoutine, SSession, SSet, SStats, SStatus, SType, STATUS_NAMES, TYPE_ICONS, TYPE_NAMES, clockText, durationText, paceFrom, paceText, paceTrend, parseTrack, sessionBody, sessionTitle,
 } from '../core/sport';
 
-type Tab = 'semana' | 'calendario' | 'progreso' | 'rutinas';
+type Tab = 'semana' | 'calendario' | 'progreso' | 'estadisticas' | 'rutinas';
 type SheetId = 'elige' | 'foto' | 'manual' | 'rutina';
 interface LiveSet { exercise: string; setNo: number; reps: string; weight: string; done: boolean }
 const DRAFT = 'fitona.sport.draft';
@@ -28,7 +29,7 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
 @Component({
   selector: 'app-sport-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Fiona, Hero, Icon, MonthGrid, PhotoSheet, Sheet],
+  imports: [Fiona, Hero, Icon, MonthGrid, PhotoSheet, Sheet, SportProgress],
   template: `
     @if (error() && !sheet()) { <p class="error" role="alert">{{ error() }}</p> }
     @switch (tab()) {
@@ -82,16 +83,12 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
           } @empty { <li class="muted">Nada apuntado este día.</li> }
         </ul>
       }
-      @case ('progreso') {
-        <app-hero heading="Progreso" [pose]="'celebrating'"><p>{{ habits().usualDays.length ? 'Tus días suelen ser ' + usualText().replace('los ', '') + '.' : 'Con tres semanas de registros te cuento tus costumbres.' }}</p></app-hero>
+      @case ('progreso') { <app-sport-progress [version]="stats()" /> }
+      @case ('estadisticas') {
+        <app-hero heading="Estadísticas" pose="sport"><p>Todo lo que has hecho desde el principio.</p></app-hero>
         @if (stats(); as s) {
-          <article class="card"><h2>Minutos por semana</h2>
-            <div class="bars" role="img" [attr.aria-label]="'Minutos por semana: ' + weeksText()">
-              @for (w of habits().weeks; track w.from; let last = $last) { <span [class.now]="last"><em>{{ w.minutes || '' }}</em><i [style.height.%]="w.minutes / weekMax() * 100"></i><small>{{ last ? 'esta' : w.from.slice(8) + '/' + w.from.slice(5, 7) }}</small></span> }
-            </div>
-            @if (habits().perWeek) { <p class="muted">De media, {{ dec(habits().perWeek) }} entrenamientos en las semanas en que te mueves.</p> }</article>
           @if (s.total.since; as since) {
-            <article class="card"><h2>Tus estadísticas</h2>
+            <article class="card"><h2>En total</h2>
               <ul class="nums"><li><strong>{{ count(s.total.sessions, 'entrenamiento', 'entrenamientos') }}</strong> desde el {{ fullDate(since) }}</li><li><strong>{{ dur(s.total.minutes) }}</strong> en movimiento</li>
                 @if (s.total.km) { <li><strong>{{ dec(s.total.km) }} km</strong> recorridos</li> } @if (s.total.elevationM) { <li><strong>{{ dec(s.total.elevationM) }} m</strong> de subida</li> }
                 @if (s.total.steps) { <li><strong>{{ dec(s.total.steps) }}</strong> pasos entrenando</li> } @if (s.total.kcal) { <li><strong>{{ dec(s.total.kcal) }} kcal</strong> según el reloj</li> }</ul>
@@ -107,7 +104,6 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
                 @for (c of s.byDay; track $index) { <span [class.now]="c === dayMax()"><em>{{ c || '' }}</em><i [style.height.%]="c / dayMax() * 100"></i><small>{{ 'LMXJVSD'[$index] }}</small></span> }
               </div><p class="muted">Días con entrenamiento desde el {{ fullDate(since) }}.</p></article>
           }
-          @if (habits().planned + habits().plannedDone > 0 && habits().planned) { <p class="tip"><span>De lo que has ido apuntando, <strong>{{ habits().plannedDone }}</strong> son entrenamientos hechos y <strong>{{ habits().planned }}</strong> se quedaron en plan. Cambiar de idea también vale.</span></p> }
           @if (s.byType.length) {
             <article class="card"><h2>En qué pasas el tiempo</h2>
               @for (b of s.byType; track b.type + b.label) { <div class="share"><span>{{ icon(b.type) }} {{ b.label ?? typeName(b.type) }}<small class="muted"> {{ count(b.sessions, 'vez', 'veces') }}{{ b.km ? ', ' + dec(b.km) + ' km' : '' }}</small></span><strong>{{ dur(b.minutes) }}</strong><i><b [style.width.%]="b.minutes / typeMax() * 100"></b></i></div> }
@@ -147,7 +143,8 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
             <button type="button" class="quick" (click)="open('DONE')"><span aria-hidden="true">✏️</span><span>Escribirlo</span></button>
             <button type="button" class="quick" (click)="open('PLANNED')"><span aria-hidden="true">🗓️</span><span>Planificar</span></button>
             <button type="button" class="quick" (click)="fType.set('STRENGTH'); open('DONE')"><span aria-hidden="true">🏋️</span><span>Fuerza en vivo</span></button>
-            <label class="quick"><span aria-hidden="true">📍</span><span>Archivo GPX o TCX</span><input type="file" accept=".gpx,.tcx,application/gpx+xml,text/xml" aria-label="Importar archivo GPX o TCX" class="sr-only" (change)="importTrack($event)" /></label>
+            <button type="button" class="quick" (click)="sheet.set(null); tab.set('rutinas')"><span aria-hidden="true">📋</span><span>Mis rutinas</span></button>
+            <label class="quick"><span aria-hidden="true">📍</span><span>GPX o TCX</span><input type="file" accept=".gpx,.tcx,application/gpx+xml,text/xml" aria-label="Importar archivo GPX o TCX" class="sr-only" (change)="importTrack($event)" /></label>
           </div>
           <p class="muted">El archivo GPX o TCX se lee en tu móvil y no se envía a nadie.</p>
         </app-sheet>
@@ -196,7 +193,8 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
               <label class="field"><span>Pulso medio</span><input type="text" inputmode="numeric" aria-label="Frecuencia cardíaca" [value]="fHr()" (input)="fHr.set($any($event.target).value)" /></label>
               <label class="field"><span>Pulso máximo</span><input type="text" inputmode="numeric" aria-label="Pulso máximo" [value]="fMax()" (input)="fMax.set($any($event.target).value)" /></label>
               <label class="field"><span>Calorías del reloj</span><input type="text" inputmode="numeric" aria-label="Calorías del reloj" [value]="fKcal()" (input)="fKcal.set($any($event.target).value)" /></label>
-              @if (moves()) { <label class="field"><span>Desnivel (m)</span><input type="text" inputmode="numeric" aria-label="Desnivel en metros" [value]="fUp()" (input)="fUp.set($any($event.target).value)" /></label> }
+              @if (moves()) { <label class="field"><span>Desnivel (m)</span><input type="text" inputmode="numeric" aria-label="Desnivel en metros" [value]="fUp()" (input)="fUp.set($any($event.target).value)" /></label>
+                <label class="field"><span>Pasos</span><input type="text" inputmode="numeric" aria-label="Pasos" [value]="fSteps()" (input)="fSteps.set($any($event.target).value)" /></label> }
             </div>
             <label class="field"><span>Sensaciones</span><input type="text" maxlength="200" aria-label="Sensaciones" [value]="fFeel()" (input)="fFeel.set($any($event.target).value)" /></label>
             <label class="field"><span>Notas</span><input type="text" maxlength="500" aria-label="Notas del entrenamiento" [value]="fNote()" (input)="fNote.set($any($event.target).value)" /></label>
@@ -240,7 +238,7 @@ export class SportPage implements OnInit, OnDestroy {
   protected readonly runKinds = RUN_KINDS; protected readonly bachataKinds = BACHATA_KINDS;
   protected readonly typeKeys: SType[] = ['RUN', 'STRENGTH', 'BACHATA', 'WALK', 'CUSTOM'];
   protected readonly statusKeys: SStatus[] = ['DONE', 'PLANNED', 'CANCELLED', 'REST'];
-  private readonly tabs: [Tab, string][] = [['semana', ''], ['calendario', ''], ['progreso', ''], ['rutinas', '']];
+  private readonly tabs: [Tab, string][] = [['semana', ''], ['calendario', ''], ['progreso', ''], ['estadisticas', ''], ['rutinas', '']];
   /** ?tab=… abre directamente una pestaña (registro rápido, búsqueda, calendario). */
   readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
   readonly sheetParam = input<string | undefined>(undefined, { alias: 'nuevo' });
@@ -250,7 +248,7 @@ export class SportPage implements OnInit, OnDestroy {
   protected readonly month = signal(monthNow()); protected readonly exSel = signal('');
   protected readonly editId = signal<string | null>(null);
   protected readonly fType = signal<SType>('RUN'); protected readonly fStatus = signal<SStatus>('DONE'); protected readonly fDate = signal(todayIso()); protected readonly fLabel = signal(''); protected readonly fSub = signal('');
-  protected readonly fDur = signal(''); protected readonly fKm = signal(''); protected readonly fHr = signal(''); protected readonly fMax = signal(''); protected readonly fKcal = signal(''); protected readonly fUp = signal(''); protected readonly fRpe = signal(''); protected readonly fTech = signal(''); protected readonly fFeel = signal(''); protected readonly fNote = signal('');
+  protected readonly fDur = signal(''); protected readonly fKm = signal(''); protected readonly fHr = signal(''); protected readonly fMax = signal(''); protected readonly fKcal = signal(''); protected readonly fUp = signal(''); protected readonly fSteps = signal(''); protected readonly fRpe = signal(''); protected readonly fTech = signal(''); protected readonly fFeel = signal(''); protected readonly fNote = signal('');
   protected readonly fRoutine = signal(''); protected readonly live = signal<LiveSet[]>([]); protected readonly newEx = signal(''); protected readonly rest = signal(0); protected readonly lastHint = signal<Record<string, string>>({});
   protected readonly rId = signal<string | null>(null); protected readonly rName = signal(''); protected readonly rKind = signal<'STRENGTH' | 'RUN'>('STRENGTH'); protected readonly rItems = signal<SItem[]>([]);
   protected readonly iName = signal(''); protected readonly iSets = signal(''); protected readonly iReps = signal(''); protected readonly iKg = signal(''); protected readonly iSec = signal(''); protected readonly iRest = signal(''); protected readonly iKm = signal('');
@@ -261,12 +259,10 @@ export class SportPage implements OnInit, OnDestroy {
   protected readonly habits = computed(() => sportHabits(this.sessions(), this.today));
   protected readonly habit = computed(() => (this.stats() ? nextHabit(this.habits(), this.sessions(), this.today) : null));
   protected readonly usualText = computed(() => 'los ' + listOf(this.habits().usualDays.map((d) => WEEKDAYS[d] + (d > 4 ? 's' : ''))));
-  protected readonly weekMax = computed(() => Math.max(1, ...this.habits().weeks.map((w) => w.minutes)));
   protected readonly typeMax = computed(() => Math.max(1, ...(this.stats()?.byType ?? []).map((b) => b.minutes)));
   protected readonly dayMax = computed(() => Math.max(1, ...(this.stats()?.byDay ?? [])));
   protected readonly yearMax = computed(() => Math.max(1, ...(this.stats()?.years ?? []).map((y) => y.minutes)));
   protected readonly yearsText = computed(() => (this.stats()?.years ?? []).map((y) => `${y.year} ${this.hours(y.minutes)}`).join(', '));
-  protected readonly weeksText = computed(() => this.habits().weeks.map((w) => w.minutes).join(', '));
   protected readonly daysText = computed(() => (this.stats()?.byDay ?? []).map((c, d) => `${WEEKDAYS[d]} ${c}`).join(', '));
   protected readonly weekDays = computed(() => WEEKDAYS.map((name, d) => {
     const iso = shiftDate(mondayOf(this.today), d); const list = this.sessions().filter((s) => s.date === iso);
@@ -338,7 +334,7 @@ export class SportPage implements OnInit, OnDestroy {
   protected itemText(i: SItem): string {
     return [i.sets ? `${i.sets} × ${i.reps ?? '—'}` : '', i.weightKg ? `${dec(i.weightKg)} kg` : '', i.distanceKm ? `${dec(i.distanceKm)} km` : '', i.durationSec ? `${i.durationSec} s` : '', i.restSec ? `descanso ${i.restSec} s` : ''].filter(Boolean).join(', ');
   }
-  protected hasExtra(): boolean { return !!(this.fSub() || this.fHr() || this.fMax() || this.fKcal() || this.fUp() || this.fFeel() || this.fTech() || this.fNote()); }
+  protected hasExtra(): boolean { return !!(this.fSub() || this.fHr() || this.fMax() || this.fKcal() || this.fUp() || this.fSteps() || this.fFeel() || this.fTech() || this.fNote()); }
 
   async ngOnInit(): Promise<void> {
     this.restoreDraft();
@@ -390,7 +386,7 @@ export class SportPage implements OnInit, OnDestroy {
   };
   protected readonly savePhoto = (v: Values): Promise<unknown> => {
     const int = (k: string): number | null => { const n = numOf(v[k]); return n === null ? null : Math.round(n); };
-    const body = { date: v['date'], status: 'DONE', type: v['type'], label: v['type'] === 'CUSTOM' ? v['label'] : null, durationMin: int('durationMin'), distanceKm: numOf(v['distanceKm']), avgHr: int('avgHr'), maxHr: int('maxHr'), kcal: int('kcal'), elevationM: int('elevationM'), sets: [] };
+    const body = { date: v['date'], status: 'DONE', type: v['type'], label: v['type'] === 'CUSTOM' ? v['label'] : null, durationMin: int('durationMin'), distanceKm: numOf(v['distanceKm']), avgHr: int('avgHr'), maxHr: int('maxHr'), kcal: int('kcal'), elevationM: int('elevationM'), steps: int('steps'), sets: [] };
     // Si ese día había un plan del mismo tipo, la captura lo da por hecho en vez de crear otro.
     const plan = this.sessions().find((s) => s.status === 'PLANNED' && s.date === v['date'] && s.type === v['type']);
     return plan ? this.api.sport('PUT', `/sessions/${plan.id}`, sessionBody(plan, body as Partial<SSession>)) : this.api.sport('POST', '/sessions', body);
@@ -432,12 +428,12 @@ export class SportPage implements OnInit, OnDestroy {
   }
 
   protected reset(): void {
-    this.editId.set(null); this.fStatus.set('DONE'); this.fDate.set(todayIso()); this.fLabel.set(''); this.fSub.set(''); this.fDur.set(''); this.fKm.set(''); this.fHr.set(''); this.fMax.set(''); this.fKcal.set(''); this.fUp.set(''); this.fRpe.set('');
+    this.editId.set(null); this.fStatus.set('DONE'); this.fDate.set(todayIso()); this.fLabel.set(''); this.fSub.set(''); this.fDur.set(''); this.fKm.set(''); this.fHr.set(''); this.fMax.set(''); this.fKcal.set(''); this.fUp.set(''); this.fSteps.set(''); this.fRpe.set('');
     this.fTech.set(''); this.fFeel.set(''); this.fNote.set(''); this.fRoutine.set(''); this.live.set([]); this.clearDraft();
   }
   protected edit(s: SSession): void {
     this.editId.set(s.id); this.fType.set(s.type); this.fStatus.set(s.status); this.fDate.set(s.date); this.fLabel.set(s.label ?? ''); this.fSub.set(s.subtype ?? ''); this.fDur.set(s.durationMin ? String(s.durationMin) : '');
-    this.fKm.set(s.distanceKm ? String(s.distanceKm).replace('.', ',') : ''); this.fHr.set(s.avgHr ? String(s.avgHr) : ''); this.fMax.set(s.maxHr ? String(s.maxHr) : ''); this.fKcal.set(s.kcal ? String(s.kcal) : ''); this.fUp.set(s.elevationM !== null ? String(s.elevationM) : ''); this.fRpe.set(s.rpe ? String(s.rpe) : ''); this.fTech.set(s.techniques ?? ''); this.fFeel.set(s.feeling ?? ''); this.fNote.set(s.note ?? '');
+    this.fKm.set(s.distanceKm ? String(s.distanceKm).replace('.', ',') : ''); this.fHr.set(s.avgHr ? String(s.avgHr) : ''); this.fMax.set(s.maxHr ? String(s.maxHr) : ''); this.fKcal.set(s.kcal ? String(s.kcal) : ''); this.fUp.set(s.elevationM !== null ? String(s.elevationM) : ''); this.fSteps.set(s.steps ? String(s.steps) : ''); this.fRpe.set(s.rpe ? String(s.rpe) : ''); this.fTech.set(s.techniques ?? ''); this.fFeel.set(s.feeling ?? ''); this.fNote.set(s.note ?? '');
     this.fRoutine.set(s.routineId ?? ''); this.live.set([]);
     if (s.type === 'STRENGTH') void this.api.sport<SSession>('GET', `/sessions/${s.id}`).then((f) => this.live.set((f.sets ?? []).map((x) => ({ exercise: x.exercise, setNo: x.setNo, reps: x.reps !== null ? String(x.reps) : '', weight: x.weightKg !== null ? String(x.weightKg) : '', done: true }))));
     this.error.set(''); this.sheet.set('manual');
@@ -462,8 +458,8 @@ export class SportPage implements OnInit, OnDestroy {
   protected async save(): Promise<void> {
     const dur = this.fDur().trim() ? Number(this.fDur()) : null; const km = this.fKm().trim() ? parseMoney(this.fKm()) : null;
     if ((dur !== null && (!Number.isInteger(dur) || dur < 1)) || (km !== null && !Number.isFinite(km))) { this.error.set('Duración (minutos enteros) o distancia no válidas.'); return; }
-    const nums = { avgHr: numOf(this.fHr()), maxHr: numOf(this.fMax()), kcal: numOf(this.fKcal()), elevationM: this.moves() ? numOf(this.fUp()) : null };
-    if (Object.values(nums).some((n) => n !== null && !Number.isInteger(n))) { this.error.set('Pulso, calorías y desnivel van en números enteros.'); return; }
+    const nums = { avgHr: numOf(this.fHr()), maxHr: numOf(this.fMax()), kcal: numOf(this.fKcal()), elevationM: this.moves() ? numOf(this.fUp()) : null, steps: this.moves() ? numOf(this.fSteps()) : null };
+    if (Object.values(nums).some((n) => n !== null && !Number.isInteger(n))) { this.error.set('Pulso, calorías, desnivel y pasos van en números enteros.'); return; }
     if (this.fType() === 'CUSTOM' && !this.fLabel().trim()) { this.error.set('Escribe el nombre de la actividad.'); return; }
     if (this.fStatus() === 'DONE' && this.fType() !== 'STRENGTH' && dur === null) { this.error.set('Indica cuánto duró, en minutos.'); return; }
     const sets = this.fType() === 'STRENGTH' && this.fStatus() === 'DONE'

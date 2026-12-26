@@ -3,7 +3,7 @@ import { isoOf } from './format';
 export type SType = 'RUN' | 'STRENGTH' | 'BACHATA' | 'WALK' | 'CUSTOM';
 export type SStatus = 'PLANNED' | 'DONE' | 'CANCELLED' | 'REST';
 export interface SSet { exercise: string; setNo: number; reps: number | null; weightKg: number | null; durationSec: number | null }
-export interface SSession { id: string; date: string; status: SStatus; type: SType; label: string | null; subtype: string | null; durationMin: number | null; distanceKm: number | null; paceSecPerKm: number | null; avgHr: number | null; rpe: number | null; feeling: string | null; techniques: string | null; note: string | null; routineId: string | null; routineName: string | null; sets: SSet[] | null; maxHr: number | null; kcal: number | null; elevationM: number | null }
+export interface SSession { id: string; date: string; status: SStatus; type: SType; label: string | null; subtype: string | null; durationMin: number | null; distanceKm: number | null; paceSecPerKm: number | null; avgHr: number | null; rpe: number | null; feeling: string | null; techniques: string | null; note: string | null; routineId: string | null; routineName: string | null; sets: SSet[] | null; maxHr: number | null; kcal: number | null; elevationM: number | null; steps: number | null }
 export interface SItem { name: string; sets: number | null; reps: number | null; weightKg: number | null; durationSec: number | null; distanceKm: number | null; restSec: number | null; note: string | null }
 export interface SRoutine { id: string; name: string; kind: 'STRENGTH' | 'RUN'; note: string | null; items: SItem[] }
 export interface SRunPoint { date: string; distanceKm: number | null; durationMin: number; paceSecPerKm: number | null }

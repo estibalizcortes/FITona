@@ -62,11 +62,11 @@ public class SportResource {
                              @Min(1) @Max(2000) Integer durationMin, @DecimalMin("0") @DecimalMax("1000") BigDecimal distanceKm, @Min(30) @Max(250) Integer avgHr,
                              @Min(1) @Max(10) Integer rpe, @Size(max = 200) String feeling, @Size(max = 300) String techniques, @Size(max = 500) String note,
                              UUID routineId, @Size(max = 300) @Valid List<SetReq> sets,
-                             @Min(30) @Max(250) Integer maxHr, @Min(1) @Max(20000) Integer kcal, @Min(0) @Max(15000) Integer elevationM) {}
+                             @Min(30) @Max(250) Integer maxHr, @Min(1) @Max(20000) Integer kcal, @Min(0) @Max(15000) Integer elevationM, @Min(1) @Max(200000) Integer steps) {}
 
     public record Session(UUID id, LocalDate date, String status, String type, String label, String subtype, Integer durationMin, BigDecimal distanceKm, Integer paceSecPerKm,
                           Integer avgHr, Integer rpe, String feeling, String techniques, String note, UUID routineId, String routineName, List<SetReq> sets,
-                          Integer maxHr, Integer kcal, Integer elevationM) {}
+                          Integer maxHr, Integer kcal, Integer elevationM, Integer steps) {}
 
     public record ItemReq(@NotBlank @Size(max = 120) String name, @Min(1) @Max(99) Integer sets, @Min(1) @Max(999) Integer reps, @DecimalMin("0") @DecimalMax("9999") BigDecimal weightKg,
                           @Min(1) @Max(99999) Integer durationSec, @DecimalMin("0") @DecimalMax("1000") BigDecimal distanceKm, @Min(0) @Max(3600) Integer restSec, @Size(max = 200) String note) {}
@@ -107,7 +107,7 @@ public class SportResource {
         LocalDate t = date(to, LocalDate.now().plusDays(60));
         LocalDate f = date(from, t.minusDays(120));
         List<Object> a = new ArrayList<>(List.of(user.id(), f, t));
-        String sql = "SELECT ID, SESSION_DATE, STATUS, TYPE, LABEL, SUBTYPE, DURATION_MIN, DISTANCE_KM, AVG_HR, RPE, FEELING, TECHNIQUES, NOTE, ROUTINE_ID, ROUTINE_NAME, MAX_HR, KCAL, ELEVATION_M FROM SPORT_SESSIONS "
+        String sql = "SELECT ID, SESSION_DATE, STATUS, TYPE, LABEL, SUBTYPE, DURATION_MIN, DISTANCE_KM, AVG_HR, RPE, FEELING, TECHNIQUES, NOTE, ROUTINE_ID, ROUTINE_NAME, MAX_HR, KCAL, ELEVATION_M, STEPS FROM SPORT_SESSIONS "
                 + "WHERE USER_ID = ? AND SESSION_DATE BETWEEN ? AND ?";
         if (type != null && type.matches("RUN|STRENGTH|BACHATA|WALK|CUSTOM")) { sql += " AND TYPE = ?"; a.add(type); }
         if (status != null && status.matches("PLANNED|DONE|CANCELLED|REST")) { sql += " AND STATUS = ?"; a.add(status); }
@@ -117,13 +117,13 @@ public class SportResource {
     @GET
     @Path("/sessions/{id}")
     public Session session(@PathParam("id") UUID id) {
-        Session s = db.queryOne("SELECT ID, SESSION_DATE, STATUS, TYPE, LABEL, SUBTYPE, DURATION_MIN, DISTANCE_KM, AVG_HR, RPE, FEELING, TECHNIQUES, NOTE, ROUTINE_ID, ROUTINE_NAME, MAX_HR, KCAL, ELEVATION_M FROM SPORT_SESSIONS WHERE ID = ? AND USER_ID = ?",
+        Session s = db.queryOne("SELECT ID, SESSION_DATE, STATUS, TYPE, LABEL, SUBTYPE, DURATION_MIN, DISTANCE_KM, AVG_HR, RPE, FEELING, TECHNIQUES, NOTE, ROUTINE_ID, ROUTINE_NAME, MAX_HR, KCAL, ELEVATION_M, STEPS FROM SPORT_SESSIONS WHERE ID = ? AND USER_ID = ?",
                 b(id, user.id()), rs -> session(rs, null));
         if (s == null) throw new NotFoundException();
         List<SetReq> sets = db.query("SELECT EXERCISE, SET_NO, REPS, WEIGHT_KG, DURATION_SEC FROM SPORT_SETS WHERE SESSION_ID = ? AND USER_ID = ? ORDER BY EXERCISE, SET_NO", b(id, user.id()),
                 rs -> new SetReq(rs.getString(1), rs.getInt(2), i(rs, 3), rs.getBigDecimal(4), i(rs, 5)));
         return new Session(s.id(), s.date(), s.status(), s.type(), s.label(), s.subtype(), s.durationMin(), s.distanceKm(), s.paceSecPerKm(), s.avgHr(), s.rpe(), s.feeling(), s.techniques(), s.note(),
-                s.routineId(), s.routineName(), sets, s.maxHr(), s.kcal(), s.elevationM());
+                s.routineId(), s.routineName(), sets, s.maxHr(), s.kcal(), s.elevationM(), s.steps());
     }
 
     @POST
@@ -133,8 +133,8 @@ public class SportResource {
         UUID id = UUID.randomUUID();
         validate(r);
         String rn = routineName(r.routineId());
-        db.update("INSERT INTO SPORT_SESSIONS (ID, USER_ID, SESSION_DATE, STATUS, TYPE, LABEL, SUBTYPE, DURATION_MIN, DISTANCE_KM, AVG_HR, RPE, FEELING, TECHNIQUES, NOTE, ROUTINE_ID, ROUTINE_NAME, MAX_HR, KCAL, ELEVATION_M) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ps -> { ps.setBytes(1, Ids.toRaw(id)); ps.setBytes(2, Ids.toRaw(user.id())); bindSession(ps, 3, r, rn); });
+        db.update("INSERT INTO SPORT_SESSIONS (ID, USER_ID, SESSION_DATE, STATUS, TYPE, LABEL, SUBTYPE, DURATION_MIN, DISTANCE_KM, AVG_HR, RPE, FEELING, TECHNIQUES, NOTE, ROUTINE_ID, ROUTINE_NAME, MAX_HR, KCAL, ELEVATION_M, STEPS) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ps -> { ps.setBytes(1, Ids.toRaw(id)); ps.setBytes(2, Ids.toRaw(user.id())); bindSession(ps, 3, r, rn); });
         saveSets(id, r.sets());
         return Response.status(201).entity(session(id)).build();
     }
@@ -145,8 +145,8 @@ public class SportResource {
     public Session update(@PathParam("id") UUID id, @Valid SessionReq r) {
         validate(r);
         String rn = routineName(r.routineId());
-        int n = db.update("UPDATE SPORT_SESSIONS SET SESSION_DATE = ?, STATUS = ?, TYPE = ?, LABEL = ?, SUBTYPE = ?, DURATION_MIN = ?, DISTANCE_KM = ?, AVG_HR = ?, RPE = ?, FEELING = ?, TECHNIQUES = ?, NOTE = ?, ROUTINE_ID = ?, ROUTINE_NAME = ?, MAX_HR = ?, KCAL = ?, ELEVATION_M = ? "
-                + "WHERE ID = ? AND USER_ID = ?", ps -> { bindSession(ps, 1, r, rn); ps.setBytes(18, Ids.toRaw(id)); ps.setBytes(19, Ids.toRaw(user.id())); });
+        int n = db.update("UPDATE SPORT_SESSIONS SET SESSION_DATE = ?, STATUS = ?, TYPE = ?, LABEL = ?, SUBTYPE = ?, DURATION_MIN = ?, DISTANCE_KM = ?, AVG_HR = ?, RPE = ?, FEELING = ?, TECHNIQUES = ?, NOTE = ?, ROUTINE_ID = ?, ROUTINE_NAME = ?, MAX_HR = ?, KCAL = ?, ELEVATION_M = ?, STEPS = ? "
+                + "WHERE ID = ? AND USER_ID = ?", ps -> { bindSession(ps, 1, r, rn); ps.setBytes(19, Ids.toRaw(id)); ps.setBytes(20, Ids.toRaw(user.id())); });
         if (n == 0) throw new NotFoundException();
         db.update("DELETE FROM SPORT_SETS WHERE SESSION_ID = ? AND USER_ID = ?", b(id, user.id()));
         saveSets(id, r.sets());
@@ -228,8 +228,7 @@ public class SportResource {
         List<YearSum> years = all.stream().collect(Collectors.groupingBy(s -> s.date().getYear(), TreeMap::new, Collectors.toList())).entrySet().stream()
                 .map(e -> new YearSum(e.getKey(), e.getValue().size(), minutes(e.getValue()), km(e.getValue()))).toList();
         List<Integer> byDay = Arrays.stream(DayOfWeek.values()).map(d -> (int) all.stream().map(Session::date).distinct().filter(x -> x.getDayOfWeek() == d).count()).toList();
-        Integer steps = db.queryOne("SELECT SUM(STEPS) FROM SPORT_SESSIONS WHERE USER_ID = ? AND STATUS = 'DONE' AND SESSION_DATE <= ?", b(user.id(), today), rs -> i(rs, 1));
-        Total total = new Total(all.isEmpty() ? null : all.getLast().date(), all.size(), minutes(all), km(all), known(all, Session::kcal), known(all, Session::elevationM), steps);
+        Total total = new Total(all.isEmpty() ? null : all.getLast().date(), all.size(), minutes(all), km(all), known(all, Session::kcal), known(all, Session::elevationM), known(all, Session::steps));
         List<Best> bests = new ArrayList<>();
         for (int k : new int[] {1, 5, 10}) {
             String col = "BEST_" + k + "K_S";
@@ -304,7 +303,7 @@ public class SportResource {
         nullable(ps, k++, r.durationMin()); ps.setBigDecimal(k++, r.distanceKm()); nullable(ps, k++, r.avgHr()); nullable(ps, k++, r.rpe());
         ps.setString(k++, r.feeling()); ps.setString(k++, r.techniques()); ps.setString(k++, r.note());
         ps.setBytes(k++, r.routineId() == null ? null : Ids.toRaw(r.routineId())); ps.setString(k++, routineName);
-        nullable(ps, k++, r.maxHr()); nullable(ps, k++, r.kcal()); nullable(ps, k, r.elevationM());
+        nullable(ps, k++, r.maxHr()); nullable(ps, k++, r.kcal()); nullable(ps, k++, r.elevationM()); nullable(ps, k, r.steps());
     }
 
     /** Ritmo en segundos por km a partir de distancia y duración; null si falta alguno (no se inventa). */
@@ -317,7 +316,7 @@ public class SportResource {
         Integer dur = i(rs, 7);
         BigDecimal km = rs.getBigDecimal(8);
         return new Session(Ids.fromRaw(rs.getBytes(1)), rs.getObject(2, LocalDate.class), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), dur, km, "RUN".equals(rs.getString(4)) || "WALK".equals(rs.getString(4)) ? pace(dur, km) : null,
-                i(rs, 9), i(rs, 10), rs.getString(11), rs.getString(12), rs.getString(13), rs.getBytes(14) == null ? null : Ids.fromRaw(rs.getBytes(14)), rs.getString(15), sets, i(rs, 16), i(rs, 17), i(rs, 18));
+                i(rs, 9), i(rs, 10), rs.getString(11), rs.getString(12), rs.getString(13), rs.getBytes(14) == null ? null : Ids.fromRaw(rs.getBytes(14)), rs.getString(15), sets, i(rs, 16), i(rs, 17), i(rs, 18), i(rs, 19));
     }
 
     private Response del(String table, UUID id) {

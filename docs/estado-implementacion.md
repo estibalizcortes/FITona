@@ -183,3 +183,12 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - **Antes de publicar:** aplicar `database/neon-v030.sql` en Neon; sin ella, `/sport/stats` falla.
 - **Probado:** servidor completo y script en PostgreSQL 17; `sport.spec.ts` y `e2e/deporte.mjs` en Chromium.
 - **No probado:** V030 en Oracle, iPhone real, Neon ni Render.
+
+## Deporte: Progreso y Estadísticas separados (26-12-2026)
+
+Implementado y probado en local (PostgreSQL 17); sin validar en un iPhone ni con Oracle.
+
+- **Progreso** (`pages/sport-progress.ts`, cálculo en `core/progress.ts`): gráfica de 12 tramos de siete días con medida elegible, último mes frente al anterior, qué sube y qué baja por actividad, recomendaciones, estado de entrenamiento, VO₂ máx., umbral y marcas estimadas, pulso y sueño (del módulo Salud).
+- **Estadísticas**: el acumulado que antes estaba en Progreso. Ocupa el sitio de Rutinas en el menú; Rutinas se abre desde Entrenar > Mis rutinas (la dirección `?tab=rutinas` sigue valiendo).
+- Los pasos de un entrenamiento se pueden escribir y leer de una captura (`steps` en la API; la columna ya existía en V030, no hay migración nueva).
+- Fuentes: Daniels y Gilbert (1979) para VO₂ máx. y marcas; OMS 2020 para actividad y fuerza; AASM/SRS 2015 para el sueño. Son estimaciones y así se dice en pantalla. Lo que no está apuntado no se rellena.

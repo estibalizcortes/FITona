@@ -15,7 +15,7 @@ public enum PhotoKind {
                     + "CUSTOM el resto (con el nombre de la actividad en label). seconds es el tiempo de actividad en segundos.",
             Field.date("date", false), Field.pick("type", "RUN", "WALK", "STRENGTH", "BACHATA", "CUSTOM"), Field.text("label", 80),
             Field.num("seconds", 30, 120_000, 0), Field.num("distanceKm", 0.01, 1000, 2), Field.num("avgHr", 30, 250, 0),
-            Field.num("maxHr", 30, 250, 0), Field.num("kcal", 1, 20_000, 0), Field.num("elevationM", 0, 15_000, 0)),
+            Field.num("maxHr", 30, 250, 0), Field.num("kcal", 1, 20_000, 0), Field.num("elevationM", 0, 15_000, 0), Field.num("steps", 1, 200_000, 0)),
 
     MONEY("AI_SHARE_MONEY", 40,
             "Son tiques, facturas o capturas de movimientos bancarios de España. Un tique o factura es UN solo gasto con el total pagado (nunca sus líneas). "

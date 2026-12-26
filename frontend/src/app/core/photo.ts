@@ -34,7 +34,7 @@ export const PHOTO: Record<PhotoKind, PhotoConfig> = {
       { key: 'label', label: 'Nombre de la actividad', type: 'text', required: true, show: (v) => v['type'] === 'CUSTOM' },
       { key: 'date', label: 'Fecha', type: 'date', required: true }, { key: 'durationMin', label: 'Duración (min)', type: 'num', required: true },
       { key: 'distanceKm', label: 'Distancia (km)', type: 'num', show: (v) => v['type'] !== 'STRENGTH' && v['type'] !== 'BACHATA' }, { key: 'avgHr', label: 'Pulso medio', type: 'num' },
-      { key: 'maxHr', label: 'Pulso máximo', type: 'num' }, { key: 'kcal', label: 'Calorías del reloj', type: 'num' }, { key: 'elevationM', label: 'Desnivel (m)', type: 'num', show: (v) => v['type'] !== 'STRENGTH' && v['type'] !== 'BACHATA' },
+      { key: 'maxHr', label: 'Pulso máximo', type: 'num' }, { key: 'kcal', label: 'Calorías del reloj', type: 'num' }, { key: 'elevationM', label: 'Desnivel (m)', type: 'num', show: (v) => v['type'] !== 'STRENGTH' && v['type'] !== 'BACHATA' }, { key: 'steps', label: 'Pasos', type: 'num', show: (v) => v['type'] === 'RUN' || v['type'] === 'WALK' },
     ],
   },
   MONEY: {

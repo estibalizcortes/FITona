@@ -469,6 +469,10 @@ form[inert] { opacity: .5; }
 .bars span { flex: 1; min-width: 0; height: 100%; display: grid; grid-template-rows: 1.2rem 1fr 1.3rem; justify-items: center; align-items: end; }
 .bars i { width: 100%; max-width: 40px; min-height: 5px; border-radius: 9px; background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent-bright); }
 .bars .now i { background: var(--accent-bright); }
+.bars.dense { gap: 3px; } .bars.dense em { font-size: .7rem; } .bars.dense small { font-size: .7rem; }
+.advice { list-style: none; margin: .3rem 0 .8rem; padding: 0; display: grid; gap: .6rem; } .advice li { display: grid; gap: .1rem; } .advice strong { font-weight: 850; }
+.state { margin: .2rem 0 0; font-size: 1.45rem; } .state strong { font-weight: 900; }
+.races { width: 100%; margin: .8rem 0; border-collapse: collapse; } .races caption { text-align: left; font-weight: 700; } .races th { text-align: left; font-weight: 650; } .races td { text-align: right; font-weight: 850; } .races :is(th, td) { padding: .45rem 0; border-bottom: 1px solid var(--border); }
 .bars em { font-style: normal; font-weight: 800; font-size: .78rem; } .bars small { font-size: .75rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
 .share { display: grid; grid-template-columns: 1fr auto; gap: .25rem .8rem; margin: .8rem 0; font-weight: 700; }
 .share > i { grid-column: 1 / -1; height: 12px; border-radius: 99px; background: var(--accent-tint); overflow: hidden; } .share > i b { display: block; height: 100%; border-radius: 99px; background: var(--accent-bright); }
