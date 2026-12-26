@@ -42,6 +42,7 @@ describe('menú inferior', () => {
   it('marca una sola pestaña', () => {
     expect(on('sport', '/deporte')).toEqual(['Semana']);
     expect(on('sport', '/deporte?tab=progreso')).toEqual(['Progreso']);
+    expect(on('sport', '/deporte?tab=estadisticas')).toEqual(['Estadísticas']);
     expect(on('health', '/salud?tab=citas')).toEqual(['Más']);
     expect(on('work', '/trabajo/registrar?id=1')).toEqual(['Cuaderno']);
     expect(GLOBAL_NAV.filter((n) => navActive(n, '/semana')).map((n) => n.label)).toEqual(['Agenda']);

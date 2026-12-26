@@ -71,7 +71,7 @@ export const MODULES: readonly FitModule[] = [
       { path: '/deporte', label: 'Calendario', icon: ICONS.calendar, tab: 'calendario' },
       { path: '/deporte', label: 'Entrenar', icon: ICONS.plus, nuevo: 'elige', add: true, aria: 'Registrar o planificar un entrenamiento' },
       { path: '/deporte', label: 'Progreso', icon: ICONS.trend, tab: 'progreso' },
-      { path: '/deporte', label: 'Rutinas', icon: ICONS.dumbbell, tab: 'rutinas' },
+      { path: '/deporte', label: 'Estadísticas', icon: ICONS.compare, tab: 'estadisticas' },
     ],
     icon: 'M5 13a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M12 13V9 M9 3h6 M12 6V3' },
   { id: 'care', pose: 'care', name: 'Cuidado personal', description: 'Rutinas y productos', available: true, home: '/cuidado', me: '/ajustes', owns: ['/cuidado'], nav: [
