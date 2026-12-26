@@ -12,8 +12,8 @@ describe('sport', () => {
   it('resume el ritmo por meses según la distancia y, con poco historial, carrera a carrera', () => {
     const run = (date: string, durationMin: number, distanceKm: number | null) => ({ date, durationMin, distanceKm, paceSecPerKm: distanceKm ? paceFrom(durationMin, distanceKm) : null });
     const two = [run('2024-01-02', 30, 5), run('2024-01-09', 70, 10), run('2024-02-01', 20, null)];
-    expect(paceTrend(two)).toEqual({ paces: [360, 420], monthly: false, skipped: 0 });
-    expect(paceTrend([...two, run('2024-02-03', 25, 5), run('2025-03-01', 50, 10), run('2025-04-01', 145, 2.17)])).toEqual({ paces: [400, 300, 300], monthly: true, skipped: 1 });
+    expect(paceTrend(two)).toMatchObject({ paces: [360, 420], monthly: false, skipped: 0 });
+    expect(paceTrend([...two, run('2024-02-03', 25, 5), run('2025-03-01', 50, 10), run('2025-04-01', 145, 2.17)])).toMatchObject({ paces: [400, 300, 300], at: ['2024-01', '2024-02', '2025-03'], monthly: true, skipped: 1 });
     expect(paceTrend([]).paces).toEqual([]);
     expect([clockText(308), clockText(4049)]).toEqual(['5:08', '1:07:29']);
   });

@@ -13,6 +13,9 @@ export interface SStats { weekFrom: string; weekSessions: number; weekMinutes: n
 
 export const TYPE_NAMES: Record<SType, string> = { RUN: 'Carrera', STRENGTH: 'Fuerza', BACHATA: 'Bachata', WALK: 'Caminata', CUSTOM: 'Otra' };
 export const TYPE_ICONS: Record<SType, string> = { RUN: '🏃', STRENGTH: '🏋️', BACHATA: '💃', WALK: '🚶', CUSTOM: '⭐' };
+const OWN_ICONS: [RegExp, string][] = [[/bici|cicl|spinning/i, '🚴'], [/nata|nadar|piscina/i, '🏊'], [/sender|monta|trek/i, '🥾'], [/kizomba|salsa|baile|zumba/i, '💃'], [/yoga|pilates|estir/i, '🧘'], [/p[aá]del|tenis/i, '🎾'], [/f[uú]tbol/i, '⚽'], [/entren|gim|gym|hiit/i, '💪']];
+/** Dibujo de la actividad; las propias, por su nombre. */
+export function iconOf(type: SType, label?: string | null): string { return (type === 'CUSTOM' && OWN_ICONS.find(([r]) => r.test(label ?? ''))?.[1]) || TYPE_ICONS[type]; }
 export const STATUS_NAMES: Record<SStatus, string> = { PLANNED: 'Planificado', DONE: 'Realizado', CANCELLED: 'Cancelado', REST: 'Descanso' };
 export const RUN_KINDS = ['Carrera continua', 'Series', 'Intervalos', 'Rodaje suave', 'Tirada larga', 'Competición', 'Recuperación'];
 export const BACHATA_KINDS = ['Clase', 'Práctica', 'Social', 'Taller', 'Otros'];
@@ -27,13 +30,13 @@ export function paceFrom(minutes: number, km: number): number | null {
   return minutes > 0 && km > 0 ? Math.round((minutes * 60) / km) : null;
 }
 /** Ritmo medio de cada mes (tiempo total entre distancia total); con menos de tres meses, el de cada carrera. Aparta lo que va al doble del ritmo mediano (reloj olvidado en marcha), que aplastaría la gráfica. */
-export function paceTrend(all: SRunPoint[]): { paces: number[]; monthly: boolean; skipped: number } {
+export function paceTrend(all: SRunPoint[]): { paces: number[]; at: string[]; monthly: boolean; skipped: number } {
   const timed = all.filter((r) => r.paceSecPerKm); const mid = timed.map((r) => r.paceSecPerKm!).sort((a, b) => a - b)[timed.length >> 1];
   const runs = timed.filter((r) => r.paceSecPerKm! <= mid * 2); const skipped = timed.length - runs.length;
   const m = new Map<string, [number, number]>();
   for (const r of runs) { const t = m.get(r.date.slice(0, 7)) ?? [0, 0]; m.set(r.date.slice(0, 7), [t[0] + r.durationMin, t[1] + r.distanceKm!]); }
-  if (m.size < 3) return { paces: runs.map((r) => r.paceSecPerKm!), monthly: false, skipped };
-  return { paces: [...m.values()].map(([min, km]) => paceFrom(min, km)!), monthly: true, skipped };
+  if (m.size < 3) return { paces: runs.map((r) => r.paceSecPerKm!), at: runs.map((r) => r.date), monthly: false, skipped };
+  return { paces: [...m.values()].map(([min, km]) => paceFrom(min, km)!), at: [...m.keys()], monthly: true, skipped };
 }
 /** 1801 → «30:01»; 4049 → «1:07:29». */
 export function clockText(sec: number): string {

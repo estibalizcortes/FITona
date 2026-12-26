@@ -41,9 +41,10 @@ describe('progress', () => {
     const old = ['01', '02', '03', '04', '05'].map((d) => s('2026-10-' + d)); expect(advice(old, [], T).more.map((x) => x.title)).toContain('Volver a correr, suave');
     const nights = Array.from({ length: 5 }, (_, i) => ({ date: `2026-12-2${i}`, minutes: 380, quality: null })); expect(advice(old, nights, T).more.at(-1)).toMatchObject({ title: 'Dormir' });
   });
-  it('la gráfica solo ofrece medidas con datos y acaba hoy', () => {
-    const m = metrics([s(T)], [], [{ date: T, value: 58 }], T); expect(m.from.at(-1)).toBe('2026-12-20');
-    expect(m.list.map((x) => x.name)).toEqual(['Tiempo total', 'Carrera', 'Kilómetros', 'Velocidad corriendo', 'Pulso medido']);
-    expect(m.list[3].values.at(-1)).toBe(10); expect(m.list[3].values[0]).toBeNull();
+  it('cada punto de la gráfica suma los 30 días anteriores y solo ofrece medidas con datos', () => {
+    const m = metrics([s(T), s('2026-11-26', { durationMin: 60 })], [], [{ date: T, value: 58 }], T); const time = m.list[0];
+    expect([m.dates.length, m.dates.at(-1)]).toEqual([14, T]); expect(m.list.map((x) => x.name)).toEqual(['Tiempo', 'Carrera', 'Kilómetros', 'Velocidad corriendo', 'Pulso medido']);
+    expect([time.values.at(-1), time.before, time.values[0]]).toEqual([30, 60, 0]); expect(m.list[3].values.at(-1)).toBe(10); expect(m.list[3].values[0]).toBeNull();
+    expect(metrics([s(T)], [], [], T, 364).dates).toHaveLength(27);
   });
 });

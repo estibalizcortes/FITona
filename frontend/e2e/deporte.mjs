@@ -20,8 +20,9 @@ await run('deporte', async ({ p, check, text, go, btn, nav, sheet, closed, yes, 
   await p.reload(); await go('/deporte', 'text=Entrenamiento a medias'); await btn('Seguir', true).click(); check('el entrenamiento a medias se recupera', (await p.getByLabel('Peso Sentadilla serie 2').inputValue()) === '42,5');
   await btn('Guardar entrenamiento').click(); await closed(); await p.waitForFunction(() => !document.body.innerText.includes('a medias'));
   await nav('Progreso'); await p.waitForSelector('h2:has-text("Tu último mes")'); const g = await text();
-  check('Progreso resume el mes, estima las marcas y aconseja', /3 entrenamientos/.test(g) && /5 km \d\d:\d\d/.test(g) && /VO₂ máx/.test(g) && /Hacer más/.test(g) && /Sin pulso este mes/.test(g), g); await fits('progreso-mes');
-  await btn('Kilómetros', true).click(); check('la gráfica cambia de medida', await p.waitForSelector('strong:has-text("Kilómetros:")', { timeout: 3000 }).then(() => true, () => false));
+  check('Progreso resume el mes, estima las marcas y aconseja', /3 entrenamientos/.test(g) && /5 km \d\d:\d\d/.test(g) && /VO₂ máx/.test(g) && /Te vendría bien/.test(g) && /Sin pulso este mes/.test(g), g); await fits('progreso-mes');
+  await btn('Kilómetros', true).click(); check('la gráfica cambia de medida', await p.waitForSelector('.evo p:has-text("Kilómetros en los últimos")', { timeout: 3000 }).then(() => true, () => false));
+  await p.getByRole('slider').press('ArrowLeft'); check('la gráfica dice el valor de cada punto', /km/.test(await p.locator('.plot .tag').innerText())); await btn('1 año', true).click(); await fits('progreso-año');
   await nav('Estadísticas'); await p.waitForSelector('h2:has-text("Fuerza")'); const r = await text(); check('récords y peso máximo', /10 km/.test(r) && /5:00/.test(r) && /42,5 kg/.test(r), r); await fits('progreso');
   const gpx = '<gpx><trk><trkseg><trkpt lat="40.00" lon="-3.00"><time>2026-05-01T08:00:00Z</time></trkpt><trkpt lat="40.045" lon="-3.00"><time>2026-05-01T08:25:00Z</time></trkpt></trkseg></trk></gpx>';
   await nav('Entrenar'); await p.getByLabel('Importar archivo GPX o TCX').setInputFiles({ name: 'carrera.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx) });

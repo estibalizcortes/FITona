@@ -1,5 +1,5 @@
 import { shiftDate } from './format';
-import { SSession, SType, TYPE_ICONS, TYPE_NAMES } from './sport';
+import { SSession, SType, TYPE_NAMES, iconOf } from './sport';
 
 /** Cómo va el entrenamiento ahora. Todo se calcula con lo apuntado: lo que no se sabe es null, nunca 0. */
 export interface Night { date: string; minutes: number; quality: number | null }
@@ -36,7 +36,7 @@ export interface Mover { name: string; icon: string; now: number; before: number
 export function movers(all: SSession[], today: string): Mover[] {
   const m = new Map<string, Mover>(); const cut = shiftDate(today, -DAYS);
   for (const s of done(all, shiftDate(today, 1 - 2 * DAYS), today)) {
-    const name = activity(s); const x = m.get(name) ?? { name, icon: TYPE_ICONS[s.type], now: 0, before: 0, turn: 'same' as Turn };
+    const name = activity(s); const x = m.get(name) ?? { name, icon: iconOf(s.type, s.label), now: 0, before: 0, turn: 'same' as Turn };
     if (s.date > cut) x.now += s.durationMin ?? 0; else x.before += s.durationMin ?? 0;
     m.set(name, x);
   }
@@ -44,27 +44,33 @@ export function movers(all: SSession[], today: string): Mover[] {
   return [...m.values()].filter((x) => x.now + x.before).map((x) => ({ ...x, turn: turn(x.now, x.before, 20) })).sort((a, b) => b.now + b.before - a.now - a.before);
 }
 
-export interface Metric { id: string; name: string; unit: string; values: (number | null)[] }
-/** Doce tramos de siete días que acaban hoy, para poder comparar todos entre sí. Solo salen las medidas con algún dato. */
-export function metrics(all: SSession[], nights: Night[], pulse: Pulse[], today: string, n = 12): { from: string[]; list: Metric[] } {
-  const from = Array.from({ length: n }, (_, i) => shiftDate(today, 1 - 7 * (n - i)));
-  const weeks = from.map((f) => done(all, f, shiftDate(f, 6))); const inWeek = (f: string) => (x: { date: string }) => x.date >= f && x.date <= shiftDate(f, 6);
-  const names = [...new Set(weeks.flat().map(activity))];
+export interface Metric { id: string; name: string; unit: 'min' | 'km' | 'km/h' | 'pasos' | 'm' | 'ppm'; rate: boolean; values: (number | null)[]; before: number | null }
+/**
+ * Cómo ha ido cada medida: cada punto resume los 30 días anteriores, así una semana floja no parece una caída y el último coincide
+ * con «Tu último mes». {@code before} es el valor de hace 30 días. Solo salen las medidas con algún dato.
+ */
+export function metrics(all: SSession[], nights: Night[], pulse: Pulse[], today: string, days = 91): { dates: string[]; list: Metric[] } {
+  const step = days > 200 ? 14 : 7; const dates = Array.from({ length: Math.floor(days / step) + 1 }, (_, i, n = Math.floor(days / step)) => shiftDate(today, -step * (n - i)));
+  const window = <T extends { date: string }>(l: T[], to: string): T[] => l.filter((x) => x.date <= to && x.date > shiftDate(to, -DAYS));
+  const hechas = all.filter((s) => s.status === 'DONE'); const at = [...dates, shiftDate(today, -DAYS)]; const spans = at.map((d) => window(hechas, d));
+  const make = (id: string, name: string, unit: Metric['unit'], rate: boolean, f: (l: SSession[], to: string) => number | null): Metric => { const v = at.map((d, i) => f(spans[i], d)); return { id, name, unit, rate, values: v.slice(0, -1), before: v.at(-1)! }; };
   const list: Metric[] = [
-    { id: 'time', name: 'Tiempo total', unit: 'min', values: weeks.map((w) => span(w).minutes) },
-    ...names.map((name) => ({ id: 'a:' + name, name, unit: 'min', values: weeks.map((w) => span(w.filter((s) => activity(s) === name)).minutes) })),
-    { id: 'km', name: 'Kilómetros', unit: 'km', values: weeks.map((w) => span(w).km) },
-    { id: 'speed', name: 'Velocidad corriendo', unit: 'km/h', values: weeks.map((w) => { const r = span(w.filter((s) => s.type === 'RUN' && s.distanceKm && s.durationMin)); return r.minutes ? Math.round((r.km / r.minutes) * 600) / 10 : null; }) },
-    { id: 'steps', name: 'Pasos entrenando', unit: 'pasos', values: weeks.map((w) => span(w).steps) },
-    { id: 'climb', name: 'Desnivel', unit: 'm', values: weeks.map((w) => span(w).climb) },
-    { id: 'hr', name: 'Pulso entrenando', unit: 'ppm', values: weeks.map((w) => span(w).hr) },
-    { id: 'rest', name: 'Pulso medido', unit: 'ppm', values: from.map((f) => mean(pulse.filter(inWeek(f)).map((p) => p.value))) },
-    { id: 'sleep', name: 'Sueño', unit: 'h', values: from.map((f) => { const m = mean(nights.filter(inWeek(f)).map((x) => x.minutes)); return m === null ? null : Math.round(m / 6) / 10; }) },
+    make('time', 'Tiempo', 'min', false, (l) => span(l).minutes),
+    ...[...new Set(spans.flat().map(activity))].map((name) => make('a:' + name, name, 'min', false, (l) => span(l.filter((s) => activity(s) === name)).minutes)),
+    make('km', 'Kilómetros', 'km', false, (l) => span(l).km),
+    make('steps', 'Pasos', 'pasos', false, (l) => span(l).steps),
+    make('climb', 'Desnivel', 'm', false, (l) => span(l).climb),
+    make('speed', 'Velocidad corriendo', 'km/h', true, (l) => { const r = span(l.filter(credible)); return r.minutes ? Math.round((r.km / r.minutes) * 600) / 10 : null; }),
+    make('hr', 'Pulso entrenando', 'ppm', true, (l) => span(l).hr),
+    make('rest', 'Pulso medido', 'ppm', true, (_, d) => mean(window(pulse, d).map((p) => p.value))),
+    make('sleep', 'Sueño', 'min', true, (_, d) => mean(window(nights, d).map((x) => x.minutes))),
   ];
-  return { from, list: list.filter((m) => m.values.some((v) => v)) };
+  return { dates, list: list.filter((m) => m.values.some((v) => v)) };
 }
 
-export interface Load { week: number; usual: number; name: string; text: string }
+export const LEVELS = ['Más suave', 'Manteniendo', 'Subiendo', 'Muy rápido'];
+/** {@code level}: posición en LEVELS; null si aún no hay con qué comparar. */
+export interface Load { week: number; usual: number; name: string; text: string; level: number | null }
 /** Minutos de los últimos 7 días frente a la media semanal de los 28 anteriores. */
 export function load(all: SSession[], today: string): Load {
   const week = span(done(all, shiftDate(today, -6), today)).minutes; const usual = Math.round(span(done(all, shiftDate(today, -34), shiftDate(today, -7))).minutes / 4);
@@ -73,7 +79,7 @@ export function load(all: SSession[], today: string): Load {
     : week > usual * 1.5 && week - usual >= 60 ? ['Subiendo muy rápido', 'Esta semana llevas bastante más de lo que venías haciendo.']
     : week > usual * 1.1 ? ['Subiendo', 'Haces algo más de lo habitual.']
     : week >= usual * 0.8 ? ['Manteniendo', 'Vas a tu ritmo de siempre.'] : ['Más suave', 'Haces menos de lo que venías haciendo.'];
-  return { week, usual, name, text };
+  return { week, usual, name, text, level: usual ? ['Más suave', 'Manteniendo', 'Subiendo', 'Subiendo muy rápido'].indexOf(name) : null };
 }
 
 /** Oxígeno (ml/kg/min) que pide correr a {@code v} metros por minuto y parte del máximo que se aguanta {@code t} minutos. Fórmulas de Daniels y Gilbert (1979). */
@@ -107,7 +113,7 @@ export function shape(all: SSession[], today: string): Shape | null {
 }
 const round1 = (n: number | undefined): number | null => (n === undefined ? null : Math.round(n * 10) / 10);
 
-export interface Advice { title: string; why: string }
+export interface Advice { icon: string; title: string; why: string }
 const AEROBIC: SType[] = ['WALK', 'BACHATA', 'CUSTOM'];
 /**
  * Qué convendría hacer más y qué menos, con lo de las últimas cuatro semanas. Referencias: OMS 2020 (150 minutos de actividad moderada a la semana,
@@ -120,12 +126,12 @@ export function advice(all: SSession[], nights: Night[], today: string): { more:
   const aerobic = Math.round((span(l.filter((s) => AEROBIC.includes(s.type))).minutes + 2 * span(l.filter((s) => s.type === 'RUN')).minutes) / 4);
   const runs = done(all, shiftDate(today, -364), today).filter((s) => s.type === 'RUN'); const runDays = new Set(l.filter((s) => s.type === 'RUN').map((s) => s.date)).size;
   const times = (n: number, w: string): string => (n ? `${n} ${n === 1 ? 'día' : 'días'} de ${w}` : `cero días de ${w}`);
-  if (strength < 8) more.push({ title: 'Fuerza', why: `${runDays >= 6 ? 'Corres a menudo y la fuerza lo complementa. ' : ''}En cuatro semanas llevas ${times(strength, 'fuerza')}; la OMS aconseja dos por semana.` });
-  if (aerobic < 150) more.push({ title: 'Caminar, bailar o correr', why: `Sales a unos ${aerobic} minutos por semana (correr cuenta doble); la OMS aconseja al menos 150.` });
-  if (runs.length >= 5 && !l.some((s) => s.type === 'RUN')) more.push({ title: 'Volver a correr, suave', why: 'Llevas más de cuatro semanas sin una carrera apuntada. Empieza por distancias más cortas que las de antes.' });
+  if (strength < 8) more.push({ icon: '🏋️', title: 'Fuerza', why: `${runDays >= 6 ? 'Corres a menudo y la fuerza lo complementa. ' : ''}En cuatro semanas llevas ${times(strength, 'fuerza')}; la OMS aconseja dos por semana.` });
+  if (aerobic < 150) more.push({ icon: '🚶', title: 'Caminar, bailar o correr', why: `Sales a unos ${aerobic} minutos por semana (correr cuenta doble); la OMS aconseja al menos 150.` });
+  if (runs.length >= 5 && !l.some((s) => s.type === 'RUN')) more.push({ icon: '🏃', title: 'Volver a correr, suave', why: 'Llevas más de cuatro semanas sin una carrera apuntada. Empieza por distancias más cortas que las de antes.' });
   const sleep = nights.filter((n) => n.date > shiftDate(today, -28)); const slept = mean(sleep.map((n) => n.minutes));
-  if (sleep.length >= 5 && slept !== null && slept < 420) more.push({ title: 'Dormir', why: `De media, ${Math.floor(slept / 60)} h ${String(slept % 60).padStart(2, '0')} min en las noches apuntadas; a los adultos se les aconsejan siete horas o más.` });
-  const now = load(all, today); if (now.name === 'Subiendo muy rápido') less.push({ title: 'Volumen de golpe', why: `Esta semana van ${now.week} minutos y venías de unos ${now.usual}. Repartir la subida en varias semanas da tiempo a adaptarse.` });
-  if (span(done(all, shiftDate(today, -6), today)).days === 7) less.push({ title: 'Días seguidos', why: 'Has entrenado los siete últimos días. Un día de descanso también es parte del plan.' });
+  if (sleep.length >= 5 && slept !== null && slept < 420) more.push({ icon: '😴', title: 'Dormir', why: `De media, ${Math.floor(slept / 60)} h ${String(slept % 60).padStart(2, '0')} min en las noches apuntadas; a los adultos se les aconsejan siete horas o más.` });
+  const now = load(all, today); if (now.name === 'Subiendo muy rápido') less.push({ icon: '📈', title: 'Volumen de golpe', why: `Esta semana van ${now.week} minutos y venías de unos ${now.usual}. Repartir la subida en varias semanas da tiempo a adaptarse.` });
+  if (span(done(all, shiftDate(today, -6), today)).days === 7) less.push({ icon: '🛋️', title: 'Días seguidos', why: 'Has entrenado los siete últimos días. Un día de descanso también es parte del plan.' });
   return { more, less };
 }
