@@ -14,6 +14,7 @@ import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,8 +41,11 @@ public class DiaryService {
             throw new IllegalArgumentException("La fecha está fuera del rango admitido.");
         }
         UUID id = req.id() == null ? UUID.randomUUID() : req.id();
-        if (repo.exists(user, id)) return get(user, id);
-        if (repo.existsForAnyone(id)) throw new IllegalArgumentException("Identificador no válido.");
+        // En este orden: si se mirara antes «¿es mío?», un reintento guardado entre las dos consultas parecería ajeno.
+        if (repo.existsForAnyone(id)) {
+            if (!repo.exists(user, id)) throw new IllegalArgumentException("Identificador no válido.");
+            return get(user, id);
+        }
 
         List<ResolvedItem> items = new ArrayList<>();
         for (ItemRequest r : req.items()) items.add(resolver.resolve(user, r));
@@ -55,10 +59,10 @@ public class DiaryService {
             throw e;
         }
         int sort = 0;
-        for (ResolvedItem it : items) {
-            repo.insertItem(id, ++sort, it);
-            if (it.variantId() != null) foods.touchUsage(user, it.variantId(), it.quantity(), it.unitCode(), it.grams());
-        }
+        for (ResolvedItem it : items) repo.insertItem(id, ++sort, it);
+        // Siempre en el mismo orden: dos registros simultáneos con los mismos alimentos no se bloquean entre sí.
+        items.stream().filter(it -> it.variantId() != null).sorted(Comparator.comparing(ResolvedItem::variantId))
+                .forEach(it -> foods.touchUsage(user, it.variantId(), it.quantity(), it.unitCode(), it.grams()));
         return get(user, id);
     }
 

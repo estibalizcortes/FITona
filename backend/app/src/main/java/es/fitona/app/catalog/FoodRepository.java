@@ -251,24 +251,37 @@ public class FoodRepository {
         return true;
     }
 
+    /** Suma un uso del alimento. Si otra petición crea la fila a la vez, el INSERT no hace nada y se suma sobre la suya. */
     public void touchUsage(UUID user, long variantId, BigDecimal quantity, String unitCode, BigDecimal grams) {
-        int updated = db.update("UPDATE USER_FOOD_USAGE SET USE_COUNT = USE_COUNT + 1, LAST_USED_AT = CURRENT_TIMESTAMP, "
+        if (addUsage(user, variantId, quantity, unitCode, grams)) return;
+        if (!insertUsage(user, variantId, quantity, unitCode, grams)) addUsage(user, variantId, quantity, unitCode, grams);
+    }
+
+    private boolean addUsage(UUID user, long variantId, BigDecimal quantity, String unitCode, BigDecimal grams) {
+        return db.update("UPDATE USER_FOOD_USAGE SET USE_COUNT = USE_COUNT + 1, LAST_USED_AT = CURRENT_TIMESTAMP, "
                 + "LAST_QUANTITY = ?, LAST_UNIT_CODE = ?, LAST_GRAMS = ? WHERE USER_ID = ? AND VARIANT_ID = ?", ps -> {
             ps.setBigDecimal(1, quantity);
             ps.setString(2, unitCode);
             ps.setBigDecimal(3, grams);
             ps.setBytes(4, Ids.toRaw(user));
             ps.setLong(5, variantId);
-        });
-        if (updated == 0) {
-            db.update("INSERT INTO USER_FOOD_USAGE (USER_ID, VARIANT_ID, LAST_QUANTITY, LAST_UNIT_CODE, LAST_GRAMS) "
-                    + "VALUES (?, ?, ?, ?, ?)", ps -> {
+        }) > 0;
+    }
+
+    /** false = la fila ya existe. PostgreSQL anula la transacción con una clave repetida (se evita); Oracle permite capturarla. */
+    private boolean insertUsage(UUID user, long variantId, BigDecimal quantity, String unitCode, BigDecimal grams) {
+        try {
+            return db.update("INSERT INTO USER_FOOD_USAGE (USER_ID, VARIANT_ID, LAST_QUANTITY, LAST_UNIT_CODE, LAST_GRAMS) "
+                    + "VALUES (?, ?, ?, ?, ?)" + (db.postgres() ? " ON CONFLICT DO NOTHING" : ""), ps -> {
                 ps.setBytes(1, Ids.toRaw(user));
                 ps.setLong(2, variantId);
                 ps.setBigDecimal(3, quantity);
                 ps.setString(4, unitCode);
                 ps.setBigDecimal(5, grams);
-            });
+            }) > 0;
+        } catch (Db.DataAccessException e) {
+            if (e.isUnique()) return false;
+            throw e;
         }
     }
 

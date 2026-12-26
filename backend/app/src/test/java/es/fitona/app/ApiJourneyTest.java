@@ -7,10 +7,12 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 
+import es.fitona.app.infra.Db;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,9 @@ import org.junit.jupiter.api.Test;
  */
 @QuarkusTest
 class ApiJourneyTest {
+
+    @Inject
+    Db db;
 
     private static final String APPLE = "{\"name\":\"Manzana de prueba\",\"per100\":{\"proteinG\":0.3,\"carbsG\":11.4,"
             + "\"fatG\":0.2,\"fiberG\":2.4},\"portions\":[{\"unitCode\":\"UNIT\",\"grams\":180,\"precision\":\"APPROXIMATE\"}]}";
@@ -294,15 +299,42 @@ class ApiJourneyTest {
     @Test
     void parallelRetriesOfTheSameEntryAllSucceedAndStoreOnlyOne() throws Exception {
         UUID me = UUID.randomUUID();
-        UUID id = UUID.randomUUID();
-        String body = "{\"id\":\"" + id + "\",\"date\":\"" + LocalDate.now()
-                + "\",\"mealSlot\":\"LUNCH\",\"items\":[{\"freeText\":\"Lentejas\"}]}";
-        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
-        java.util.List<java.util.concurrent.Future<Integer>> calls = new java.util.ArrayList<>();
-        for (int i = 0; i < 8; i++) calls.add(pool.submit(() -> as(me).body(body).post("/api/v1/diary/entries").statusCode()));
-        for (java.util.concurrent.Future<Integer> f : calls) org.junit.jupiter.api.Assertions.assertEquals(201, f.get());
-        pool.shutdown();
-        as(me).get("/api/v1/diary").then().body("entries", hasSize(1));
+        // Varias rondas: el fallo solo sale si un reintento se guarda justo entre las comprobaciones del otro.
+        int rounds = 40;
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(8)) {
+            for (int r = 0; r < rounds; r++) {
+                String body = "{\"id\":\"" + UUID.randomUUID() + "\",\"date\":\"" + LocalDate.now()
+                        + "\",\"mealSlot\":\"LUNCH\",\"items\":[{\"freeText\":\"Lentejas\"}]}";
+                java.util.concurrent.Callable<Integer> call = () -> as(me).body(body).post("/api/v1/diary/entries").statusCode();
+                for (var f : pool.invokeAll(java.util.Collections.nCopies(8, call))) org.junit.jupiter.api.Assertions.assertEquals(201, f.get());
+            }
+        }
+        as(me).get("/api/v1/diary").then().body("entries", hasSize(rounds)).body("entries.items", org.hamcrest.Matchers.everyItem(hasSize(1)));
+    }
+
+    @Test
+    void simultaneousEntriesWithNewFoodsAreAllSavedAndCounted() throws Exception {
+        UUID me = UUID.randomUUID();
+        var items = new java.util.ArrayList<String>();
+        for (String q : java.util.List.of("arroz blanco cocido", "fuet", "manzana", "platano", "tomate", "zanahoria"))
+            items.add("{\"variantId\":" + as(me).get("/api/v1/foods?limit=1&q=" + q).jsonPath().getLong("[0].variantId") + ",\"quantity\":100,\"unitCode\":\"G\"}");
+        int rounds = 15;
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(8)) {
+            for (int r = 0; r < rounds; r++) {
+                UUID u = UUID.randomUUID();
+                as(u).get("/api/v1/diary").then().statusCode(200); // crea la persona de prueba
+                var calls = new java.util.ArrayList<java.util.concurrent.Callable<Integer>>();
+                for (int i = 0; i < 8; i++) {
+                    // La mitad con los alimentos al revés: así tampoco pueden bloquearse entre sí.
+                    var list = i % 2 == 0 ? items : items.reversed();
+                    String body = "{\"date\":\"" + LocalDate.now() + "\",\"mealSlot\":\"LUNCH\",\"items\":[" + String.join(",", list) + "]}";
+                    calls.add(() -> as(u).body(body).post("/api/v1/diary/entries").statusCode());
+                }
+                for (var f : pool.invokeAll(calls)) org.junit.jupiter.api.Assertions.assertEquals(201, f.get());
+                org.junit.jupiter.api.Assertions.assertEquals(java.util.Collections.nCopies(items.size(), 8),
+                        db.query("SELECT USE_COUNT FROM USER_FOOD_USAGE WHERE USER_ID = ?", ps -> ps.setBytes(1, es.fitona.app.infra.Ids.toRaw(u)), rs -> rs.getInt(1)));
+            }
+        }
     }
 
     @Test

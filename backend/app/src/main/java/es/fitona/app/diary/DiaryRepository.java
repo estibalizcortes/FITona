@@ -44,7 +44,7 @@ public class DiaryRepository {
         return n != null && n > 0;
     }
 
-    /** Existe con ese ID para OTRA persona: el cliente no puede reutilizar ids ajenos. */
+    /** Existe con ese ID, sea de quien sea: el cliente no puede reutilizar ids ajenos. */
     public boolean existsForAnyone(UUID entryId) {
         Integer n = db.queryOne("SELECT COUNT(*) FROM FOOD_LOG_ENTRIES WHERE ID = ?",
                 ps -> ps.setBytes(1, Ids.toRaw(entryId)), rs -> rs.getInt(1));
