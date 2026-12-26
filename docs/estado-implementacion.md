@@ -177,3 +177,9 @@ Corregidos y con prueba: cantidades absurdas (antes 500 al guardar → ahora 400
 - **Antes de publicar:** aplicar `database/neon-v029.sql` en Neon.
 - **Probado:** servidor completo en PostgreSQL 16; `ideas.spec.ts` y `e2e/inspiracion.mjs` en Chromium con la IA simulada; enlaces reales de YouTube, TikTok y una web, y búsqueda real en AniList.
 - **No probado:** lectura real con Gemini (falta la clave aquí), subida real de un vídeo a Google, iPhone real, Oracle, Neon ni Render.
+
+## Deporte: todo el historial (25-dic-2026) (**migración V030**)
+- **Implementado:** `/api/v1/sport/stats` cuenta todo lo realizado, no 90 días: totales, horas por año, días de la semana, tipos (las actividades propias, por su nombre), carreras y récords. V030 añade a `SPORT_SESSIONS` los pasos y los mejores tiempos de 1, 5 y 10 km (`STEPS`, `BEST_1K_S`, `BEST_5K_S`, `BEST_10K_S`), que solo entran por una importación en la base.
+- **Antes de publicar:** aplicar `database/neon-v030.sql` en Neon; sin ella, `/sport/stats` falla.
+- **Probado:** servidor completo y script en PostgreSQL 17; `sport.spec.ts` y `e2e/deporte.mjs` en Chromium.
+- **No probado:** V030 en Oracle, iPhone real, Neon ni Render.

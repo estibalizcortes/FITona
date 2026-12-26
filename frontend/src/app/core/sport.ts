@@ -8,7 +8,8 @@ export interface SItem { name: string; sets: number | null; reps: number | null;
 export interface SRoutine { id: string; name: string; kind: 'STRENGTH' | 'RUN'; note: string | null; items: SItem[] }
 export interface SRunPoint { date: string; distanceKm: number | null; durationMin: number; paceSecPerKm: number | null }
 export interface SExPoint { date: string; maxWeightKg: number | null; volumeKg: number; sets: number }
-export interface SStats { weekFrom: string; weekSessions: number; weekMinutes: number; weekKm: number; weekStrength: number; weekBachataHours: number; byType: { type: string; minutes: number }[]; runs: SRunPoint[]; longestRun: SRunPoint | null; fastestRun: SRunPoint | null; strength: Record<string, SExPoint[]>; nextPlanned: string | null }
+export interface SStats { weekFrom: string; weekSessions: number; weekMinutes: number; weekKm: number; weekStrength: number; weekBachataHours: number; byType: { type: string; label: string | null; sessions: number; minutes: number; km: number }[]; runs: SRunPoint[]; longestRun: SRunPoint | null; fastestRun: SRunPoint | null; strength: Record<string, SExPoint[]>; nextPlanned: string | null;
+  total: { since: string | null; sessions: number; minutes: number; km: number; kcal: number | null; elevationM: number | null; steps: number | null }; years: { year: number; sessions: number; minutes: number; km: number }[]; byDay: number[]; bests: { meters: number; seconds: number; date: string }[] }
 
 export const TYPE_NAMES: Record<SType, string> = { RUN: 'Carrera', STRENGTH: 'Fuerza', BACHATA: 'Bachata', WALK: 'Caminata', CUSTOM: 'Otra' };
 export const TYPE_ICONS: Record<SType, string> = { RUN: '🏃', STRENGTH: '🏋️', BACHATA: '💃', WALK: '🚶', CUSTOM: '⭐' };
@@ -24,6 +25,20 @@ export function paceText(sec: number | null | undefined): string {
 /** Ritmo en s/km a partir de minutos y km (null si falta alguno). */
 export function paceFrom(minutes: number, km: number): number | null {
   return minutes > 0 && km > 0 ? Math.round((minutes * 60) / km) : null;
+}
+/** Ritmo medio de cada mes (tiempo total entre distancia total); con menos de tres meses, el de cada carrera. Aparta lo que va al doble del ritmo mediano (reloj olvidado en marcha), que aplastaría la gráfica. */
+export function paceTrend(all: SRunPoint[]): { paces: number[]; monthly: boolean; skipped: number } {
+  const timed = all.filter((r) => r.paceSecPerKm); const mid = timed.map((r) => r.paceSecPerKm!).sort((a, b) => a - b)[timed.length >> 1];
+  const runs = timed.filter((r) => r.paceSecPerKm! <= mid * 2); const skipped = timed.length - runs.length;
+  const m = new Map<string, [number, number]>();
+  for (const r of runs) { const t = m.get(r.date.slice(0, 7)) ?? [0, 0]; m.set(r.date.slice(0, 7), [t[0] + r.durationMin, t[1] + r.distanceKm!]); }
+  if (m.size < 3) return { paces: runs.map((r) => r.paceSecPerKm!), monthly: false, skipped };
+  return { paces: [...m.values()].map(([min, km]) => paceFrom(min, km)!), monthly: true, skipped };
+}
+/** 1801 → «30:01»; 4049 → «1:07:29». */
+export function clockText(sec: number): string {
+  const p = (n: number) => String(n).padStart(2, '0'); const h = Math.floor(sec / 3600); const m = Math.floor(sec / 60) % 60;
+  return h ? `${h}:${p(m)}:${p(sec % 60)}` : `${m}:${p(sec % 60)}`;
 }
 export function durationText(min: number | null | undefined): string {
   if (min === null || min === undefined) return '—';

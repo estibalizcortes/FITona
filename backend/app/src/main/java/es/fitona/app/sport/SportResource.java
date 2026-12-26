@@ -34,14 +34,20 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Deporte: carreras, fuerza, bachata, caminatas y actividades propias; lo planificado se distingue de lo realizado. El ritmo se calcula
- * (distancia y duración); no se estiman calorías ni se importa nada de terceros (la importación GPX/TCX/FIT queda como futuro).
+ * (distancia y duración); no se estiman calorías. Las estadísticas cuentan todo el historial.
  */
 @Path("/api/v1/sport")
 @Produces(MediaType.APPLICATION_JSON)
@@ -70,14 +76,22 @@ public class SportResource {
 
     public record Routine(UUID id, String name, String kind, String note, List<ItemReq> items) {}
 
-    public record TypeMin(String type, int minutes) {}
+    public record TypeMin(String type, String label, int sessions, int minutes, BigDecimal km) {}
+
+    public record YearSum(int year, int sessions, int minutes, BigDecimal km) {}
+
+    /** Todo lo realizado. Calorías, desnivel y pasos: suma de lo que se conoce; null si no se conoce ninguno. */
+    public record Total(LocalDate since, int sessions, int minutes, BigDecimal km, Integer kcal, Integer elevationM, Integer steps) {}
+
+    public record Best(int meters, int seconds, LocalDate date) {}
 
     public record RunPoint(LocalDate date, BigDecimal distanceKm, int durationMin, Integer paceSecPerKm) {}
 
     public record ExPoint(LocalDate date, BigDecimal maxWeightKg, BigDecimal volumeKg, int sets) {}
 
     public record Stats(LocalDate weekFrom, int weekSessions, int weekMinutes, BigDecimal weekKm, int weekStrength, BigDecimal weekBachataHours, List<TypeMin> byType,
-                        List<RunPoint> runs, RunPoint longestRun, RunPoint fastestRun, Map<String, List<ExPoint>> strength, LocalDate nextPlanned) {}
+                        List<RunPoint> runs, RunPoint longestRun, RunPoint fastestRun, Map<String, List<ExPoint>> strength, LocalDate nextPlanned,
+                        Total total, List<YearSum> years, List<Integer> byDay, List<Best> bests) {}
 
     @Inject
     Db db;
@@ -206,13 +220,24 @@ public class SportResource {
         LocalDate today = date(date, LocalDate.now());
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         List<Session> week = sessions(monday.toString(), monday.plusDays(6).toString(), null, "DONE");
-        int minutes = week.stream().mapToInt(s -> s.durationMin() == null ? 0 : s.durationMin()).sum();
-        BigDecimal km = week.stream().map(s -> s.distanceKm() == null ? BigDecimal.ZERO : s.distanceKm()).reduce(BigDecimal.ZERO, BigDecimal::add);
-        int bach = week.stream().filter(s -> "BACHATA".equals(s.type())).mapToInt(s -> s.durationMin() == null ? 0 : s.durationMin()).sum();
-        List<Session> recent = sessions(today.minusDays(90).toString(), today.toString(), null, "DONE");
-        Map<String, Integer> by = new LinkedHashMap<>();
-        recent.forEach(s -> by.merge(s.type(), s.durationMin() == null ? 0 : s.durationMin(), Integer::sum));
-        List<RunPoint> runs = recent.stream().filter(s -> "RUN".equals(s.type()) && s.durationMin() != null)
+        int bach = minutes(week.stream().filter(s -> "BACHATA".equals(s.type())).toList());
+        List<Session> all = sessions("1900-01-01", today.toString(), null, "DONE");
+        List<TypeMin> types = all.stream().collect(Collectors.groupingBy(s -> Arrays.asList(s.type(), "CUSTOM".equals(s.type()) ? s.label() : null))).entrySet().stream()
+                .map(e -> new TypeMin(e.getKey().get(0), e.getKey().get(1), e.getValue().size(), minutes(e.getValue()), km(e.getValue())))
+                .sorted(Comparator.comparingInt(TypeMin::minutes).reversed().thenComparing(TypeMin::type)).toList();
+        List<YearSum> years = all.stream().collect(Collectors.groupingBy(s -> s.date().getYear(), TreeMap::new, Collectors.toList())).entrySet().stream()
+                .map(e -> new YearSum(e.getKey(), e.getValue().size(), minutes(e.getValue()), km(e.getValue()))).toList();
+        List<Integer> byDay = Arrays.stream(DayOfWeek.values()).map(d -> (int) all.stream().map(Session::date).distinct().filter(x -> x.getDayOfWeek() == d).count()).toList();
+        Integer steps = db.queryOne("SELECT SUM(STEPS) FROM SPORT_SESSIONS WHERE USER_ID = ? AND STATUS = 'DONE' AND SESSION_DATE <= ?", b(user.id(), today), rs -> i(rs, 1));
+        Total total = new Total(all.isEmpty() ? null : all.getLast().date(), all.size(), minutes(all), km(all), known(all, Session::kcal), known(all, Session::elevationM), steps);
+        List<Best> bests = new ArrayList<>();
+        for (int k : new int[] {1, 5, 10}) {
+            String col = "BEST_" + k + "K_S";
+            Best best = db.queryOne("SELECT " + col + ", SESSION_DATE FROM SPORT_SESSIONS WHERE USER_ID = ? AND TYPE = 'RUN' AND STATUS = 'DONE' AND SESSION_DATE <= ? AND " + col + " IS NOT NULL ORDER BY " + col + ", SESSION_DATE FETCH FIRST 1 ROWS ONLY",
+                    b(user.id(), today), rs -> new Best(k * 1000, rs.getInt(1), rs.getObject(2, LocalDate.class)));
+            if (best != null) bests.add(best);
+        }
+        List<RunPoint> runs = all.stream().filter(s -> "RUN".equals(s.type()) && s.durationMin() != null)
                 .map(s -> new RunPoint(s.date(), s.distanceKm(), s.durationMin(), s.paceSecPerKm())).sorted((x, y) -> x.date().compareTo(y.date())).toList();
         RunPoint longest = runs.stream().filter(r -> r.distanceKm() != null).max((x, y) -> x.distanceKm().compareTo(y.distanceKm())).orElse(null);
         RunPoint fastest = runs.stream().filter(r -> r.paceSecPerKm() != null && r.distanceKm() != null && r.distanceKm().compareTo(BigDecimal.ONE) >= 0).min((x, y) -> Integer.compare(x.paceSecPerKm(), y.paceSecPerKm())).orElse(null);
@@ -223,11 +248,17 @@ public class SportResource {
             return null;
         });
         LocalDate next = db.queryOne("SELECT MIN(SESSION_DATE) FROM SPORT_SESSIONS WHERE USER_ID = ? AND STATUS = 'PLANNED' AND SESSION_DATE >= ?", b(user.id(), today), rs -> rs.getObject(1, LocalDate.class));
-        return new Stats(monday, week.size(), minutes, km, (int) week.stream().filter(s -> "STRENGTH".equals(s.type())).count(), BigDecimal.valueOf(bach).divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP),
-                by.entrySet().stream().map(e -> new TypeMin(e.getKey(), e.getValue())).toList(), runs, longest, fastest, strength, next);
+        return new Stats(monday, week.size(), minutes(week), km(week), (int) week.stream().filter(s -> "STRENGTH".equals(s.type())).count(), BigDecimal.valueOf(bach).divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP),
+                types, runs, longest, fastest, strength, next, total, years, byDay, bests);
     }
 
     // ---------------- utilidades ----------------
+
+    private static int minutes(List<Session> l) { return l.stream().mapToInt(s -> s.durationMin() == null ? 0 : s.durationMin()).sum(); }
+
+    private static BigDecimal km(List<Session> l) { return l.stream().map(Session::distanceKm).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add); }
+
+    private static Integer known(List<Session> l, Function<Session, Integer> f) { return l.stream().map(f).filter(Objects::nonNull).reduce(Integer::sum).orElse(null); }
 
     private void validate(SessionReq r) {
         if ("DONE".equals(r.status()) && r.durationMin() == null && !"STRENGTH".equals(r.type())) throw new IllegalArgumentException("Indica la duración de lo realizado.");

@@ -14,7 +14,7 @@ import { MonthGrid } from '../shared/month-grid';
 import { PhotoSheet } from '../shared/photo-sheet';
 import { Sheet } from '../shared/sheet';
 import {
-  BACHATA_KINDS, RUN_KINDS, SExPoint, SItem, SRoutine, SSession, SSet, SStats, SStatus, SType, STATUS_NAMES, TYPE_ICONS, TYPE_NAMES, durationText, paceFrom, paceText, parseTrack, sessionBody, sessionTitle,
+  BACHATA_KINDS, RUN_KINDS, SExPoint, SItem, SRoutine, SSession, SSet, SStats, SStatus, SType, STATUS_NAMES, TYPE_ICONS, TYPE_NAMES, clockText, durationText, paceFrom, paceText, paceTrend, parseTrack, sessionBody, sessionTitle,
 } from '../core/sport';
 
 type Tab = 'semana' | 'calendario' | 'progreso' | 'rutinas';
@@ -90,20 +90,35 @@ const same = (a: LiveSet, b: LiveSet): boolean => a.exercise === b.exercise && a
               @for (w of habits().weeks; track w.from; let last = $last) { <span [class.now]="last"><em>{{ w.minutes || '' }}</em><i [style.height.%]="w.minutes / weekMax() * 100"></i><small>{{ last ? 'esta' : w.from.slice(8) + '/' + w.from.slice(5, 7) }}</small></span> }
             </div>
             @if (habits().perWeek) { <p class="muted">De media, {{ dec(habits().perWeek) }} entrenamientos en las semanas en que te mueves.</p> }</article>
-          <article class="card"><h2>Qué días entrenas</h2>
-            <div class="bars low" role="img" [attr.aria-label]="'Días entrenados en las últimas ocho semanas: ' + daysText()">
-              @for (c of habits().byDay; track $index) { <span [class.now]="habits().usualDays.includes($index)"><em>{{ c || '' }}</em><i [style.height.%]="c / 8 * 100"></i><small>{{ 'LMXJVSD'[$index] }}</small></span> }
-            </div><p class="muted">Veces en las últimas ocho semanas completas.</p></article>
+          @if (s.total.since; as since) {
+            <article class="card"><h2>Tus estadísticas</h2>
+              <ul class="nums"><li><strong>{{ count(s.total.sessions, 'entrenamiento', 'entrenamientos') }}</strong> desde el {{ fullDate(since) }}</li><li><strong>{{ dur(s.total.minutes) }}</strong> en movimiento</li>
+                @if (s.total.km) { <li><strong>{{ dec(s.total.km) }} km</strong> recorridos</li> } @if (s.total.elevationM) { <li><strong>{{ dec(s.total.elevationM) }} m</strong> de subida</li> }
+                @if (s.total.steps) { <li><strong>{{ dec(s.total.steps) }}</strong> pasos entrenando</li> } @if (s.total.kcal) { <li><strong>{{ dec(s.total.kcal) }} kcal</strong> según el reloj</li> }</ul>
+              <p class="muted">Solo se suma lo que está apuntado; lo que no se sabe no cuenta.</p></article>
+            @if (s.years.length > 1) {
+              <article class="card"><h2>Horas por año</h2>
+                <div class="bars low" role="img" [attr.aria-label]="'Horas por año: ' + yearsText()">
+                  @for (y of s.years; track y.year; let last = $last) { <span [class.now]="last"><em>{{ hours(y.minutes) }}</em><i [style.height.%]="y.minutes / yearMax() * 100"></i><small>{{ y.year }}</small></span> }
+                </div><p class="muted">Solo salen los años con entrenamientos.</p></article>
+            }
+            <article class="card"><h2>Qué días entrenas</h2>
+              <div class="bars low" role="img" [attr.aria-label]="'Días entrenados: ' + daysText()">
+                @for (c of s.byDay; track $index) { <span [class.now]="c === dayMax()"><em>{{ c || '' }}</em><i [style.height.%]="c / dayMax() * 100"></i><small>{{ 'LMXJVSD'[$index] }}</small></span> }
+              </div><p class="muted">Días con entrenamiento desde el {{ fullDate(since) }}.</p></article>
+          }
           @if (habits().planned + habits().plannedDone > 0 && habits().planned) { <p class="tip"><span>De lo que has ido apuntando, <strong>{{ habits().plannedDone }}</strong> son entrenamientos hechos y <strong>{{ habits().planned }}</strong> se quedaron en plan. Cambiar de idea también vale.</span></p> }
           @if (s.byType.length) {
             <article class="card"><h2>En qué pasas el tiempo</h2>
-              @for (b of s.byType; track b.type) { <div class="share"><span>{{ icon(b.type) }} {{ typeName(b.type) }}</span><strong>{{ dur(b.minutes) }}</strong><i><b [style.width.%]="b.minutes / typeMax() * 100"></b></i></div> }
-              <p class="muted">Últimos 90 días.</p></article>
+              @for (b of s.byType; track b.type + b.label) { <div class="share"><span>{{ icon(b.type) }} {{ b.label ?? typeName(b.type) }}<small class="muted"> {{ count(b.sessions, 'vez', 'veces') }}{{ b.km ? ', ' + dec(b.km) + ' km' : '' }}</small></span><strong>{{ dur(b.minutes) }}</strong><i><b [style.width.%]="b.minutes / typeMax() * 100"></b></i></div> }
+              <p class="muted">Todo tu historial.</p></article>
           }
           @if (s.runs.length) {
             <article class="card"><h2>Carrera</h2>
-              @if (runLine(); as l) { <svg viewBox="0 0 300 100" class="trend" role="img" aria-label="Evolución del ritmo, más arriba es más rápido"><polyline fill="none" stroke-width="4" [attr.points]="l.points" /><circle r="6" [attr.cx]="l.x" [attr.cy]="l.y" /></svg><p class="muted">Tu ritmo carrera a carrera. Más arriba, más rápido.</p> }
-              <ul class="nums">@if (s.longestRun?.distanceKm; as km) { <li><strong>{{ dec(km) }} km</strong> la más larga, {{ shortDate(s.longestRun!.date) }}</li> } @if (s.fastestRun) { <li><strong>{{ pace(s.fastestRun.paceSecPerKm) }}</strong> la más rápida, {{ shortDate(s.fastestRun.date) }}</li> }</ul></article>
+              @if (runLine(); as l) { <svg viewBox="0 0 300 100" class="trend" role="img" aria-label="Evolución del ritmo, más arriba es más rápido"><polyline fill="none" stroke-width="4" [attr.points]="l.points" /><circle r="6" [attr.cx]="l.x" [attr.cy]="l.y" /></svg><p class="muted">{{ l.monthly ? 'Tu ritmo medio, mes a mes.' : 'Tu ritmo carrera a carrera.' }} Más arriba, más rápido.{{ l.skipped ? ' Sin ' + count(l.skipped, 'carrera', 'carreras') + ' de ritmo muy fuera de lo normal.' : '' }}</p> }
+              <ul class="nums">@if (s.longestRun?.distanceKm; as km) { <li><strong>{{ dec(km) }} km</strong> la más larga, {{ shortDate(s.longestRun!.date) }}</li> } @if (s.fastestRun) { <li><strong>{{ pace(s.fastestRun.paceSecPerKm) }}</strong> mejor ritmo medio, {{ shortDate(s.fastestRun.date) }}</li> }
+                @for (b of s.bests; track b.meters) { <li><strong>{{ clock(b.seconds) }}</strong> mejores {{ b.meters === 1000 ? '1.000 m' : b.meters / 1000 + ' km' }}, {{ shortDate(b.date) }}</li> }</ul>
+              @if (s.bests.length) { <p class="muted">Los mejores tiempos son tramos seguidos dentro de una carrera, sin descontar paradas.</p> }</article>
           }
           @if (exNames().length) {
             <article class="card"><h2>Fuerza</h2>
@@ -248,8 +263,11 @@ export class SportPage implements OnInit, OnDestroy {
   protected readonly usualText = computed(() => 'los ' + listOf(this.habits().usualDays.map((d) => WEEKDAYS[d] + (d > 4 ? 's' : ''))));
   protected readonly weekMax = computed(() => Math.max(1, ...this.habits().weeks.map((w) => w.minutes)));
   protected readonly typeMax = computed(() => Math.max(1, ...(this.stats()?.byType ?? []).map((b) => b.minutes)));
+  protected readonly dayMax = computed(() => Math.max(1, ...(this.stats()?.byDay ?? [])));
+  protected readonly yearMax = computed(() => Math.max(1, ...(this.stats()?.years ?? []).map((y) => y.minutes)));
+  protected readonly yearsText = computed(() => (this.stats()?.years ?? []).map((y) => `${y.year} ${this.hours(y.minutes)}`).join(', '));
   protected readonly weeksText = computed(() => this.habits().weeks.map((w) => w.minutes).join(', '));
-  protected readonly daysText = computed(() => this.habits().byDay.map((c, d) => `${WEEKDAYS[d]} ${c}`).join(', '));
+  protected readonly daysText = computed(() => (this.stats()?.byDay ?? []).map((c, d) => `${WEEKDAYS[d]} ${c}`).join(', '));
   protected readonly weekDays = computed(() => WEEKDAYS.map((name, d) => {
     const iso = shiftDate(mondayOf(this.today), d); const list = this.sessions().filter((s) => s.date === iso);
     return { iso, name, letter: 'LMXJVSD'[d], num: Number(iso.slice(8)), list: list.slice(0, 3), text: list.map((s) => `${this.title(s)} ${STATUS_NAMES[s.status].toLowerCase()}`).join(', ') || 'nada apuntado' };
@@ -288,11 +306,11 @@ export class SportPage implements OnInit, OnDestroy {
     return (this.fType() === 'RUN' || this.fType() === 'WALK') && Number.isFinite(d) && Number.isFinite(k) && d > 0 && k > 0 ? paceText(paceFrom(d, k)) : '';
   });
   protected readonly runLine = computed(() => {
-    const r = (this.stats()?.runs ?? []).filter((x) => x.paceSecPerKm);
-    if (r.length < 2) return null;
-    const v = r.map((x) => x.paceSecPerKm!); const lo = Math.min(...v); const hi = Math.max(...v); const span = hi - lo || 1;
-    const at = r.map((x, i) => [6 + (i / (r.length - 1)) * 288, 10 + ((x.paceSecPerKm! - lo) / span) * 80]);
-    return { points: at.map((p) => p.join(',')).join(' '), x: at.at(-1)![0], y: at.at(-1)![1] };
+    const { paces: v, monthly, skipped } = paceTrend(this.stats()?.runs ?? []);
+    if (v.length < 2) return null;
+    const lo = Math.min(...v); const hi = Math.max(...v); const span = hi - lo || 1;
+    const at = v.map((x, i) => [6 + (i / (v.length - 1)) * 288, 10 + ((x - lo) / span) * 80]);
+    return { points: at.map((p) => p.join(',')).join(' '), x: at.at(-1)![0], y: at.at(-1)![1], monthly, skipped };
   });
   protected readonly exMax = computed(() => Math.max(1, ...this.exPoints().map((p) => p.maxWeightKg ?? 0)));
   protected hasDraft(): boolean { return this.live().length > 0; }
@@ -302,6 +320,9 @@ export class SportPage implements OnInit, OnDestroy {
   protected statusName(s: string): string { return STATUS_NAMES[s as SStatus] ?? s; }
   protected dur(m: number | null): string { return durationText(m); }
   protected pace(p: number | null): string { return paceText(p); }
+  protected readonly clock = clockText;
+  protected hours(m: number): string { return dec(m < 600 ? Math.round(m / 6) / 10 : Math.round(m / 60)); }
+  protected fullDate(iso: string): string { return new Date(iso + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); }
   protected without<T>(a: T[], i: number): T[] { return a.filter((_, x) => x !== i); }
 
 

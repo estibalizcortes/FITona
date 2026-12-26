@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 class SportTest {
 
+    @jakarta.inject.Inject
+    es.fitona.app.infra.Db db;
+
     private static RequestSpecification as(UUID u) {
         return given().header("X-Dev-User", u.toString()).contentType(ContentType.JSON);
     }
@@ -35,6 +38,13 @@ class SportTest {
                 .body("nextPlanned", equalTo(LocalDate.now().plusDays(2).toString()));
         as(me).body("{\"date\":\"" + today.toString().replaceAll("^\\d{4}", "2020") + "\",\"status\":\"DONE\",\"type\":\"WALK\",\"durationMin\":90,\"maxHr\":151,\"kcal\":420,\"elevationM\":310}").post("/api/v1/sport/sessions")
                 .then().statusCode(201).body("maxHr", equalTo(151)).body("kcal", equalTo(420)).body("elevationM", equalTo(310)).body("avgHr", nullValue());
+        // todo el historial, no solo los últimos 90 días; lo planificado no suma y lo desconocido es null
+        as(me).get("/api/v1/sport/stats").then().body("total.sessions", equalTo(3)).body("total.minutes", equalTo(170)).body("total.kcal", equalTo(420)).body("total.steps", nullValue())
+                .body("total.since", equalTo("2020" + today.substring(4))).body("years.year", equalTo(java.util.List.of(2020, LocalDate.now().getYear()))).body("byDay.sum()", equalTo(2))
+                .body("byType.find { it.type == 'WALK' }.minutes", equalTo(90)).body("bests", empty());
+        // pasos y mejores tiempos solo entran por una importación en la base
+        db.update("UPDATE SPORT_SESSIONS SET STEPS = 9000, BEST_5K_S = 1490 WHERE USER_ID = ? AND DURATION_MIN = 50", ps -> ps.setBytes(1, es.fitona.app.infra.Ids.toRaw(me)));
+        as(me).get("/api/v1/sport/stats").then().body("total.steps", equalTo(9000)).body("bests", hasSize(1)).body("bests[0].meters", equalTo(5000)).body("bests[0].seconds", equalTo(1490)).body("bests[0].date", equalTo(today));
         as(me).body("{\"date\":\"" + today + "\",\"status\":\"DONE\",\"type\":\"WALK\",\"durationMin\":90,\"kcal\":0}").post("/api/v1/sport/sessions").then().statusCode(400);
         as(me).get("/api/v1/sport/sessions?status=PLANNED").then().body("$", hasSize(1));
     }
